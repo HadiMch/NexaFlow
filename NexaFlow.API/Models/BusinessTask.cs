@@ -7,6 +7,11 @@ public class BusinessTask
 {
     public int Id { get; set; }
 
+    // Null represents legacy data awaiting secure assignment.
+    public Guid? WorkspaceId { get; set; }
+
+    public Workspace? Workspace { get; set; }
+
     [Required]
     [MaxLength(150)]
     public string Title { get; set; } = string.Empty;

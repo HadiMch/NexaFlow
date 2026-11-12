@@ -7,6 +7,11 @@ public class Product
 {
     public int Id { get; set; }
 
+    // Null represents legacy data awaiting secure assignment.
+    public Guid? WorkspaceId { get; set; }
+
+    public Workspace? Workspace { get; set; }
+
     [Required]
     [MaxLength(150)]
     public string Name { get; set; } = string.Empty;

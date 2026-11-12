@@ -8,16 +8,14 @@ using NexaFlow.API.Services;
 var builder = WebApplication.CreateBuilder(args);
 
 // ==================================================
-// 1. DATABASE CONFIGURATION
+// 1. DATABASE
 // ==================================================
 
 builder.Services.AddDbContext<AppDbContext>(options =>
 {
     options.UseNpgsql(
         builder.Configuration.GetConnectionString(
-            "DefaultConnection"
-        )
-    );
+            "DefaultConnection"));
 });
 
 // ==================================================
@@ -26,15 +24,13 @@ builder.Services.AddDbContext<AppDbContext>(options =>
 
 builder.Services.AddScoped<ProductService>();
 builder.Services.AddScoped<CustomerActivityService>();
-
 builder.Services.AddScoped<BusinessTaskService>();
 builder.Services.AddScoped<BusinessTaskStatsService>();
-
 builder.Services.AddScoped<AnalyticsService>();
 builder.Services.AddScoped<TaskTrendService>();
 
 // ==================================================
-// 3. AI ASSISTANT SERVICES
+// 3. AI SERVICES
 // ==================================================
 
 builder.Services.AddScoped<AiAssistantService>();
@@ -45,7 +41,13 @@ builder.Services.AddHttpClient<GroqService>(client =>
 });
 
 // ==================================================
-// 4. API CONTROLLERS AND DOCUMENTATION
+// 4. IDENTITY AND AUTHENTICATION
+// ==================================================
+
+builder.Services.AddIdentitySecurity();
+
+// ==================================================
+// 5. API CONTROLLERS AND DOCUMENTATION
 // ==================================================
 
 builder.Services.AddControllers();
@@ -66,22 +68,27 @@ builder.Services.AddSwaggerGen(options =>
             "analytics, and an AI assistant."
     });
 
-    var xmlFile = $"{typeof(Program).Assembly.GetName().Name}.xml";
+    var xmlFile =
+        $"{typeof(Program).Assembly.GetName().Name}.xml";
 
-    var xmlPath = Path.Combine(AppContext.BaseDirectory, xmlFile);
-    if (File.Exists(xmlPath)){
+    var xmlPath = Path.Combine(
+        AppContext.BaseDirectory,
+        xmlFile);
+
+    if (File.Exists(xmlPath))
+    {
         options.IncludeXmlComments(xmlPath);
     }
-    });
+});
 
 // ==================================================
-// 5. GLOBAL ERROR HANDLING
+// 6. GLOBAL ERROR HANDLING
 // ==================================================
 
 builder.Services.AddProblemDetails();
 
 // ==================================================
-// 6. REACT FRONTEND CORS CONFIGURATION
+// 7. DEVELOPMENT CORS
 // ==================================================
 
 builder.Services.AddCors(options =>
@@ -96,25 +103,21 @@ builder.Services.AddCors(options =>
 });
 
 // ==================================================
-// 7. AI RATE LIMITING CONFIGURATION
+// 8. AI RATE LIMITING
 // ==================================================
 
 builder.Services.AddAiRateLimiting();
 
 // ==================================================
-// 8. BUILD APPLICATION
+// 9. BUILD APPLICATION
 // ==================================================
 
 var app = builder.Build();
 
-// ==================================================
-// 9. GLOBAL EXCEPTION HANDLING
-// ==================================================
-
 app.UseExceptionHandler();
 
 // ==================================================
-// 10. DEVELOPMENT DOCUMENTATION
+// 10. DEVELOPMENT API DOCUMENTATION
 // ==================================================
 
 if (app.Environment.IsDevelopment())
@@ -125,17 +128,17 @@ if (app.Environment.IsDevelopment())
     {
         options.SwaggerEndpoint(
             "/swagger/v1/swagger.json",
-            "NexaFlow API v1"
-        );
+            "NexaFlow API v1");
 
-        options.DocumentTitle = "NexaFlow API Documentation";
+        options.DocumentTitle =
+            "NexaFlow API Documentation";
     });
 
     app.MapOpenApi();
 }
 
 // ==================================================
-// 11. HTTP REQUEST PIPELINE
+// 11. HTTP PIPELINE
 // ==================================================
 
 if (!app.Environment.IsEnvironment("Testing"))
@@ -149,6 +152,8 @@ app.UseCors("ReactDevelopment");
 
 app.UseRateLimiter();
 
+// Authentication must run before authorization.
+app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapControllers();

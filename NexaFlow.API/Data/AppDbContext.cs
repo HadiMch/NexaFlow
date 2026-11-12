@@ -1,34 +1,114 @@
 
+using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 using NexaFlow.API.Models;
 
 namespace NexaFlow.API.Data;
 
-public class AppDbContext : DbContext
+public class AppDbContext : IdentityDbContext<ApplicationUser>
 {
     public AppDbContext(DbContextOptions<AppDbContext> options)
         : base(options)
     {
     }
 
-    public DbSet<Customer> Customers { get; set; }
+    public DbSet<Customer> Customers { get; set; } = null!;
 
-    public DbSet<Product> Products { get; set; }
+    public DbSet<Product> Products { get; set; } = null!;
 
     public DbSet<CustomerActivity> CustomerActivities { get; set; } = null!;
 
     public DbSet<BusinessTask> BusinessTasks { get; set; } = null!;
 
+    public DbSet<Workspace> Workspaces { get; set; } = null!;
+
+    public DbSet<WorkspaceMembership> WorkspaceMemberships { get; set; } = null!;
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);
 
+        // Existing CRM relationship.
         modelBuilder.Entity<CustomerActivity>()
-             .HasOne(a => a.Customer)
-             .WithMany(c => c.Activities)
-             .HasForeignKey(a => a.CustomerId)
-             .OnDelete(DeleteBehavior.Cascade);
-    }
+            .HasOne(activity => activity.Customer)
+            .WithMany(customer => customer.Activities)
+            .HasForeignKey(activity => activity.CustomerId)
+            .OnDelete(DeleteBehavior.Cascade);
 
+        // Workspace.
+        modelBuilder.Entity<Workspace>(entity =>
+        {
+            entity.HasKey(workspace => workspace.Id);
+
+            entity.Property(workspace => workspace.Name)
+                .IsRequired()
+                .HasMaxLength(120);
+
+            entity.Property(workspace => workspace.CreatedAt)
+                .IsRequired();
+        });
+
+        // Memberships.
+        modelBuilder.Entity<WorkspaceMembership>(entity =>
+        {
+            entity.HasKey(membership => new
+            {
+                membership.WorkspaceId,
+                membership.UserId
+            });
+
+            entity.HasOne(membership => membership.Workspace)
+                .WithMany(workspace => workspace.Members)
+                .HasForeignKey(membership => membership.WorkspaceId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            entity.HasOne(membership => membership.User)
+                .WithMany()
+                .HasForeignKey(membership => membership.UserId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            entity.Property(membership => membership.Role)
+                .HasConversion<string>()
+                .HasMaxLength(16)
+                .IsRequired();
+
+            entity.Property(membership => membership.CreatedAt)
+                .IsRequired();
+
+            entity.HasIndex(membership => membership.UserId);
+        });
+
+        // Customers are owned by a workspace.
+        modelBuilder.Entity<Customer>(entity =>
+        {
+            entity.HasOne(customer => customer.Workspace)
+                .WithMany()
+                .HasForeignKey(customer => customer.WorkspaceId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            entity.HasIndex(customer => customer.WorkspaceId);
+        });
+
+        // Products are owned by a workspace.
+        modelBuilder.Entity<Product>(entity =>
+        {
+            entity.HasOne(product => product.Workspace)
+                .WithMany()
+                .HasForeignKey(product => product.WorkspaceId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            entity.HasIndex(product => product.WorkspaceId);
+        });
+
+        // Tasks are owned by a workspace.
+        modelBuilder.Entity<BusinessTask>(entity =>
+        {
+            entity.HasOne(task => task.Workspace)
+                .WithMany()
+                .HasForeignKey(task => task.WorkspaceId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            entity.HasIndex(task => task.WorkspaceId);
+        });
+    }
 }

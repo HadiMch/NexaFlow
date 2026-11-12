@@ -1,3 +1,4 @@
+
 using System.ComponentModel.DataAnnotations;
 
 namespace NexaFlow.API.Models;
@@ -5,6 +6,11 @@ namespace NexaFlow.API.Models;
 public class Customer
 {
     public int Id { get; set; }
+
+    // Null represents legacy data awaiting secure assignment.
+    public Guid? WorkspaceId { get; set; }
+
+    public Workspace? Workspace { get; set; }
 
     [Required]
     [MaxLength(100)]
@@ -20,5 +26,6 @@ public class Customer
 
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 
-    public ICollection<CustomerActivity> Activities { get; set; } = new List<CustomerActivity>();
+    public ICollection<CustomerActivity> Activities { get; set; }
+        = new List<CustomerActivity>();
 }
