@@ -1,4 +1,5 @@
 
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using NexaFlow.API.Data;
 using NexaFlow.API.Models;
@@ -20,17 +21,15 @@ public static class IdentitySecurityExtensions
             options.Password.RequireUppercase = false;
             options.Password.RequireNonAlphanumeric = false;
 
-            // Account protection.
+            // Account lockout.
             options.Lockout.DefaultLockoutTimeSpan =
                 TimeSpan.FromMinutes(15);
 
             options.Lockout.MaxFailedAccessAttempts = 5;
             options.Lockout.AllowedForNewUsers = true;
 
-            // User identity.
+            // Identity requirements.
             options.User.RequireUniqueEmail = true;
-
-            // Email verification is required before sign-in.
             options.SignIn.RequireConfirmedEmail = true;
         })
         .AddEntityFrameworkStores<AppDbContext>()
@@ -47,7 +46,6 @@ public static class IdentitySecurityExtensions
             options.ExpireTimeSpan = TimeSpan.FromHours(8);
             options.SlidingExpiration = false;
 
-            // APIs return HTTP status codes instead of redirects.
             options.Events.OnRedirectToLogin = context =>
             {
                 context.Response.StatusCode =
@@ -65,13 +63,19 @@ public static class IdentitySecurityExtensions
             };
         });
 
-        // Periodically revalidate authentication sessions.
         services.Configure<SecurityStampValidatorOptions>(options =>
         {
             options.ValidationInterval = TimeSpan.FromMinutes(1);
         });
 
-        services.AddAuthorization();
+        // Deny anonymous requests by default.
+        services.AddAuthorization(options =>
+        {
+            options.FallbackPolicy =
+                new AuthorizationPolicyBuilder()
+                    .RequireAuthenticatedUser()
+                    .Build();
+        });
 
         return services;
     }
