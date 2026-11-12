@@ -1,4 +1,5 @@
 
+using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
@@ -15,30 +16,32 @@ namespace NexaFlow.API.Tests.Integration.Infrastructure;
 public class NexaFlowWebApplicationFactory
     : WebApplicationFactory<Program>
 {
+    private readonly bool _enableTestAuthentication;
+
     public string TestConnectionString { get; }
 
-    public NexaFlowWebApplicationFactory()
+    public NexaFlowWebApplicationFactory(
+        bool enableTestAuthentication = false)
     {
+        _enableTestAuthentication = enableTestAuthentication;
+
         var configuration = new ConfigurationBuilder()
             .AddUserSecrets<NexaFlowWebApplicationFactory>(
-                optional: false
-            )
+                optional: false)
             .Build();
 
-        TestConnectionString = TestDatabaseSafety.ValidateConnection(
-            configuration.GetConnectionString("TestConnection")
-        );
+        TestConnectionString =
+            TestDatabaseSafety.ValidateConnection(
+                configuration.GetConnectionString("TestConnection"));
 
         var connection = new NpgsqlConnectionStringBuilder(
-            TestConnectionString
-        );
+            TestConnectionString);
 
         if (connection.Host != "localhost" &&
             connection.Host != "127.0.0.1")
         {
             throw new InvalidOperationException(
-                "Integration tests require local PostgreSQL."
-            );
+                "Integration tests require local PostgreSQL.");
         }
     }
 
@@ -55,10 +58,8 @@ public class NexaFlowWebApplicationFactory
                     {
                         ["ConnectionStrings:DefaultConnection"] =
                             TestConnectionString
-                    }
-                );
-            }
-        );
+                    });
+            });
 
         builder.ConfigureTestServices(services =>
         {
@@ -68,6 +69,26 @@ public class NexaFlowWebApplicationFactory
             {
                 options.UseNpgsql(TestConnectionString);
             });
+
+            if (_enableTestAuthentication)
+            {
+                services.AddAuthentication(options =>
+                {
+                    options.DefaultAuthenticateScheme =
+                        TestAuthenticationHandler.SchemeName;
+
+                    options.DefaultChallengeScheme =
+                        TestAuthenticationHandler.SchemeName;
+
+                    options.DefaultForbidScheme =
+                        TestAuthenticationHandler.SchemeName;
+                })
+                .AddScheme<
+                    AuthenticationSchemeOptions,
+                    TestAuthenticationHandler>(
+                    TestAuthenticationHandler.SchemeName,
+                    _ => { });
+            }
         });
     }
 }
