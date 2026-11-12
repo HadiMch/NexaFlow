@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using NexaFlow.API.Data;
 using NexaFlow.API.Models;
+using NexaFlow.API.Services.Security;
 
 namespace NexaFlow.API.Extensions;
 
@@ -68,7 +69,6 @@ public static class IdentitySecurityExtensions
             options.ValidationInterval = TimeSpan.FromMinutes(1);
         });
 
-        // Deny anonymous requests by default.
         services.AddAuthorization(options =>
         {
             options.FallbackPolicy =
@@ -76,6 +76,9 @@ public static class IdentitySecurityExtensions
                     .RequireAuthenticatedUser()
                     .Build();
         });
+
+        // Server-side workspace authorization.
+        services.AddScoped<WorkspaceAccessService>();
 
         return services;
     }
