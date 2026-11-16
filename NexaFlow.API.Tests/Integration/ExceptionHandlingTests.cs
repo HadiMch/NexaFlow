@@ -11,67 +11,54 @@ using NexaFlow.API.Tests.Integration.Infrastructure;
 
 namespace NexaFlow.API.Tests.Integration;
 
-public class ExceptionHandlingTests
-{
-    private const string SensitiveMessage =
-        "Sensitive internal exception details";
+public class ExceptionHandlingTests{
+    private const string SensitiveMessage = "Sensitive internal exception details";
 
     [Fact]
-    public async Task UnhandledException_ReturnsInternalServerError()
-    {
+    public async Task UnhandledException_ReturnsInternalServerError(){
         using var factory = new ExceptionTestFactory();
         using var client = factory.CreateClient();
 
-        using var response =
-            await client.GetAsync("/api/customers/count");
+        AddTestAuthentication(client);
 
-        Assert.Equal(
-            HttpStatusCode.InternalServerError,
-            response.StatusCode
-        );
+        using var response = await client.GetAsync("/api/customers/count");
+
+        Assert.Equal(HttpStatusCode.InternalServerError, response.StatusCode);
     }
 
     [Fact]
-    public async Task UnhandledException_ReturnsProblemDetails()
-    {
+    public async Task UnhandledException_ReturnsProblemDetails(){
         using var factory = new ExceptionTestFactory();
         using var client = factory.CreateClient();
 
-        using var response =
-            await client.GetAsync("/api/customers/count");
+        AddTestAuthentication(client);
 
-        Assert.Equal(
-            "application/problem+json",
-            response.Content.Headers.ContentType?.MediaType
-        );
+        using var response = await client.GetAsync("/api/customers/count");
 
-        using var document = JsonDocument.Parse(
-            await response.Content.ReadAsStringAsync()
-        );
+        Assert.Equal(HttpStatusCode.InternalServerError, response.StatusCode);
+
+        Assert.Equal("application/problem+json", response.Content.Headers.ContentType?.MediaType);
+
+        using var document = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
 
         Assert.Equal(
             500,
-            document.RootElement
-                .GetProperty("status")
-                .GetInt32()
+            document.RootElement.GetProperty("status").GetInt32()
         );
     }
 
     [Fact]
-    public async Task UnhandledException_DoesNotExposeInternalDetails()
-    {
+    public async Task UnhandledException_DoesNotExposeInternalDetails(){
         using var factory = new ExceptionTestFactory();
         using var client = factory.CreateClient();
 
-        using var response =
-            await client.GetAsync("/api/customers/count");
+        AddTestAuthentication(client);
+
+        using var response = await client.GetAsync("/api/customers/count");
 
         var body = await response.Content.ReadAsStringAsync();
 
-        Assert.Equal(
-            HttpStatusCode.InternalServerError,
-            response.StatusCode
-        );
+        Assert.Equal(HttpStatusCode.InternalServerError, response.StatusCode);
 
         Assert.DoesNotContain(
             SensitiveMessage,
@@ -86,39 +73,32 @@ public class ExceptionHandlingTests
         );
     }
 
-    private sealed class ExceptionTestFactory
-        : NexaFlowWebApplicationFactory
-    {
-        protected override void ConfigureWebHost(
-            IWebHostBuilder builder)
+    private static void AddTestAuthentication(HttpClient client){
+        client.DefaultRequestHeaders.Add(TestAuthenticationHandler.UserIdHeader,"test-user-1");
+    }
+
+    private sealed class ExceptionTestFactory: NexaFlowWebApplicationFactory{
+        public ExceptionTestFactory() : base(enableTestAuthentication: true)
         {
+        }
+
+        protected override void ConfigureWebHost(IWebHostBuilder builder){
             base.ConfigureWebHost(builder);
 
-            builder.ConfigureTestServices(services =>
-            {
+            builder.ConfigureTestServices(services =>{
                 services.RemoveAll<IControllerActivator>();
 
-                services.AddSingleton<
-                    IControllerActivator,
-                    ThrowingControllerActivator
-                >();
+                services.AddSingleton<IControllerActivator,ThrowingControllerActivator>();
             });
         }
     }
 
-    private sealed class ThrowingControllerActivator
-        : IControllerActivator
-    {
-        public object Create(ControllerContext context)
-        {
-            throw new InvalidOperationException(
-                SensitiveMessage
-            );
+    private sealed class ThrowingControllerActivator : IControllerActivator{
+        public object Create(ControllerContext context){
+            throw new InvalidOperationException(SensitiveMessage);
         }
 
-        public void Release(
-            ControllerContext context,
-            object controller)
+        public void Release(ControllerContext context,object controller)
         {
         }
     }

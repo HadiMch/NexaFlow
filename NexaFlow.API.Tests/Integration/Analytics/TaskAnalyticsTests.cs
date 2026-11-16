@@ -15,8 +15,9 @@ public class TaskAnalyticsTests
     [Fact]
     public async Task Overview_OverdueTask_IsCounted()
     {
-        using var factory = new NexaFlowWebApplicationFactory();
+        using var factory = new NexaFlowWebApplicationFactory(enableTestAuthentication: true);
         using var client = factory.CreateClient();
+        client.DefaultRequestHeaders.Add("X-NexaFlow-Test-UserId", "test-user-1");
 
         var before = await client.GetFromJsonAsync<
             AnalyticsOverviewDto>("/api/analytics/overview");
@@ -79,8 +80,9 @@ public class TaskAnalyticsTests
     [Fact]
     public async Task TaskTrends_CompletedTask_IsCounted()
     {
-        using var factory = new NexaFlowWebApplicationFactory();
+        using var factory = new NexaFlowWebApplicationFactory(enableTestAuthentication: true);
         using var client = factory.CreateClient();
+        client.DefaultRequestHeaders.Add("X-NexaFlow-Test-UserId", "test-user-1");
 
         // Use yesterday to avoid a UTC midnight boundary.
         var testDate = DateTime.UtcNow.Date.AddDays(-1);
@@ -152,8 +154,9 @@ public class TaskAnalyticsTests
     [Fact]
     public async Task TaskStats_ReturnsValidStatistics()
     {
-        using var factory = new NexaFlowWebApplicationFactory();
+        using var factory = new NexaFlowWebApplicationFactory(enableTestAuthentication: true);
         using var client = factory.CreateClient();
+        client.DefaultRequestHeaders.Add("X-NexaFlow-Test-UserId", "test-user-1");
 
         using var response = await client.GetAsync(
             "/api/businesstasks/stats"

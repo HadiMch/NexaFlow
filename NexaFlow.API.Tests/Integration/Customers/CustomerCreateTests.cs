@@ -10,8 +10,9 @@ public class CustomerCreateTests{
 
     [Fact]
     public async Task CreateCustomer_ValidData_ReturnsCreated(){
-        using var factory = new NexaFlowWebApplicationFactory();
+        using var factory = new NexaFlowWebApplicationFactory(enableTestAuthentication: true);
         using var client = factory.CreateClient();
+        client.DefaultRequestHeaders.Add("X-NexaFlow-Test-UserId", "test-user-1");
 
         var dto = CustomerTestData.CreateValidDto();
         int? createdId = null;
@@ -38,8 +39,9 @@ public class CustomerCreateTests{
 
     [Fact]
     public async Task CreateCustomer_InvalidEmail_ReturnsBadRequest(){
-        using var factory = new NexaFlowWebApplicationFactory();
+        using var factory = new NexaFlowWebApplicationFactory(enableTestAuthentication: true);
         using var client = factory.CreateClient();
+        client.DefaultRequestHeaders.Add("X-NexaFlow-Test-UserId", "test-user-1");
 
         var dto = CustomerTestData.CreateValidDto();
         dto.Email = "invalid-email";
@@ -50,8 +52,9 @@ public class CustomerCreateTests{
 
     [Fact]
     public async Task CreateCustomer_EmptyName_ReturnsBadRequest(){
-        using var factory = new NexaFlowWebApplicationFactory();
+        using var factory = new NexaFlowWebApplicationFactory(enableTestAuthentication: true);
         using var client = factory.CreateClient();
+        client.DefaultRequestHeaders.Add("X-NexaFlow-Test-UserId", "test-user-1");
 
         var dto = CustomerTestData.CreateValidDto();
         dto.Name = "";

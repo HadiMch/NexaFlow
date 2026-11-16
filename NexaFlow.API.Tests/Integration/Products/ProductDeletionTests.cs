@@ -13,8 +13,9 @@ public class ProductDeletionTests
     [Fact]
     public async Task DeleteProduct_ExistingProduct_ReturnsNoContent()
     {
-        using var factory = new NexaFlowWebApplicationFactory();
+        using var factory = new NexaFlowWebApplicationFactory(enableTestAuthentication: true);
         using var client = factory.CreateClient();
+        client.DefaultRequestHeaders.Add("X-NexaFlow-Test-UserId", "test-user-1");
 
         var product = new Product
         {
@@ -93,8 +94,9 @@ public class ProductDeletionTests
     [Fact]
     public async Task DeleteProduct_NonExistingProduct_ReturnsNotFound()
     {
-        using var factory = new NexaFlowWebApplicationFactory();
+        using var factory = new NexaFlowWebApplicationFactory(enableTestAuthentication: true);
         using var client = factory.CreateClient();
+        client.DefaultRequestHeaders.Add("X-NexaFlow-Test-UserId", "test-user-1");
 
         using var response = await client.DeleteAsync(
             "/api/products/2147483647"

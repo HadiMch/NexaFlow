@@ -10,8 +10,9 @@ public class CustomerReadTests{
 
     [Fact]
     public async Task GetCustomerById_ExistingCustomer_ReturnsOk(){
-        using var factory = new NexaFlowWebApplicationFactory();
+        using var factory = new NexaFlowWebApplicationFactory(enableTestAuthentication: true);
         using var client = factory.CreateClient();
+        client.DefaultRequestHeaders.Add("X-NexaFlow-Test-UserId", "test-user-1");
 
         var customer = await CustomerTestData.CreateAsync(factory);
 
@@ -33,8 +34,9 @@ public class CustomerReadTests{
 
     [Fact]
     public async Task GetCustomerById_NonExistingCustomer_ReturnsNotFound(){
-        using var factory = new NexaFlowWebApplicationFactory();
+        using var factory = new NexaFlowWebApplicationFactory(enableTestAuthentication: true);
         using var client = factory.CreateClient();
+        client.DefaultRequestHeaders.Add("X-NexaFlow-Test-UserId", "test-user-1");
 
         var response = await client.GetAsync("/api/customers/2147483647");
 
@@ -46,8 +48,9 @@ public class CustomerReadTests{
     [InlineData(1, 0)]
     [InlineData(1, 101)]
     public async Task GetCustomers_InvalidPagination_ReturnsBadRequest(int page,int pageSize){
-        using var factory = new NexaFlowWebApplicationFactory();
+        using var factory = new NexaFlowWebApplicationFactory(enableTestAuthentication: true);
         using var client = factory.CreateClient();
+        client.DefaultRequestHeaders.Add("X-NexaFlow-Test-UserId", "test-user-1");
 
         var response = await client.GetAsync($"/api/customers?page={page}&pageSize={pageSize}");
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);

@@ -11,8 +11,9 @@ public class CustomerMutationTests{
 
     [Fact]
     public async Task UpdateCustomer_ExistingCustomer_ReturnsNoContent(){
-        using var factory = new NexaFlowWebApplicationFactory();
+        using var factory = new NexaFlowWebApplicationFactory(enableTestAuthentication: true);
         using var client = factory.CreateClient();
+        client.DefaultRequestHeaders.Add("X-NexaFlow-Test-UserId", "test-user-1");
         var customer = await CustomerTestData.CreateAsync(factory);
 
         try
@@ -39,8 +40,9 @@ public class CustomerMutationTests{
 
     [Fact]
     public async Task UpdateCustomer_NonExistingCustomer_ReturnsNotFound(){
-        using var factory = new NexaFlowWebApplicationFactory();
+        using var factory = new NexaFlowWebApplicationFactory(enableTestAuthentication: true);
         using var client = factory.CreateClient();
+        client.DefaultRequestHeaders.Add("X-NexaFlow-Test-UserId", "test-user-1");
 
         var dto = new UpdateCustomerDto{
             Name = "Unknown Customer",
@@ -53,8 +55,9 @@ public class CustomerMutationTests{
 
     [Fact]
     public async Task DeleteCustomer_ExistingCustomer_ReturnsNoContent(){
-        using var factory = new NexaFlowWebApplicationFactory();
+        using var factory = new NexaFlowWebApplicationFactory(enableTestAuthentication: true);
         using var client = factory.CreateClient();
+        client.DefaultRequestHeaders.Add("X-NexaFlow-Test-UserId", "test-user-1");
 
         var customer = await CustomerTestData.CreateAsync(factory);
 
@@ -72,8 +75,9 @@ public class CustomerMutationTests{
 
     [Fact]
     public async Task DeleteCustomer_NonExistingCustomer_ReturnsNotFound(){
-        using var factory = new NexaFlowWebApplicationFactory();
+        using var factory = new NexaFlowWebApplicationFactory(enableTestAuthentication: true);
         using var client = factory.CreateClient();
+        client.DefaultRequestHeaders.Add("X-NexaFlow-Test-UserId", "test-user-1");
         var response = await client.DeleteAsync("/api/customers/2147483647");
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
     }

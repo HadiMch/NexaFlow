@@ -11,8 +11,9 @@ public class CustomerActivityMutationTests
     [Fact]
     public async Task UpdateActivity_NonExistingActivity_ReturnsNotFound()
     {
-        using var factory = new NexaFlowWebApplicationFactory();
+        using var factory = new NexaFlowWebApplicationFactory(enableTestAuthentication: true);
         using var client = factory.CreateClient();
+        client.DefaultRequestHeaders.Add("X-NexaFlow-Test-UserId", "test-user-1");
 
         var dto = new UpdateCustomerActivityDto
         {
@@ -35,8 +36,9 @@ public class CustomerActivityMutationTests
     [Fact]
     public async Task DeleteActivity_NonExistingActivity_ReturnsNotFound()
     {
-        using var factory = new NexaFlowWebApplicationFactory();
+        using var factory = new NexaFlowWebApplicationFactory(enableTestAuthentication: true);
         using var client = factory.CreateClient();
+        client.DefaultRequestHeaders.Add("X-NexaFlow-Test-UserId", "test-user-1");
 
         var response = await client.DeleteAsync(
             "/api/customeractivities/2147483647"
@@ -51,8 +53,9 @@ public class CustomerActivityMutationTests
     [Fact]
     public async Task GetActivity_NonExistingActivity_ReturnsNotFound()
     {
-        using var factory = new NexaFlowWebApplicationFactory();
+        using var factory = new NexaFlowWebApplicationFactory(enableTestAuthentication: true);
         using var client = factory.CreateClient();
+        client.DefaultRequestHeaders.Add("X-NexaFlow-Test-UserId", "test-user-1");
 
         var response = await client.GetAsync(
             "/api/customeractivities/2147483647"

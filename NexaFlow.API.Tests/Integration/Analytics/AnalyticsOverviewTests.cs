@@ -15,8 +15,9 @@ public class AnalyticsOverviewTests
     [Fact]
     public async Task Overview_ReturnsSuccessfulResponse()
     {
-        using var factory = new NexaFlowWebApplicationFactory();
+        using var factory = new NexaFlowWebApplicationFactory(enableTestAuthentication: true);
         using var client = factory.CreateClient();
+        client.DefaultRequestHeaders.Add("X-NexaFlow-Test-UserId", "test-user-1");
 
         using var response = await client.GetAsync(
             "/api/analytics/overview");
@@ -35,8 +36,9 @@ public class AnalyticsOverviewTests
     [Fact]
     public async Task Overview_CalculatesCompletionRateCorrectly()
     {
-        using var factory = new NexaFlowWebApplicationFactory();
+        using var factory = new NexaFlowWebApplicationFactory(enableTestAuthentication: true);
         using var client = factory.CreateClient();
+        client.DefaultRequestHeaders.Add("X-NexaFlow-Test-UserId", "test-user-1");
 
         var overview = await client.GetFromJsonAsync<
             AnalyticsOverviewDto>("/api/analytics/overview");
@@ -60,8 +62,9 @@ public class AnalyticsOverviewTests
     [Fact]
     public async Task Overview_CalculatesInventoryTotalsCorrectly()
     {
-        using var factory = new NexaFlowWebApplicationFactory();
+        using var factory = new NexaFlowWebApplicationFactory(enableTestAuthentication: true);
         using var client = factory.CreateClient();
+        client.DefaultRequestHeaders.Add("X-NexaFlow-Test-UserId", "test-user-1");
 
         using var scope = factory.Services.CreateScope();
         var context = scope.ServiceProvider
@@ -93,8 +96,9 @@ public class AnalyticsOverviewTests
     [Fact]
     public async Task Overview_NewProduct_IncreasesInventoryTotals()
     {
-        using var factory = new NexaFlowWebApplicationFactory();
+        using var factory = new NexaFlowWebApplicationFactory(enableTestAuthentication: true);
         using var client = factory.CreateClient();
+        client.DefaultRequestHeaders.Add("X-NexaFlow-Test-UserId", "test-user-1");
 
         // Capture the original dashboard statistics.
         var before = await client.GetFromJsonAsync<

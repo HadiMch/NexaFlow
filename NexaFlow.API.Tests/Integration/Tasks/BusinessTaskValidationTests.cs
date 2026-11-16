@@ -15,8 +15,9 @@ public class BusinessTaskValidationTests
     public async Task CreateTask_WhitespaceTitle_ReturnsBadRequest(
         string title)
     {
-        using var factory = new NexaFlowWebApplicationFactory();
+        using var factory = new NexaFlowWebApplicationFactory(enableTestAuthentication: true);
         using var client = factory.CreateClient();
+        client.DefaultRequestHeaders.Add("X-NexaFlow-Test-UserId", "test-user-1");
 
         var dto = new CreateBusinessTaskDto
         {
@@ -39,8 +40,9 @@ public class BusinessTaskValidationTests
     [Fact]
     public async Task CreateTask_InvalidPriority_ReturnsBadRequest()
     {
-        using var factory = new NexaFlowWebApplicationFactory();
+        using var factory = new NexaFlowWebApplicationFactory(enableTestAuthentication: true);
         using var client = factory.CreateClient();
+        client.DefaultRequestHeaders.Add("X-NexaFlow-Test-UserId", "test-user-1");
 
         var dto = new CreateBusinessTaskDto
         {
@@ -63,8 +65,9 @@ public class BusinessTaskValidationTests
     [Fact]
     public async Task CreateTask_InvalidStatus_ReturnsBadRequest()
     {
-        using var factory = new NexaFlowWebApplicationFactory();
+        using var factory = new NexaFlowWebApplicationFactory(enableTestAuthentication: true);
         using var client = factory.CreateClient();
+        client.DefaultRequestHeaders.Add("X-NexaFlow-Test-UserId", "test-user-1");
 
         var dto = new CreateBusinessTaskDto
         {
@@ -87,8 +90,9 @@ public class BusinessTaskValidationTests
     [Fact]
     public async Task UpdateTask_InvalidTitle_ReturnsBadRequest()
     {
-        using var factory = new NexaFlowWebApplicationFactory();
+        using var factory = new NexaFlowWebApplicationFactory(enableTestAuthentication: true);
         using var client = factory.CreateClient();
+        client.DefaultRequestHeaders.Add("X-NexaFlow-Test-UserId", "test-user-1");
 
         var dto = new UpdateBusinessTaskDto
         {

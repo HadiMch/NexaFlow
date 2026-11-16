@@ -14,8 +14,9 @@ public class BusinessTaskLifecycleTests
     [Fact]
     public async Task CreateTask_ValidRequest_ReturnsCreated()
     {
-        using var factory = new NexaFlowWebApplicationFactory();
+        using var factory = new NexaFlowWebApplicationFactory(enableTestAuthentication: true);
         using var client = factory.CreateClient();
+        client.DefaultRequestHeaders.Add("X-NexaFlow-Test-UserId", "test-user-1");
 
         int? taskId = null;
 
@@ -72,8 +73,9 @@ public class BusinessTaskLifecycleTests
     [Fact]
     public async Task UpdateTask_ToCompleted_SetsCompletedAt()
     {
-        using var factory = new NexaFlowWebApplicationFactory();
+        using var factory = new NexaFlowWebApplicationFactory(enableTestAuthentication: true);
         using var client = factory.CreateClient();
+        client.DefaultRequestHeaders.Add("X-NexaFlow-Test-UserId", "test-user-1");
 
         int? taskId = null;
 
@@ -149,8 +151,9 @@ public class BusinessTaskLifecycleTests
     [Fact]
     public async Task DeleteTask_ExistingTask_ReturnsNoContent()
     {
-        using var factory = new NexaFlowWebApplicationFactory();
+        using var factory = new NexaFlowWebApplicationFactory(enableTestAuthentication: true);
         using var client = factory.CreateClient();
+        client.DefaultRequestHeaders.Add("X-NexaFlow-Test-UserId", "test-user-1");
 
         var createDto = new CreateBusinessTaskDto
         {
