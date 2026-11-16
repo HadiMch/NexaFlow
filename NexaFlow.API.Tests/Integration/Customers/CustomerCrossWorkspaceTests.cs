@@ -12,7 +12,7 @@ public class CustomerCrossWorkspaceTests{
         await using var owner = await CustomerWorkspaceFixture.CreateAsync();
         await using var outsider = await CustomerWorkspaceFixture.CreateAsync();
         var customer = await owner.CreateCustomerAsync();
-        
+
         using var response = await outsider.Client.GetAsync($"/api/customers/{customer.Id}");
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
     }

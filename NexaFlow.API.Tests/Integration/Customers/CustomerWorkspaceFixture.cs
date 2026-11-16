@@ -60,7 +60,7 @@ public sealed class CustomerWorkspaceFixture : IAsyncDisposable{
         await db.SaveChangesAsync();
 
         var client = factory.CreateClient();
-        
+
         client.DefaultRequestHeaders.Add(TestAuthenticationHandler.UserIdHeader, userId);
         client.DefaultRequestHeaders.Add("X-Workspace-Id", workspace.Id.ToString());
 
