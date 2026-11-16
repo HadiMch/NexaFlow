@@ -2,118 +2,76 @@
 using Microsoft.AspNetCore.Mvc;
 using NexaFlow.API.DTOs;
 using NexaFlow.API.Models;
-using NexaFlow.API.Services;
+using NexaFlow.API.Services.Products;
+using NexaFlow.API.Services.Security;
 
 namespace NexaFlow.API.Controllers;
 
-/// <summary>
-/// Manages inventory products and inventory statistics.
-/// </summary>
 [ApiController]
 [Route("api/[controller]")]
-public class ProductsController : ControllerBase
+public sealed class ProductsController(
+    ProductReadService reads,
+    ProductWriteService writes,
+    WorkspaceRequestContext workspace) : ControllerBase
 {
-    private readonly ProductService _productService;
-
-    public ProductsController(ProductService productService)
-    {
-        _productService = productService;
-    }
-
-    /// <summary>
-    /// Retrieves all inventory products.
-    /// </summary>
-    /// <returns>A list of products.</returns>
     [HttpGet]
-    [ProducesResponseType(typeof(List<Product>), StatusCodes.Status200OK)]
-    public async Task<ActionResult<List<Product>>> GetProducts()
+    public async Task<ActionResult<List<Product>>> GetProducts(
+        CancellationToken ct)
     {
-        return Ok(await _productService.GetAllAsync());
+        var id = await workspace.GetRequiredWorkspaceIdAsync(ct);
+        return Ok(await reads.GetAllAsync(id, ct));
     }
 
-    /// <summary>
-    /// Retrieves an inventory product by ID.
-    /// </summary>
-    /// <param name="id">The product identifier.</param>
     [HttpGet("{id:int}")]
-    [ProducesResponseType(typeof(Product), StatusCodes.Status200OK)]
-    [ProducesResponseType(StatusCodes.Status404NotFound)]
-    public async Task<ActionResult<Product>> GetProductById(int id)
+    public async Task<ActionResult<Product>> GetProductById(
+        int id, CancellationToken ct)
     {
-        var product = await _productService.GetByIdAsync(id);
+        var workspaceId = await workspace.GetRequiredWorkspaceIdAsync(ct);
+        var product = await reads.GetByIdAsync(workspaceId, id, ct);
 
-        if (product == null)
-            return NotFound();
-
-        return Ok(product);
+        return product is null ? NotFound() : Ok(product);
     }
 
-    /// <summary>
-    /// Creates a new inventory product.
-    /// </summary>
-    /// <param name="dto">The product information.</param>
     [HttpPost]
-    [ProducesResponseType(typeof(Product), StatusCodes.Status201Created)]
-    [ProducesResponseType(StatusCodes.Status400BadRequest)]
     public async Task<ActionResult<Product>> CreateProduct(
-        [FromBody] CreateProductDto dto)
+        [FromBody] CreateProductDto dto, CancellationToken ct)
     {
-        var product = await _productService.CreateAsync(dto);
+        var id = await workspace.GetRequiredWorkspaceIdAsync(ct);
+        var product = await writes.CreateAsync(id, dto, ct);
 
         return CreatedAtAction(
             nameof(GetProductById),
             new { id = product.Id },
-            product
-        );
+            product);
     }
 
-    /// <summary>
-    /// Updates an existing inventory product.
-    /// </summary>
-    /// <param name="id">The product identifier.</param>
-    /// <param name="dto">The updated product information.</param>
     [HttpPut("{id:int}")]
-    [ProducesResponseType(StatusCodes.Status204NoContent)]
-    [ProducesResponseType(StatusCodes.Status400BadRequest)]
-    [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> UpdateProduct(
-        int id,
-        [FromBody] UpdateProductDto dto)
+        int id, [FromBody] UpdateProductDto dto, CancellationToken ct)
     {
-        var updated = await _productService.UpdateAsync(id, dto);
+        var workspaceId = await workspace.GetRequiredWorkspaceIdAsync(ct);
 
-        if (!updated)
-            return NotFound();
-
-        return NoContent();
+        return await writes.UpdateAsync(workspaceId, id, dto, ct)
+            ? NoContent()
+            : NotFound();
     }
 
-    /// <summary>
-    /// Deletes an inventory product by ID.
-    /// </summary>
-    /// <param name="id">The product identifier.</param>
     [HttpDelete("{id:int}")]
-    [ProducesResponseType(StatusCodes.Status204NoContent)]
-    [ProducesResponseType(StatusCodes.Status404NotFound)]
-    public async Task<IActionResult> DeleteProduct(int id)
+    public async Task<IActionResult> DeleteProduct(
+        int id, CancellationToken ct)
     {
-        var deleted = await _productService.DeleteAsync(id);
+        var workspaceId = await workspace.GetRequiredWorkspaceIdAsync(ct);
 
-        if (!deleted)
-            return NotFound();
-
-        return NoContent();
+        return await writes.DeleteAsync(workspaceId, id, ct)
+            ? NoContent()
+            : NotFound();
     }
 
-    /// <summary>
-    /// Retrieves inventory summary statistics.
-    /// </summary>
     [HttpGet("stats")]
-    [ProducesResponseType(typeof(InventoryStatsDto), StatusCodes.Status200OK)]
-    public async Task<ActionResult<InventoryStatsDto>> GetInventoryStats()
+    public async Task<ActionResult<InventoryStatsDto>> GetInventoryStats(
+        CancellationToken ct)
     {
-        var stats = await _productService.GetInventoryStatsAsync();
-
-        return Ok(stats);
+        var id = await workspace.GetRequiredWorkspaceIdAsync(ct);
+        return Ok(await reads.GetStatsAsync(id, ct));
     }
 }

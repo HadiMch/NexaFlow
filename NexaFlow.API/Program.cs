@@ -22,7 +22,6 @@ builder.Services.AddDbContext<AppDbContext>(options =>
 // 2. BUSINESS SERVICES
 // ==================================================
 
-builder.Services.AddScoped<ProductService>();
 builder.Services.AddScoped<CustomerActivityService>();
 builder.Services.AddScoped<BusinessTaskService>();
 builder.Services.AddScoped<BusinessTaskStatsService>();
@@ -112,7 +111,7 @@ builder.Services.AddAiRateLimiting();
 // 9. BUILD APPLICATION
 // ==================================================
 builder.Services.AddExceptionHandler<WorkspaceExceptionHandler>();
-
+builder.Services.AddProductModule();
 var app = builder.Build();
 
 app.UseExceptionHandler();
