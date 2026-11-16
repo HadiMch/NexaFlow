@@ -6,56 +6,33 @@ using Microsoft.AspNetCore.RateLimiting;
 using NexaFlow.API.DTOs.AI;
 using NexaFlow.API.Extensions;
 using NexaFlow.API.Services;
+using NexaFlow.API.Services.Security;
 
 namespace NexaFlow.API.Controllers;
 
 /// <summary>
 /// Provides AI-powered business assistance.
 /// </summary>
-///
+
+
 [ApiController]
 [Route("api/ai-assistant")]
 public class AiAssistantController : ControllerBase
 {
     private readonly AiAssistantService _assistantService;
     private readonly ILogger<AiAssistantController> _logger;
+    private readonly WorkspaceRequestContext _workspace;
 
-    public AiAssistantController(AiAssistantService assistantService, ILogger<AiAssistantController> logger)
-    {
+    public AiAssistantController(AiAssistantService assistantService,
+           ILogger<AiAssistantController> logger, WorkspaceRequestContext workspace){
         _assistantService = assistantService;
         _logger = logger;
+        _workspace = workspace;
     }
 
     /// <summary>
     /// Sends a message to the AI assistant.
     /// </summary>
-    /// <remarks>
-    /// Processes a user message through the configured
-    /// Groq AI provider.
-    ///
-    /// Request requirements:
-    ///
-    /// - The message cannot be empty or whitespace.
-    /// - Conversation history is limited to 10 messages.
-    /// - History entries must use the user or assistant role.
-    /// - History content cannot be empty.
-    /// - Each history message is limited to 2000 characters.
-    ///
-    /// This endpoint is rate-limited.
-    ///
-    /// Possible responses:
-    ///
-    /// - 200: AI response generated successfully.
-    /// - 400: Invalid request or conversation history.
-    /// - 429: Rate limit exceeded.
-    /// - 502: AI provider request or response failure.
-    /// - 503: AI assistant unavailable.
-    /// - 504: AI provider request timed out.
-    /// </remarks>
-    /// <param name="request">
-    /// The user message and conversation history.
-    /// </param>
-    /// <returns>The AI-generated response.</returns>
 
     [HttpPost("chat")]
     [EnableRateLimiting(AiRateLimitingExtensions.PolicyName)]
@@ -67,6 +44,8 @@ public class AiAssistantController : ControllerBase
     [ProducesResponseType(StatusCodes.Status504GatewayTimeout)]
     public async Task<ActionResult<AiChatResponseDto>> Chat([FromBody] AiChatRequestDto request)
     {
+        await _workspace.GetRequiredWorkspaceIdAsync(HttpContext.RequestAborted);
+
         if (string.IsNullOrWhiteSpace(request.Message))
         {
             return BadRequest(new

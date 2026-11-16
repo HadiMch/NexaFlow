@@ -2,77 +2,78 @@
 using Microsoft.EntityFrameworkCore;
 using NexaFlow.API.Data;
 using NexaFlow.API.DTOs.Analytics;
+using NexaFlow.API.Services.Security;
 
 namespace NexaFlow.API.Services;
 
-public class AnalyticsService
+public sealed class AnalyticsService(
+    AppDbContext db,
+    WorkspaceRequestContext workspace)
 {
-    private readonly AppDbContext _context;
-
-    public AnalyticsService(AppDbContext context)
+    public async Task<AnalyticsOverviewDto> GetOverviewAsync(
+        CancellationToken ct = default)
     {
-        _context = context;
-    }
+        var workspaceId =
+            await workspace.GetRequiredWorkspaceIdAsync(ct);
 
-    public async Task<AnalyticsOverviewDto> GetOverviewAsync()
-    {
         var now = DateTime.UtcNow;
 
-        // Customer statistics
-        var totalCustomers = await _context.Customers.CountAsync();
+        var customers = db.Customers
+            .AsNoTracking()
+            .Where(c => c.WorkspaceId == workspaceId);
 
-        // Inventory statistics
-        var totalProducts = await _context.Products.CountAsync();
+        var products = db.Products
+            .AsNoTracking()
+            .Where(p => p.WorkspaceId == workspaceId);
 
-        var totalStockQuantity = await _context.Products
-            .SumAsync(p => (long)p.Quantity);
+        var tasks = db.BusinessTasks
+            .AsNoTracking()
+            .Where(t => t.WorkspaceId == workspaceId);
 
-        var totalInventoryValue = await _context.Products
-            .SumAsync(p => p.Price * p.Quantity);
+        var totalTasks = await tasks.CountAsync(ct);
 
-        var lowStockProducts = await _context.Products
-            .CountAsync(p => p.Quantity <= 5);
+        var completedTasks = await tasks.CountAsync(
+            t => t.Status == "Completed", ct);
 
-        // Task statistics
-        var totalTasks = await _context.BusinessTasks.CountAsync();
-
-        var todoTasks = await _context.BusinessTasks
-            .CountAsync(t => t.Status == "To Do");
-
-        var inProgressTasks = await _context.BusinessTasks
-            .CountAsync(t => t.Status == "In Progress");
-
-        var completedTasks = await _context.BusinessTasks
-            .CountAsync(t => t.Status == "Completed");
-
-        var pendingTasks = await _context.BusinessTasks
-            .CountAsync(t => t.Status != "Completed");
-
-        var overdueTasks = await _context.BusinessTasks
-            .CountAsync(t =>
-                t.DueDate != null &&
-                t.DueDate < now &&
-                t.Status != "Completed");
-
-        var completionRate = totalTasks > 0
-            ? Math.Round(
-                (decimal)completedTasks / totalTasks * 100,
-                2)
-            : 0m;
+        var completionRate = totalTasks == 0
+            ? 0m
+            : Math.Round(
+                (decimal)completedTasks / totalTasks * 100m,
+                2);
 
         return new AnalyticsOverviewDto
         {
-            TotalCustomers = totalCustomers,
-            TotalProducts = totalProducts,
-            TotalStockQuantity = totalStockQuantity,
-            TotalInventoryValue = totalInventoryValue,
-            LowStockProducts = lowStockProducts,
+            TotalCustomers = await customers.CountAsync(ct),
+
+            TotalProducts = await products.CountAsync(ct),
+
+            TotalStockQuantity = await products
+                .SumAsync(p => (long)p.Quantity, ct),
+
+            TotalInventoryValue = await products
+                .SumAsync(p => p.Price * p.Quantity, ct),
+
+            LowStockProducts = await products.CountAsync(
+                p => p.Quantity <= 5, ct),
+
             TotalTasks = totalTasks,
-            TodoTasks = todoTasks,
-            InProgressTasks = inProgressTasks,
+
+            TodoTasks = await tasks.CountAsync(
+                t => t.Status == "To Do", ct),
+
+            InProgressTasks = await tasks.CountAsync(
+                t => t.Status == "In Progress", ct),
+
             CompletedTasks = completedTasks,
-            PendingTasks = pendingTasks,
-            OverdueTasks = overdueTasks,
+
+            PendingTasks = await tasks.CountAsync(
+                t => t.Status != "Completed", ct),
+
+            OverdueTasks = await tasks.CountAsync(
+                t => t.DueDate != null &&
+                     t.DueDate < now &&
+                     t.Status != "Completed", ct),
+
             TaskCompletionRate = completionRate
         };
     }

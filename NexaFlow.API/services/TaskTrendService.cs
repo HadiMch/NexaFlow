@@ -2,52 +2,60 @@
 using Microsoft.EntityFrameworkCore;
 using NexaFlow.API.Data;
 using NexaFlow.API.DTOs.Analytics;
+using NexaFlow.API.Services.Security;
 
 namespace NexaFlow.API.Services;
 
-public class TaskTrendService
+public sealed class TaskTrendService(
+    AppDbContext db,
+    WorkspaceRequestContext workspace)
 {
-    private readonly AppDbContext _context;
-
-    public TaskTrendService(AppDbContext context)
+    public async Task<List<TaskTrendDto>> GetTrendsAsync(
+        int days,
+        CancellationToken ct = default)
     {
-        _context = context;
-    }
+        if (days is not (7 or 14 or 30))
+            throw new ArgumentOutOfRangeException(nameof(days));
 
-    public async Task<List<TaskTrendDto>> GetTrendsAsync(int days)
-    {
+        var workspaceId =
+            await workspace.GetRequiredWorkspaceIdAsync(ct);
+
         var endDate = DateTime.UtcNow.Date;
         var startDate = endDate.AddDays(-(days - 1));
         var exclusiveEnd = endDate.AddDays(1);
 
-        // Fetch creation dates within the selected period
-        var createdDates = await _context.BusinessTasks
+        var tasks = db.BusinessTasks
             .AsNoTracking()
+            .Where(t => t.WorkspaceId == workspaceId);
+
+        var createdDates = await tasks
             .Where(t =>
                 t.CreatedAt >= startDate &&
                 t.CreatedAt < exclusiveEnd)
             .Select(t => t.CreatedAt)
-            .ToListAsync();
+            .ToListAsync(ct);
 
-        // Fetch completion dates within the selected period
-        var completedDates = await _context.BusinessTasks
-            .AsNoTracking()
+        var completedDates = await tasks
             .Where(t =>
                 t.CompletedAt.HasValue &&
                 t.CompletedAt.Value >= startDate &&
                 t.CompletedAt.Value < exclusiveEnd)
             .Select(t => t.CompletedAt!.Value)
-            .ToListAsync();
+            .ToListAsync(ct);
 
         var createdCounts = createdDates
             .GroupBy(date => date.Date)
-            .ToDictionary(group => group.Key, group => group.Count());
+            .ToDictionary(
+                group => group.Key,
+                group => group.Count());
 
         var completedCounts = completedDates
             .GroupBy(date => date.Date)
-            .ToDictionary(group => group.Key, group => group.Count());
+            .ToDictionary(
+                group => group.Key,
+                group => group.Count());
 
-        var trends = new List<TaskTrendDto>();
+        var trends = new List<TaskTrendDto>(days);
 
         for (var i = 0; i < days; i++)
         {

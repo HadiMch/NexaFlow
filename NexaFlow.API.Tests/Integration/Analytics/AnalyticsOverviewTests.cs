@@ -1,12 +1,10 @@
 
 using System.Net;
 using System.Net.Http.Json;
-using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.DependencyInjection;
-using NexaFlow.API.Data;
+using NexaFlow.API.DTOs;
 using NexaFlow.API.DTOs.Analytics;
-using NexaFlow.API.Models;
-using NexaFlow.API.Tests.Integration.Infrastructure;
+using NexaFlow.API.Tests.Integration.Products;
+using NexaFlow.API.Tests.Integration.Tasks;
 
 namespace NexaFlow.API.Tests.Integration.Analytics;
 
@@ -15,11 +13,9 @@ public class AnalyticsOverviewTests
     [Fact]
     public async Task Overview_ReturnsSuccessfulResponse()
     {
-        using var factory = new NexaFlowWebApplicationFactory(enableTestAuthentication: true);
-        using var client = factory.CreateClient();
-        client.DefaultRequestHeaders.Add("X-NexaFlow-Test-UserId", "test-user-1");
+        await using var fixture = await TaskWorkspaceFixture.CreateAsync();
 
-        using var response = await client.GetAsync(
+        using var response = await fixture.Client.GetAsync(
             "/api/analytics/overview");
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
@@ -36,12 +32,13 @@ public class AnalyticsOverviewTests
     [Fact]
     public async Task Overview_CalculatesCompletionRateCorrectly()
     {
-        using var factory = new NexaFlowWebApplicationFactory(enableTestAuthentication: true);
-        using var client = factory.CreateClient();
-        client.DefaultRequestHeaders.Add("X-NexaFlow-Test-UserId", "test-user-1");
+        await using var fixture = await TaskWorkspaceFixture.CreateAsync();
 
-        var overview = await client.GetFromJsonAsync<
-            AnalyticsOverviewDto>("/api/analytics/overview");
+        await fixture.CreateTaskAsync();
+
+        var overview = await fixture.Client
+            .GetFromJsonAsync<AnalyticsOverviewDto>(
+                "/api/analytics/overview");
 
         Assert.NotNull(overview);
 
@@ -49,64 +46,46 @@ public class AnalyticsOverviewTests
             ? 0m
             : Math.Round(
                 (decimal)overview.CompletedTasks /
-                overview.TotalTasks * 100,
-                2
-            );
+                overview.TotalTasks * 100m,
+                2);
 
-        Assert.Equal(
-            expectedRate,
-            overview.TaskCompletionRate
-        );
+        Assert.Equal(expectedRate, overview.TaskCompletionRate);
+        Assert.Equal(1, overview.TotalTasks);
+        Assert.Equal(0m, overview.TaskCompletionRate);
     }
 
     [Fact]
     public async Task Overview_CalculatesInventoryTotalsCorrectly()
     {
-        using var factory = new NexaFlowWebApplicationFactory(enableTestAuthentication: true);
-        using var client = factory.CreateClient();
-        client.DefaultRequestHeaders.Add("X-NexaFlow-Test-UserId", "test-user-1");
+        await using var fixture = await ProductWorkspaceFixture.CreateAsync();
 
-        using var scope = factory.Services.CreateScope();
-        var context = scope.ServiceProvider
-            .GetRequiredService<AppDbContext>();
+        var product = await fixture.CreateProductAsync();
 
-        var expectedQuantity = await context.Products
-            .SumAsync(p => (long)p.Quantity);
-
-        var expectedValue = await context.Products
-            .SumAsync(p => p.Price * p.Quantity);
-
-        var overview = await client.GetFromJsonAsync<
-            AnalyticsOverviewDto>("/api/analytics/overview");
+        var overview = await fixture.Client
+            .GetFromJsonAsync<AnalyticsOverviewDto>(
+                "/api/analytics/overview");
 
         Assert.NotNull(overview);
 
+        Assert.Equal(1, overview.TotalProducts);
+        Assert.Equal((long)product.Quantity, overview.TotalStockQuantity);
         Assert.Equal(
-            expectedQuantity,
-            overview.TotalStockQuantity
-        );
-
-        Assert.Equal(
-            expectedValue,
-            overview.TotalInventoryValue
-        );
+            product.Price * product.Quantity,
+            overview.TotalInventoryValue);
     }
-
 
     [Fact]
     public async Task Overview_NewProduct_IncreasesInventoryTotals()
     {
-        using var factory = new NexaFlowWebApplicationFactory(enableTestAuthentication: true);
-        using var client = factory.CreateClient();
-        client.DefaultRequestHeaders.Add("X-NexaFlow-Test-UserId", "test-user-1");
+        await using var fixture = await ProductWorkspaceFixture.CreateAsync();
 
-        // Capture the original dashboard statistics.
-        var before = await client.GetFromJsonAsync<
-            AnalyticsOverviewDto>("/api/analytics/overview");
+        var before = await fixture.Client
+            .GetFromJsonAsync<AnalyticsOverviewDto>(
+                "/api/analytics/overview");
 
         Assert.NotNull(before);
 
-        var product = new Product
+        var dto = new CreateProductDto
         {
             Name = "Analytics Test Product",
             SKU = $"ANALYTICS-{Guid.NewGuid():N}",
@@ -114,53 +93,31 @@ public class AnalyticsOverviewTests
             Price = 25m
         };
 
-        using var scope = factory.Services.CreateScope();
+        using var createResponse = await fixture.Client.PostAsJsonAsync(
+            "/api/products", dto);
 
-        var context = scope.ServiceProvider
-            .GetRequiredService<AppDbContext>();
+        Assert.Equal(HttpStatusCode.Created, createResponse.StatusCode);
 
-        try
-        {
-            context.Products.Add(product);
-            await context.SaveChangesAsync();
+        var after = await fixture.Client
+            .GetFromJsonAsync<AnalyticsOverviewDto>(
+                "/api/analytics/overview");
 
-            // Fetch analytics after inserting the product.
-            var after = await client.GetFromJsonAsync<
-                AnalyticsOverviewDto>("/api/analytics/overview");
+        Assert.NotNull(after);
 
-            Assert.NotNull(after);
+        Assert.Equal(
+            before.TotalProducts + 1,
+            after.TotalProducts);
 
-            // Exactly one product should be added.
-            Assert.Equal(
-                before.TotalProducts + 1,
-                after.TotalProducts
-            );
+        Assert.Equal(
+            before.TotalStockQuantity + 4,
+            after.TotalStockQuantity);
 
-            // Stock quantity should increase by 4.
-            Assert.Equal(
-                before.TotalStockQuantity + 4,
-                after.TotalStockQuantity
-            );
+        Assert.Equal(
+            before.TotalInventoryValue + 100m,
+            after.TotalInventoryValue);
 
-            // Inventory value should increase by 100.
-            Assert.Equal(
-                before.TotalInventoryValue + 100m,
-                after.TotalInventoryValue
-            );
-
-            // Product quantity is 4, so it is low stock.
-            Assert.Equal(
-                before.LowStockProducts + 1,
-                after.LowStockProducts
-            );
-        }
-        finally
-        {
-            if (product.Id > 0)
-            {
-                context.Products.Remove(product);
-                await context.SaveChangesAsync();
-            }
-        }
+        Assert.Equal(
+            before.LowStockProducts + 1,
+            after.LowStockProducts);
     }
 }

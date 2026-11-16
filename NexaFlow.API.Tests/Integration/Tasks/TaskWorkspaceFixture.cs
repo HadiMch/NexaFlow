@@ -109,6 +109,18 @@ public sealed class TaskWorkspaceFixture : IAsyncDisposable
             .ReadFromJsonAsync<BusinessTaskResponseDto>())!;
     }
 
+    public async Task<BusinessTask> InsertTaskAsync(
+        BusinessTask task)
+    {
+        // Test data always belongs to this fixture's workspace.
+        task.WorkspaceId = WorkspaceId;
+
+        _db.BusinessTasks.Add(task);
+        await _db.SaveChangesAsync();
+
+        return task;
+    }
+
     public async ValueTask DisposeAsync()
     {
         try
