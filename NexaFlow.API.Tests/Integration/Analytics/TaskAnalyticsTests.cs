@@ -151,21 +151,18 @@ public class TaskAnalyticsTests
         }
     }
 
+
     [Fact]
     public async Task TaskStats_ReturnsValidStatistics()
     {
-        using var factory = new NexaFlowWebApplicationFactory(enableTestAuthentication: true);
-        using var client = factory.CreateClient();
-        client.DefaultRequestHeaders.Add("X-NexaFlow-Test-UserId", "test-user-1");
+        await using var fixture =
+            await NexaFlow.API.Tests.Integration.Tasks
+                .TaskWorkspaceFixture.CreateAsync();
 
-        using var response = await client.GetAsync(
-            "/api/businesstasks/stats"
-        );
+        using var response = await fixture.Client.GetAsync(
+            "/api/businesstasks/stats");
 
-        Assert.Equal(
-            HttpStatusCode.OK,
-            response.StatusCode
-        );
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
 
         var stats = await response.Content
             .ReadFromJsonAsync<BusinessTaskStatsDto>();
@@ -175,5 +172,10 @@ public class TaskAnalyticsTests
         Assert.True(stats.TotalTasks >= 0);
         Assert.True(stats.OverdueTasks >= 0);
         Assert.True(stats.CompletedTasks >= 0);
+
+        Assert.Equal(0, stats.TotalTasks);
+        Assert.Equal(0, stats.CompletedTasks);
+        Assert.Equal(0, stats.OverdueTasks);
     }
+
 }

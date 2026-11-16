@@ -2,10 +2,6 @@
 using System.Net;
 using System.Net.Http.Json;
 using NexaFlow.API.DTOs.Tasks;
-using NexaFlow.API.Tests.Integration.Infrastructure;
-using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.DependencyInjection;
-using NexaFlow.API.Data;
 
 namespace NexaFlow.API.Tests.Integration.Tasks;
 
@@ -14,182 +10,82 @@ public class BusinessTaskLifecycleTests
     [Fact]
     public async Task CreateTask_ValidRequest_ReturnsCreated()
     {
-        using var factory = new NexaFlowWebApplicationFactory(enableTestAuthentication: true);
-        using var client = factory.CreateClient();
-        client.DefaultRequestHeaders.Add("X-NexaFlow-Test-UserId", "test-user-1");
+        await using var fixture = await TaskWorkspaceFixture.CreateAsync();
 
-        int? taskId = null;
-
-        try
+        var dto = new CreateBusinessTaskDto
         {
-            var dto = new CreateBusinessTaskDto
-            {
-                Title = "Integration test task",
-                Description = "Testing task creation",
-                Priority = "High",
-                Status = "To Do"
-            };
+            Title = "Integration test task",
+            Description = "Testing task creation",
+            Priority = "High",
+            Status = "To Do"
+        };
 
-            using var response = await client.PostAsJsonAsync(
-                "/api/businesstasks",
-                dto
-            );
+        using var response = await fixture.Client.PostAsJsonAsync(
+            "/api/businesstasks", dto);
 
-            Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
 
-            var created = await response.Content
-                .ReadFromJsonAsync<BusinessTaskResponseDto>();
+        var created = await response.Content
+            .ReadFromJsonAsync<BusinessTaskResponseDto>();
 
-            Assert.NotNull(created);
+        Assert.NotNull(created);
+        Assert.True(created.Id > 0);
+        Assert.Equal(dto.Title, created.Title);
+        Assert.Equal(dto.Priority, created.Priority);
+        Assert.Equal(dto.Status, created.Status);
+        Assert.Null(created.CompletedAt);
 
-            taskId = created.Id;
+        using var readResponse = await fixture.Client.GetAsync(
+            $"/api/businesstasks/{created.Id}");
 
-            Assert.True(created.Id > 0);
-            Assert.Equal(dto.Title, created.Title);
-            Assert.Equal(dto.Priority, created.Priority);
-            Assert.Equal(dto.Status, created.Status);
-            Assert.Null(created.CompletedAt);
-        }
-        finally
-        {
-            if (taskId.HasValue)
-            {
-                using var scope = factory.Services.CreateScope();
-                var context = scope.ServiceProvider
-                    .GetRequiredService<AppDbContext>();
-
-                var task = await context.BusinessTasks
-                    .FindAsync(taskId.Value);
-
-                if (task != null)
-                {
-                    context.BusinessTasks.Remove(task);
-                    await context.SaveChangesAsync();
-                }
-            }
-        }
+        Assert.Equal(HttpStatusCode.OK, readResponse.StatusCode);
     }
 
     [Fact]
     public async Task UpdateTask_ToCompleted_SetsCompletedAt()
     {
-        using var factory = new NexaFlowWebApplicationFactory(enableTestAuthentication: true);
-        using var client = factory.CreateClient();
-        client.DefaultRequestHeaders.Add("X-NexaFlow-Test-UserId", "test-user-1");
+        await using var fixture = await TaskWorkspaceFixture.CreateAsync();
 
-        int? taskId = null;
+        var created = await fixture.CreateTaskAsync();
 
-        try
+        var dto = new UpdateBusinessTaskDto
         {
-            var createDto = new CreateBusinessTaskDto
-            {
-                Title = "Task to complete",
-                Priority = "Medium",
-                Status = "To Do"
-            };
+            Title = created.Title,
+            Description = created.Description,
+            Priority = created.Priority,
+            Status = "Completed",
+            DueDate = created.DueDate
+        };
 
-            using var createResponse = await client.PostAsJsonAsync(
-                "/api/businesstasks",
-                createDto
-            );
+        using var response = await fixture.Client.PutAsJsonAsync(
+            $"/api/businesstasks/{created.Id}", dto);
 
-            createResponse.EnsureSuccessStatusCode();
+        Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
 
-            var created = await createResponse.Content
-                .ReadFromJsonAsync<BusinessTaskResponseDto>();
+        var updated = await fixture.Client
+            .GetFromJsonAsync<BusinessTaskResponseDto>(
+                $"/api/businesstasks/{created.Id}");
 
-            Assert.NotNull(created);
-
-            taskId = created.Id;
-
-            var updateDto = new UpdateBusinessTaskDto
-            {
-                Title = created.Title,
-                Priority = created.Priority,
-                Status = "Completed"
-            };
-
-            using var updateResponse = await client.PutAsJsonAsync(
-                $"/api/businesstasks/{taskId}",
-                updateDto
-            );
-
-            Assert.Equal(
-                HttpStatusCode.NoContent,
-                updateResponse.StatusCode
-            );
-
-            var updated = await client.GetFromJsonAsync<
-                BusinessTaskResponseDto>(
-                $"/api/businesstasks/{taskId}"
-            );
-
-            Assert.NotNull(updated);
-            Assert.Equal("Completed", updated.Status);
-            Assert.NotNull(updated.CompletedAt);
-        }
-        finally
-        {
-            if (taskId.HasValue)
-            {
-                using var scope = factory.Services.CreateScope();
-                var context = scope.ServiceProvider
-                    .GetRequiredService<AppDbContext>();
-
-                var task = await context.BusinessTasks
-                    .FindAsync(taskId.Value);
-
-                if (task != null)
-                {
-                    context.BusinessTasks.Remove(task);
-                    await context.SaveChangesAsync();
-                }
-            }
-        }
+        Assert.NotNull(updated);
+        Assert.Equal("Completed", updated.Status);
+        Assert.NotNull(updated.CompletedAt);
     }
 
     [Fact]
     public async Task DeleteTask_ExistingTask_ReturnsNoContent()
     {
-        using var factory = new NexaFlowWebApplicationFactory(enableTestAuthentication: true);
-        using var client = factory.CreateClient();
-        client.DefaultRequestHeaders.Add("X-NexaFlow-Test-UserId", "test-user-1");
+        await using var fixture = await TaskWorkspaceFixture.CreateAsync();
 
-        var createDto = new CreateBusinessTaskDto
-        {
-            Title = "Task to delete",
-            Priority = "Low",
-            Status = "To Do"
-        };
+        var created = await fixture.CreateTaskAsync();
 
-        using var createResponse = await client.PostAsJsonAsync(
-            "/api/businesstasks",
-            createDto
-        );
+        using var response = await fixture.Client.DeleteAsync(
+            $"/api/businesstasks/{created.Id}");
 
-        createResponse.EnsureSuccessStatusCode();
+        Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
 
-        var created = await createResponse.Content
-            .ReadFromJsonAsync<BusinessTaskResponseDto>();
+        using var getResponse = await fixture.Client.GetAsync(
+            $"/api/businesstasks/{created.Id}");
 
-        Assert.NotNull(created);
-
-        using var deleteResponse = await client.DeleteAsync(
-            $"/api/businesstasks/{created.Id}"
-        );
-
-        Assert.Equal(
-            HttpStatusCode.NoContent,
-            deleteResponse.StatusCode
-        );
-
-        using var getResponse = await client.GetAsync(
-            $"/api/businesstasks/{created.Id}"
-        );
-
-        Assert.Equal(
-            HttpStatusCode.NotFound,
-            getResponse.StatusCode
-        );
+        Assert.Equal(HttpStatusCode.NotFound, getResponse.StatusCode);
     }
 }

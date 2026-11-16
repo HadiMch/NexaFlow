@@ -1,115 +1,89 @@
 
 using Microsoft.AspNetCore.Mvc;
 using NexaFlow.API.DTOs.Tasks;
-using NexaFlow.API.Services;
+using NexaFlow.API.Services.Security;
+using NexaFlow.API.Services.Tasks;
 
 namespace NexaFlow.API.Controllers;
 
-/// <summary>
-/// Manages business tasks and task statistics.
-/// </summary>
-///
 [ApiController]
 [Route("api/[controller]")]
-public class BusinessTasksController : ControllerBase{
-    private readonly BusinessTaskService _service;
-    private readonly BusinessTaskStatsService _statsService;
-
-    public BusinessTasksController(BusinessTaskService service, BusinessTaskStatsService statsService){
-        _service = service;
-        _statsService = statsService;
-    }
-
-    /// <summary>
-    /// Retrieves all business tasks.
-    /// </summary>
-
+public sealed class BusinessTasksController(
+    BusinessTaskReadService reads,
+    BusinessTaskWriteService writes,
+    BusinessTaskStatsService stats,
+    WorkspaceRequestContext workspace) : ControllerBase
+{
     [HttpGet]
-    [ProducesResponseType(typeof(List<BusinessTaskResponseDto>),StatusCodes.Status200OK)]
-    public async Task<ActionResult<List<BusinessTaskResponseDto>>> GetAll(){
-        var tasks = await _service.GetAllAsync();
-        return Ok(tasks);
+    public async Task<ActionResult<List<BusinessTaskResponseDto>>> GetAll(
+        CancellationToken ct)
+    {
+        var workspaceId = await workspace.GetRequiredWorkspaceIdAsync(ct);
+        return Ok(await reads.GetAllAsync(workspaceId, ct));
     }
-
-    /// <summary>
-    /// Retrieves task statistics.
-    /// </summary>
 
     [HttpGet("stats")]
-    [ProducesResponseType(typeof(BusinessTaskStatsDto),StatusCodes.Status200OK)]
-    public async Task<ActionResult<BusinessTaskStatsDto>> GetStats(){
-        var stats = await _statsService.GetStatsAsync();
-        return Ok(stats);
+    public async Task<ActionResult<BusinessTaskStatsDto>> GetStats(
+        CancellationToken ct)
+    {
+        var workspaceId = await workspace.GetRequiredWorkspaceIdAsync(ct);
+        return Ok(await stats.GetStatsAsync(workspaceId, ct));
     }
-
-    /// <summary>
-    /// Retrieves a business task by ID.
-    /// </summary>
 
     [HttpGet("{id:int}")]
-    [ProducesResponseType(typeof(BusinessTaskResponseDto), StatusCodes.Status200OK)]
-    [ProducesResponseType(StatusCodes.Status404NotFound)]
-    public async Task<ActionResult<BusinessTaskResponseDto>> GetById(int id){
-        var task = await _service.GetByIdAsync(id);
+    public async Task<ActionResult<BusinessTaskResponseDto>> GetById(
+        int id,
+        CancellationToken ct)
+    {
+        var workspaceId = await workspace.GetRequiredWorkspaceIdAsync(ct);
+        var task = await reads.GetByIdAsync(workspaceId, id, ct);
 
-        if (task == null)
-            return NotFound();
-
-        return Ok(task);
+        return task is null ? NotFound() : Ok(task);
     }
 
-    /// <summary>
-    /// Creates a new business task.
-    /// </summary>
-
     [HttpPost]
-    [ProducesResponseType(typeof(BusinessTaskResponseDto),StatusCodes.Status201Created)]
-    [ProducesResponseType(StatusCodes.Status400BadRequest)]
-    public async Task<ActionResult<BusinessTaskResponseDto>> Create([FromBody] CreateBusinessTaskDto dto){
+    public async Task<ActionResult<BusinessTaskResponseDto>> Create(
+        [FromBody] CreateBusinessTaskDto dto,
+        CancellationToken ct)
+    {
+        var workspaceId = await workspace.GetRequiredWorkspaceIdAsync(ct);
+
         if (string.IsNullOrWhiteSpace(dto.Title))
             return BadRequest("Task title cannot be empty.");
 
-        var task = await _service.CreateAsync(dto);
+        var task = await writes.CreateAsync(workspaceId, dto, ct);
 
         return CreatedAtAction(
             nameof(GetById),
             new { id = task.Id },
-            task
-        );
+            task);
     }
 
-    /// <summary>
-    /// Updates an existing business task.
-    /// </summary>
-
     [HttpPut("{id:int}")]
-    [ProducesResponseType(StatusCodes.Status204NoContent)]
-    [ProducesResponseType(StatusCodes.Status400BadRequest)]
-    [ProducesResponseType(StatusCodes.Status404NotFound)]
-    public async Task<IActionResult> Update(int id,[FromBody] UpdateBusinessTaskDto dto){
+    public async Task<IActionResult> Update(
+        int id,
+        [FromBody] UpdateBusinessTaskDto dto,
+        CancellationToken ct)
+    {
+        var workspaceId = await workspace.GetRequiredWorkspaceIdAsync(ct);
+
         if (string.IsNullOrWhiteSpace(dto.Title))
             return BadRequest("Task title cannot be empty.");
 
-        var updated = await _service.UpdateAsync(id, dto);
-
-        if (!updated)
-            return NotFound();
-
-        return NoContent();
+        return await writes.UpdateAsync(workspaceId, id, dto, ct)
+            ? NoContent()
+            : NotFound();
     }
 
-    /// <summary>
-    /// Deletes a business task by ID.
-    /// </summary>
-
     [HttpDelete("{id:int}")]
-    [ProducesResponseType(StatusCodes.Status204NoContent)]
-    [ProducesResponseType(StatusCodes.Status404NotFound)]
-    public async Task<IActionResult> Delete(int id){
-        var deleted = await _service.DeleteAsync(id);
+    public async Task<IActionResult> Delete(
+        int id,
+        CancellationToken ct)
+    {
+        var workspaceId = await workspace.GetRequiredWorkspaceIdAsync(ct);
 
-        if (!deleted)
-            return NotFound();
-        return NoContent();
+        return await writes.DeleteAsync(workspaceId, id, ct)
+            ? NoContent()
+            : NotFound();
     }
 }

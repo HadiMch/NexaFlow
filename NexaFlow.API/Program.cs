@@ -23,8 +23,7 @@ builder.Services.AddDbContext<AppDbContext>(options =>
 // ==================================================
 
 builder.Services.AddScoped<CustomerActivityService>();
-builder.Services.AddScoped<BusinessTaskService>();
-builder.Services.AddScoped<BusinessTaskStatsService>();
+builder.Services.AddBusinessTaskModule();
 builder.Services.AddScoped<AnalyticsService>();
 builder.Services.AddScoped<TaskTrendService>();
 
