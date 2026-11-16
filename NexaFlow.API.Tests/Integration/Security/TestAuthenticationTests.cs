@@ -40,6 +40,7 @@ public class TestAuthenticationTests
             response.StatusCode);
     }
 
+
     [Fact]
     public async Task TestAuthentication_Enabled_WithIdentity_PassesAuthentication()
     {
@@ -54,8 +55,10 @@ public class TestAuthenticationTests
 
         using var response = await client.GetAsync("/api/customers");
 
-        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        // Authentication succeeded, but workspace selection is required.
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
+
 
     [Theory]
     [InlineData("")]

@@ -4,7 +4,7 @@ using Microsoft.OpenApi;
 using NexaFlow.API.Data;
 using NexaFlow.API.Extensions;
 using NexaFlow.API.Services;
-
+using NexaFlow.API.Services.Security;
 var builder = WebApplication.CreateBuilder(args);
 
 // ==================================================
@@ -51,7 +51,7 @@ builder.Services.AddIdentitySecurity();
 // ==================================================
 
 builder.Services.AddControllers();
-
+builder.Services.AddCustomerModule();
 builder.Services.AddOpenApi();
 builder.Services.AddEndpointsApiExplorer();
 
@@ -111,6 +111,7 @@ builder.Services.AddAiRateLimiting();
 // ==================================================
 // 9. BUILD APPLICATION
 // ==================================================
+builder.Services.AddExceptionHandler<WorkspaceExceptionHandler>();
 
 var app = builder.Build();
 

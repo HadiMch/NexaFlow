@@ -2,44 +2,31 @@
 using System.Net;
 using System.Net.Http.Json;
 using NexaFlow.API.Models;
-using NexaFlow.API.Tests.Integration.Infrastructure;
 
 namespace NexaFlow.API.Tests.Integration.Customers;
 
 public class CustomerReadTests{
-
     [Fact]
     public async Task GetCustomerById_ExistingCustomer_ReturnsOk(){
-        using var factory = new NexaFlowWebApplicationFactory(enableTestAuthentication: true);
-        using var client = factory.CreateClient();
-        client.DefaultRequestHeaders.Add("X-NexaFlow-Test-UserId", "test-user-1");
+        await using var fixture = await CustomerWorkspaceFixture.CreateAsync();
 
-        var customer = await CustomerTestData.CreateAsync(factory);
+        var customer = await fixture.CreateCustomerAsync();
+        using var response = await fixture.Client.GetAsync($"/api/customers/{customer.Id}");
 
-        try{
-            var response = await client.GetAsync($"/api/customers/{customer.Id}");
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var result = await response.Content.ReadFromJsonAsync<Customer>();
 
-            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-
-            var result = await response.Content.ReadFromJsonAsync<Customer>();
-
-            Assert.NotNull(result);
-            Assert.Equal(customer.Id, result.Id);
-            Assert.Equal(customer.Email, result.Email);
-        }
-        finally{
-            await CustomerTestData.DeleteAsync(factory, customer.Id);
-        }
+        Assert.NotNull(result);
+        Assert.Equal(customer.Id, result.Id);
+        Assert.Equal(customer.Email, result.Email);
+        Assert.Equal(fixture.WorkspaceId, result.WorkspaceId);
     }
 
     [Fact]
     public async Task GetCustomerById_NonExistingCustomer_ReturnsNotFound(){
-        using var factory = new NexaFlowWebApplicationFactory(enableTestAuthentication: true);
-        using var client = factory.CreateClient();
-        client.DefaultRequestHeaders.Add("X-NexaFlow-Test-UserId", "test-user-1");
+        await using var fixture = await CustomerWorkspaceFixture.CreateAsync();
 
-        var response = await client.GetAsync("/api/customers/2147483647");
-
+        using var response = await fixture.Client.GetAsync("/api/customers/2147483647");
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
     }
 
@@ -48,11 +35,8 @@ public class CustomerReadTests{
     [InlineData(1, 0)]
     [InlineData(1, 101)]
     public async Task GetCustomers_InvalidPagination_ReturnsBadRequest(int page,int pageSize){
-        using var factory = new NexaFlowWebApplicationFactory(enableTestAuthentication: true);
-        using var client = factory.CreateClient();
-        client.DefaultRequestHeaders.Add("X-NexaFlow-Test-UserId", "test-user-1");
-
-        var response = await client.GetAsync($"/api/customers?page={page}&pageSize={pageSize}");
+        await using var fixture = await CustomerWorkspaceFixture.CreateAsync();
+        using var response = await fixture.Client.GetAsync($"/api/customers?page={page}&pageSize={pageSize}");
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
 }
