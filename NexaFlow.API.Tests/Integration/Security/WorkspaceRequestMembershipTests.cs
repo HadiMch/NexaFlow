@@ -13,7 +13,7 @@ namespace NexaFlow.API.Tests.Integration.Security;
 
 public class WorkspaceRequestMembershipTests{
     [Fact]
-    
+
     public async Task ActiveMember_CanAccessOwnWorkspace(){
         await VerifyAccessAsync(Scenario.Authorized, expectedAllowed: true);
     }
@@ -41,7 +41,7 @@ public class WorkspaceRequestMembershipTests{
     }
 
     private static async Task VerifyAccessAsync(Scenario scenario, bool expectedAllowed){
-        
+
         using var factory = new NexaFlowWebApplicationFactory();
         using var scope = factory.Services.CreateScope();
         var services = scope.ServiceProvider;
@@ -114,7 +114,7 @@ public class WorkspaceRequestMembershipTests{
 
                 Assert.Equal(selectedWorkspaceId, result);
             }
-            
+
             else{
                 var exception = await Assert.ThrowsAsync<
                         BadHttpRequestException>(
