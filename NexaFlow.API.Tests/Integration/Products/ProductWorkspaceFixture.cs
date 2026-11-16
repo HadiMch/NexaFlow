@@ -92,7 +92,7 @@ public sealed class ProductWorkspaceFixture : IAsyncDisposable
         return product;
     }
 
-    
+
     public async ValueTask DisposeAsync()
     {
         try
