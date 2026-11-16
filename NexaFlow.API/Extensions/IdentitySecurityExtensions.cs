@@ -80,6 +80,9 @@ public static class IdentitySecurityExtensions
         // Server-side workspace authorization.
         services.AddScoped<WorkspaceAccessService>();
 
+        services.AddHttpContextAccessor();
+        services.AddScoped<WorkspaceRequestContext>();
+
         return services;
     }
 }
