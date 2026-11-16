@@ -17,9 +17,9 @@ public class AnalyticsValidationTests{
     public async Task TaskTrends_InvalidDays_ReturnsBadRequest(int days){
         using var factory = new NexaFlowWebApplicationFactory(enableTestAuthentication: true);
         using var client = factory.CreateClient();
-        
+
         client.DefaultRequestHeaders.Add("X-NexaFlow-Test-UserId", "test-user-1");
-        
+
         using var response = await client.GetAsync($"/api/analytics/task-trends?days={days}");
 
         Assert.Equal(HttpStatusCode.BadRequest,response.StatusCode);
@@ -32,7 +32,7 @@ public class AnalyticsValidationTests{
     public async Task TaskTrends_ValidDays_ReturnsExpectedCount(int days){
         using var factory = new NexaFlowWebApplicationFactory(enableTestAuthentication: true);
         using var client = factory.CreateClient();
-        client.DefaultRequestHeaders.Add("X-NexaFlow-Test-UserId","test-user-1");    
+        client.DefaultRequestHeaders.Add("X-NexaFlow-Test-UserId","test-user-1");
 
         using var response = await client.GetAsync($"/api/analytics/task-trends?days={days}");
 
@@ -46,7 +46,7 @@ public class AnalyticsValidationTests{
 
     [Fact]
     public async Task TaskTrends_DefaultDays_ReturnsSevenDays(){
-        using var factory = new NexaFlowWebApplicationFactory(enableTestAuthentication: true); 
+        using var factory = new NexaFlowWebApplicationFactory(enableTestAuthentication: true);
         using var client = factory.CreateClient();
         client.DefaultRequestHeaders.Add("X-NexaFlow-Test-UserId","test-user-1");
 
