@@ -1,8 +1,7 @@
-
 using System.Net;
 using System.Net.Http.Json;
 using NexaFlow.API.DTOs;
-using NexaFlow.API.Tests.Integration.Infrastructure;
+using NexaFlow.API.Tests.Integration.Customers;
 
 namespace NexaFlow.API.Tests.Integration.CustomerActivities;
 
@@ -11,9 +10,8 @@ public class CustomerActivityMutationTests
     [Fact]
     public async Task UpdateActivity_NonExistingActivity_ReturnsNotFound()
     {
-        using var factory = new NexaFlowWebApplicationFactory(enableTestAuthentication: true);
-        using var client = factory.CreateClient();
-        client.DefaultRequestHeaders.Add("X-NexaFlow-Test-UserId", "test-user-1");
+        await using var fixture =
+            await CustomerWorkspaceFixture.CreateAsync();
 
         var dto = new UpdateCustomerActivityDto
         {
@@ -22,48 +20,40 @@ public class CustomerActivityMutationTests
             FollowUpDate = null
         };
 
-        var response = await client.PutAsJsonAsync(
+        var response = await fixture.Client.PutAsJsonAsync(
             "/api/customeractivities/2147483647",
-            dto
-        );
+            dto);
 
         Assert.Equal(
             HttpStatusCode.NotFound,
-            response.StatusCode
-        );
+            response.StatusCode);
     }
 
     [Fact]
     public async Task DeleteActivity_NonExistingActivity_ReturnsNotFound()
     {
-        using var factory = new NexaFlowWebApplicationFactory(enableTestAuthentication: true);
-        using var client = factory.CreateClient();
-        client.DefaultRequestHeaders.Add("X-NexaFlow-Test-UserId", "test-user-1");
+        await using var fixture =
+            await CustomerWorkspaceFixture.CreateAsync();
 
-        var response = await client.DeleteAsync(
-            "/api/customeractivities/2147483647"
-        );
+        var response = await fixture.Client.DeleteAsync(
+            "/api/customeractivities/2147483647");
 
         Assert.Equal(
             HttpStatusCode.NotFound,
-            response.StatusCode
-        );
+            response.StatusCode);
     }
 
     [Fact]
     public async Task GetActivity_NonExistingActivity_ReturnsNotFound()
     {
-        using var factory = new NexaFlowWebApplicationFactory(enableTestAuthentication: true);
-        using var client = factory.CreateClient();
-        client.DefaultRequestHeaders.Add("X-NexaFlow-Test-UserId", "test-user-1");
+        await using var fixture =
+            await CustomerWorkspaceFixture.CreateAsync();
 
-        var response = await client.GetAsync(
-            "/api/customeractivities/2147483647"
-        );
+        var response = await fixture.Client.GetAsync(
+            "/api/customeractivities/2147483647");
 
         Assert.Equal(
             HttpStatusCode.NotFound,
-            response.StatusCode
-        );
+            response.StatusCode);
     }
 }

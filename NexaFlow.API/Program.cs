@@ -22,7 +22,6 @@ builder.Services.AddDbContext<AppDbContext>(options =>
 // 2. BUSINESS SERVICES
 // ==================================================
 
-builder.Services.AddScoped<CustomerActivityService>();
 builder.Services.AddBusinessTaskModule();
 builder.Services.AddScoped<AnalyticsService>();
 builder.Services.AddScoped<TaskTrendService>();
@@ -50,6 +49,7 @@ builder.Services.AddIdentitySecurity();
 
 builder.Services.AddControllers();
 builder.Services.AddCustomerModule();
+builder.Services.AddCustomerActivityModule();
 builder.Services.AddOpenApi();
 builder.Services.AddEndpointsApiExplorer();
 

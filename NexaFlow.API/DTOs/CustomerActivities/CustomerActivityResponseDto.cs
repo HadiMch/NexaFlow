@@ -1,4 +1,3 @@
-
 namespace NexaFlow.API.DTOs;
 
 public class CustomerActivityResponseDto

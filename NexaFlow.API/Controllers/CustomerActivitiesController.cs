@@ -1,79 +1,118 @@
-
 using Microsoft.AspNetCore.Mvc;
 using NexaFlow.API.DTOs;
-using NexaFlow.API.Services;
+using NexaFlow.API.Services.CustomerActivities;
+using NexaFlow.API.Services.Security;
 
 namespace NexaFlow.API.Controllers;
 
 /// <summary>
-/// Manages customer CRM activities and follow-up records.
+/// Manages workspace-isolated customer CRM activities.
 /// </summary>
-
 [ApiController]
 [Route("api/[controller]")]
-public class CustomerActivitiesController : ControllerBase{
-    private readonly CustomerActivityService _service;
-
-    public CustomerActivitiesController(CustomerActivityService service){
-        _service = service;
-    }
-
+public sealed class CustomerActivitiesController(
+    CustomerActivityReadService readService,
+    CustomerActivityWriteService writeService,
+    WorkspaceRequestContext workspaceContext) : ControllerBase
+{
     /// <summary>
-    /// Retrieves all activities belonging to a customer.
+    /// Retrieves activities for a customer in the selected workspace.
     /// </summary>
-
     [HttpGet("customer/{customerId:int}")]
-    [ProducesResponseType(typeof(List<CustomerActivityResponseDto>),StatusCodes.Status200OK)]
-    public async Task<ActionResult<List<CustomerActivityResponseDto>>> GetByCustomer(int customerId){
-        var activities = await _service.GetAllAsync(customerId);
+    [ProducesResponseType(
+        typeof(List<CustomerActivityResponseDto>),
+        StatusCodes.Status200OK)]
+    public async Task<ActionResult<List<CustomerActivityResponseDto>>> GetByCustomer(
+        int customerId,
+        CancellationToken ct)
+    {
+        var workspaceId =
+            await workspaceContext.GetRequiredWorkspaceIdAsync(ct);
+
+        var activities = await readService.GetAllAsync(
+            workspaceId,
+            customerId,
+            ct);
+
         return Ok(activities);
     }
 
     /// <summary>
-    /// Retrieves a customer activity by ID.
+    /// Retrieves an activity within the selected workspace.
     /// </summary>
-
     [HttpGet("{id:int}")]
-    [ProducesResponseType(typeof(CustomerActivityResponseDto),StatusCodes.Status200OK)]
+    [ProducesResponseType(
+        typeof(CustomerActivityResponseDto),
+        StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
-    public async Task<ActionResult<CustomerActivityResponseDto>> GetById(int id){
-        var activity = await _service.GetByIdAsync(id);
-        if (activity == null)
+    public async Task<ActionResult<CustomerActivityResponseDto>> GetById(
+        int id,
+        CancellationToken ct)
+    {
+        var workspaceId =
+            await workspaceContext.GetRequiredWorkspaceIdAsync(ct);
+
+        var activity = await readService.GetByIdAsync(
+            workspaceId,
+            id,
+            ct);
+
+        if (activity is null)
             return NotFound();
 
         return Ok(activity);
     }
 
     /// <summary>
-    /// Creates a new customer activity.
+    /// Creates an activity for a customer in the selected workspace.
     /// </summary>
-
     [HttpPost]
-    [ProducesResponseType(typeof(CustomerActivityResponseDto), StatusCodes.Status201Created)]
+    [ProducesResponseType(
+        typeof(CustomerActivityResponseDto),
+        StatusCodes.Status201Created)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
-    public async Task<ActionResult<CustomerActivityResponseDto>> Create([FromBody] CreateCustomerActivityDto dto){
-        var activity = await _service.CreateAsync(dto);
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<CustomerActivityResponseDto>> Create(
+        [FromBody] CreateCustomerActivityDto dto,
+        CancellationToken ct)
+    {
+        var workspaceId =
+            await workspaceContext.GetRequiredWorkspaceIdAsync(ct);
 
-        if (activity == null)
-            return BadRequest("Customer does not exist.");
+        var activity = await writeService.CreateAsync(
+            workspaceId,
+            dto,
+            ct);
+
+        if (activity is null)
+            return NotFound();
 
         return CreatedAtAction(
             nameof(GetById),
             new { id = activity.Id },
-            activity
-        );
+            activity);
     }
 
     /// <summary>
-    /// Updates an existing customer activity.
+    /// Updates an activity within the selected workspace.
     /// </summary>
-
     [HttpPut("{id:int}")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
-    public async Task<IActionResult> Update(int id,[FromBody] UpdateCustomerActivityDto dto){
-        var updated = await _service.UpdateAsync(id, dto);
+    public async Task<IActionResult> Update(
+        int id,
+        [FromBody] UpdateCustomerActivityDto dto,
+        CancellationToken ct)
+    {
+        var workspaceId =
+            await workspaceContext.GetRequiredWorkspaceIdAsync(ct);
+
+        var updated = await writeService.UpdateAsync(
+            workspaceId,
+            id,
+            dto,
+            ct);
 
         if (!updated)
             return NotFound();
@@ -82,14 +121,22 @@ public class CustomerActivitiesController : ControllerBase{
     }
 
     /// <summary>
-    /// Deletes an existing customer activity.
+    /// Deletes an activity within the selected workspace.
     /// </summary>
-
     [HttpDelete("{id:int}")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
-    public async Task<IActionResult> Delete(int id){
-        var deleted = await _service.DeleteAsync(id);
+    public async Task<IActionResult> Delete(
+        int id,
+        CancellationToken ct)
+    {
+        var workspaceId =
+            await workspaceContext.GetRequiredWorkspaceIdAsync(ct);
+
+        var deleted = await writeService.DeleteAsync(
+            workspaceId,
+            id,
+            ct);
 
         if (!deleted)
             return NotFound();
