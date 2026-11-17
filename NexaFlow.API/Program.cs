@@ -153,6 +153,11 @@ app.UseRateLimiter();
 
 // Authentication must run before authorization.
 app.UseAuthentication();
+
+// Validate CSRF for state-changing requests
+// authenticated with the Identity application cookie.
+app.UseCookieCsrfProtection();
+
 app.UseAuthorization();
 
 app.MapControllers();

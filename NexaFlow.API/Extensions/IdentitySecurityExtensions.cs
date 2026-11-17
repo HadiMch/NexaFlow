@@ -69,6 +69,17 @@ public static class IdentitySecurityExtensions
             options.ValidationInterval = TimeSpan.FromMinutes(1);
         });
 
+        services.AddAntiforgery(options =>
+        {
+            options.HeaderName = "X-CSRF-TOKEN";
+
+            options.Cookie.Name = "__Host-NexaFlow.Csrf";
+            options.Cookie.HttpOnly = true;
+            options.Cookie.SecurePolicy = CookieSecurePolicy.Always;
+            options.Cookie.SameSite = SameSiteMode.Strict;
+            options.Cookie.Path = "/";
+        });
+
         services.AddAuthorization(options =>
         {
             options.FallbackPolicy =
