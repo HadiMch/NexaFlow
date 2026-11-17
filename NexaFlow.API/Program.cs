@@ -5,17 +5,16 @@ using NexaFlow.API.Data;
 using NexaFlow.API.Extensions;
 using NexaFlow.API.Services;
 using NexaFlow.API.Services.Security;
+using NexaFlow.API.Development;
+
 var builder = WebApplication.CreateBuilder(args);
 
 // ==================================================
 // 1. DATABASE
 // ==================================================
 
-builder.Services.AddDbContext<AppDbContext>(options =>
-{
-    options.UseNpgsql(
-        builder.Configuration.GetConnectionString(
-            "DefaultConnection"));
+builder.Services.AddDbContext<AppDbContext>(options =>{
+    options.UseNpgsql(builder.Configuration.GetConnectionString("DefaultConnection"));
 });
 
 // ==================================================
@@ -31,9 +30,7 @@ builder.Services.AddScoped<TaskTrendService>();
 // ==================================================
 
 builder.Services.AddScoped<AiAssistantService>();
-
-builder.Services.AddHttpClient<GroqService>(client =>
-{
+builder.Services.AddHttpClient<GroqService>(client =>{
     client.Timeout = TimeSpan.FromSeconds(60);
 });
 
@@ -53,10 +50,8 @@ builder.Services.AddCustomerActivityModule();
 builder.Services.AddOpenApi();
 builder.Services.AddEndpointsApiExplorer();
 
-builder.Services.AddSwaggerGen(options =>
-{
-    options.SwaggerDoc("v1", new OpenApiInfo
-    {
+builder.Services.AddSwaggerGen(options =>{
+    options.SwaggerDoc("v1", new OpenApiInfo{
         Title = "NexaFlow API",
         Version = "v1",
         Description =
@@ -66,15 +61,10 @@ builder.Services.AddSwaggerGen(options =>
             "analytics, and an AI assistant."
     });
 
-    var xmlFile =
-        $"{typeof(Program).Assembly.GetName().Name}.xml";
+    var xmlFile = $"{typeof(Program).Assembly.GetName().Name}.xml";
+    var xmlPath = Path.Combine(AppContext.BaseDirectory,xmlFile);
 
-    var xmlPath = Path.Combine(
-        AppContext.BaseDirectory,
-        xmlFile);
-
-    if (File.Exists(xmlPath))
-    {
+    if (File.Exists(xmlPath)){
         options.IncludeXmlComments(xmlPath);
     }
 });
@@ -89,14 +79,9 @@ builder.Services.AddProblemDetails();
 // 7. DEVELOPMENT CORS
 // ==================================================
 
-builder.Services.AddCors(options =>
-{
-    options.AddPolicy("ReactDevelopment", policy =>
-    {
-        policy
-            .WithOrigins("http://localhost:5173")
-            .AllowAnyHeader()
-            .AllowAnyMethod();
+builder.Services.AddCors(options =>{
+    options.AddPolicy("ReactDevelopment", policy =>{
+        policy.WithOrigins("http://localhost:5173").AllowAnyHeader().AllowAnyMethod();
     });
 });
 
@@ -119,18 +104,11 @@ app.UseExceptionHandler();
 // 10. DEVELOPMENT API DOCUMENTATION
 // ==================================================
 
-if (app.Environment.IsDevelopment())
-{
+if (app.Environment.IsDevelopment()){
     app.UseSwagger();
-
-    app.UseSwaggerUI(options =>
-    {
-        options.SwaggerEndpoint(
-            "/swagger/v1/swagger.json",
-            "NexaFlow API v1");
-
-        options.DocumentTitle =
-            "NexaFlow API Documentation";
+    app.UseSwaggerUI(options =>{
+        options.SwaggerEndpoint("/swagger/v1/swagger.json","NexaFlow API v1");
+        options.DocumentTitle = "NexaFlow API Documentation";
     });
 
     app.MapOpenApi();
@@ -146,9 +124,7 @@ if (!app.Environment.IsEnvironment("Testing"))
 }
 
 app.UseRouting();
-
 app.UseCors("ReactDevelopment");
-
 app.UseRateLimiter();
 
 // Authentication must run before authorization.
@@ -157,14 +133,17 @@ app.UseAuthentication();
 // Validate CSRF for state-changing requests
 // authenticated with the Identity application cookie.
 app.UseCookieCsrfProtection();
-
 app.UseAuthorization();
-
 app.MapControllers();
 
 // ==================================================
 // 12. START APPLICATION
 // ==================================================
+
+if (args.Contains("--provision-dev-account",StringComparer.Ordinal)){
+    await DevelopmentAccountProvisioner.RunAsync(app);
+    return;
+}
 
 app.Run();
 
