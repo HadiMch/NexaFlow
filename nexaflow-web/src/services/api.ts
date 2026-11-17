@@ -8,13 +8,12 @@ export { StaleWorkspaceRequestError } from "./apiSecurity/workspaceRequestGuard"
 const api = axios.create({
   baseURL: "/api",
   withCredentials: true,
-
   headers: {
     "Content-Type": "application/json",
   },
-
   timeout: 10000,
 });
 
 registerApiInterceptors(api);
+
 export default api;
