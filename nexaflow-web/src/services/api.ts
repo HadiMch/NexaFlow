@@ -1,12 +1,20 @@
+import axios from "axios";
+import { registerApiInterceptors } from "./apiSecurity/apiInterceptors";
 
-import axios from 'axios'
+export { clearCsrfToken } from "./apiSecurity/csrfService";
+export { onSessionExpired } from "./apiSecurity/sessionEvents";
+export { StaleWorkspaceRequestError } from "./apiSecurity/workspaceRequestGuard";
 
 const api = axios.create({
-  baseURL: 'http://localhost:5102/api',
-  headers: {
-    'Content-Type': 'application/json',
-  },
-  timeout: 10000,
-})
+  baseURL: "/api",
+  withCredentials: true,
 
-export default api
+  headers: {
+    "Content-Type": "application/json",
+  },
+
+  timeout: 10000,
+});
+
+registerApiInterceptors(api);
+export default api;

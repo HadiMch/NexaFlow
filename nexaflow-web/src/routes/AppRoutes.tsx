@@ -1,0 +1,85 @@
+import { lazy, Suspense } from "react";
+import { Route, Routes } from "react-router";
+import AppLayout from "../components/layout/AppLayout";
+import LoginRoute from "./LoginRoute";
+import ProtectedRoute from "./ProtectedRoute";
+import { NotFound, PageLoader } from "./RouteStates";
+
+const Dashboard = lazy(() => import("../pages/Dashboard"));
+const Customers = lazy(() => import("../pages/Customers"));
+const Inventory = lazy(() => import("../pages/Inventory"));
+const Tasks = lazy(() => import("../pages/Tasks"));
+const Analytics = lazy(() => import("../pages/Analytics"));
+const AiAssistant = lazy(() => import("../pages/AiAssistant"));
+
+function LazyPage({ children }: { children: React.ReactNode }) {
+  return <Suspense fallback={<PageLoader />}>{children}</Suspense>;
+}
+
+export default function AppRoutes() {
+  return (
+    <Routes>
+      <Route path="/login" element={<LoginRoute />} />
+
+      <Route element={<ProtectedRoute />}>
+        <Route element={<AppLayout />}>
+          <Route
+            index
+            element={
+              <LazyPage>
+                <Dashboard />
+              </LazyPage>
+            }
+          />
+
+          <Route
+            path="/customers"
+            element={
+              <LazyPage>
+                <Customers />
+              </LazyPage>
+            }
+          />
+
+          <Route
+            path="/inventory"
+            element={
+              <LazyPage>
+                <Inventory />
+              </LazyPage>
+            }
+          />
+
+          <Route
+            path="/tasks"
+            element={
+              <LazyPage>
+                <Tasks />
+              </LazyPage>
+            }
+          />
+
+          <Route
+            path="/analytics"
+            element={
+              <LazyPage>
+                <Analytics />
+              </LazyPage>
+            }
+          />
+
+          <Route
+            path="/ai-assistant"
+            element={
+              <LazyPage>
+                <AiAssistant />
+              </LazyPage>
+            }
+          />
+
+          <Route path="*" element={<NotFound />} />
+        </Route>
+      </Route>
+    </Routes>
+  );
+}
