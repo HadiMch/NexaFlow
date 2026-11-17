@@ -1,4 +1,3 @@
-
 using System.Text.Json;
 
 namespace NexaFlow.API.Services.AI;
@@ -13,7 +12,8 @@ public static class GroqResponseParser
 
         var root = document.RootElement;
 
-        if (!root.TryGetProperty("choices", out var choices) ||
+        if (root.ValueKind != JsonValueKind.Object ||
+            !root.TryGetProperty("choices", out var choices) ||
             choices.ValueKind != JsonValueKind.Array ||
             choices.GetArrayLength() == 0)
         {
@@ -23,12 +23,10 @@ public static class GroqResponseParser
 
         var firstChoice = choices[0];
 
-        if (!firstChoice.TryGetProperty(
-                "message",
-                out var responseMessage) ||
-            !responseMessage.TryGetProperty(
-                "content",
-                out var content) ||
+        if (firstChoice.ValueKind != JsonValueKind.Object ||
+            !firstChoice.TryGetProperty("message", out var message) ||
+            message.ValueKind != JsonValueKind.Object ||
+            !message.TryGetProperty("content", out var content) ||
             content.ValueKind != JsonValueKind.String)
         {
             throw new InvalidOperationException(
