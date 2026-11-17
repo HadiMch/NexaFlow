@@ -132,7 +132,7 @@ public sealed class AuthController(
         return NoContent();
     }
 
-    
+
 
     private async Task<AuthenticatedUserDto> BuildUserResponseAsync(
         ApplicationUser user,
