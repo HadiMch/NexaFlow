@@ -1,8 +1,9 @@
 import {useCallback,useEffect,useMemo,useRef,useState,type ReactNode,} from "react";
 import axios from "axios";
-import { onSessionExpired } from "../services/api";
+import { clearCsrfToken, onSessionExpired } from "../services/api";
 import {authService,type AuthenticatedUser,type LoginRequest,} from "../services/authService";
 import {clearWorkspace,initializeWorkspace,} from "../services/workspaceSelection";
+import {broadcastSessionEnd,subscribeToSessionBroadcast,} from "../services/sessionBroadcast";
 import { AuthContext, type AuthStatus } from "./AuthContext";
 
 interface AuthProviderProps {
@@ -14,15 +15,32 @@ export default function AuthProvider({ children }: AuthProviderProps) {
   const [status, setStatus] = useState<AuthStatus>("loading");
   const operationId = useRef(0);
   const isCurrentOperation = useCallback((id: number) => operationId.current === id,[],);
+  const invalidateLocalSession = useCallback(() => {
+    operationId.current += 1;
+
+    clearCsrfToken();
+    clearWorkspace();
+
+    setUser(null);
+    setStatus("anonymous");
+  }, []);
 
   useEffect(() => {
-    return onSessionExpired(() => {
-      operationId.current += 1;
-      clearWorkspace();
-      setUser(null);
-      setStatus("anonymous");
+    const unsubscribeLocal = onSessionExpired(() => {
+      invalidateLocalSession();
+      broadcastSessionEnd();
     });
-  }, []);
+
+    const unsubscribeCrossTab = subscribeToSessionBroadcast(() => {
+      // Do not broadcast a received notification again.
+      invalidateLocalSession();
+    });
+
+    return () => {
+      unsubscribeLocal();
+      unsubscribeCrossTab();
+    };
+  }, [invalidateLocalSession]);
 
   useEffect(() => {
     let active = true;
@@ -116,16 +134,17 @@ export default function AuthProvider({ children }: AuthProviderProps) {
 
   const logout = useCallback(async () => {
     const id = ++operationId.current;
+
+    // Do not broadcast unless server-side logout succeeds.
     await authService.logout();
 
     if (!isCurrentOperation(id)) {
       return;
     }
 
-    clearWorkspace();
-    setUser(null);
-    setStatus("anonymous");
-  }, [isCurrentOperation]);
+    invalidateLocalSession();
+    broadcastSessionEnd();
+  }, [isCurrentOperation, invalidateLocalSession]);
 
   const value = useMemo(
     () => ({
@@ -137,6 +156,5 @@ export default function AuthProvider({ children }: AuthProviderProps) {
     }),
     [user, status, login, logout, refreshSession],
   );
-
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
