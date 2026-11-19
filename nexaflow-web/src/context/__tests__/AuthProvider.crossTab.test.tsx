@@ -1,12 +1,14 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { act, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-
+import { act, renderHook, screen, waitFor } from "@testing-library/react";
 import { authService } from "../../services/authService";
 import {
   clearWorkspace,
   getWorkspaceId,
 } from "../../services/workspaceSelection";
+import type { ReactNode } from "react";
+import AuthProvider from "../AuthProvider";
+import { useAuth } from "../AuthContext";
 import { broadcastSessionEnd } from "../../services/sessionBroadcast";
 import { mockUser, renderProvider } from "./authTestUtils";
 
@@ -173,6 +175,36 @@ describe("AuthProvider cross-tab synchronization", () => {
     });
 
     expect(screen.getByTestId("auth-status")).toHaveTextContent("anonymous");
+    expect(broadcastSessionEnd).not.toHaveBeenCalled();
+  });
+
+  it("preserves the session and does not broadcast when server logout fails", async () => {
+    vi.mocked(authService.getCurrentUser).mockResolvedValue(mockUser);
+    vi.mocked(authService.logout).mockRejectedValue(
+      new Error("Logout request failed"),
+    );
+
+    const wrapper = ({ children }: { children: ReactNode }) => (
+      <AuthProvider>{children}</AuthProvider>
+    );
+
+    const { result } = renderHook(() => useAuth(), { wrapper });
+
+    await waitFor(() => {
+      expect(result.current.status).toBe("authenticated");
+    });
+
+    await act(async () => {
+      await expect(result.current.logout()).rejects.toThrow(
+        "Logout request failed",
+      );
+    });
+
+    expect(authService.logout).toHaveBeenCalledOnce();
+    expect(result.current.status).toBe("authenticated");
+    expect(result.current.user?.email).toBe(mockUser.email);
+    expect(getWorkspaceId()).toBe(mockUser.workspaces[0].id);
+
     expect(broadcastSessionEnd).not.toHaveBeenCalled();
   });
 });
