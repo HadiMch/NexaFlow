@@ -24,8 +24,7 @@ export const authService = {
       credentials,
     );
 
-    // The anonymous CSRF token must not be reused
-    // after establishing an authenticated session.
+    // Do not reuse the anonymous CSRF token after login.
     clearCsrfToken();
 
     return response.data;
@@ -38,9 +37,10 @@ export const authService = {
   },
 
   async logout(): Promise<void> {
-    await api.post("/auth/logout");
+    // The backend must terminate the authentication session.
+    await api.post<void>("/auth/logout");
 
-    // Clear the token associated with the ended session.
+    // Only clear the token after confirmed server logout.
     clearCsrfToken();
   },
 };

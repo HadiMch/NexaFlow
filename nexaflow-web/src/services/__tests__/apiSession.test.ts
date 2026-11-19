@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { vi } from "vitest";
 import { AxiosError } from "axios";
 import api from "../api";
 import { authService } from "../authService";
@@ -131,4 +132,56 @@ describe("API authentication session security", () => {
     expect(harness.csrfRequests).toBe(2);
     expect(harness.requests.at(-1)?.csrf).toBe("csrf-token-2");
   });
+
+
+  it("sends a POST request to the backend before completing logout", async () => {
+    const postSpy = vi.spyOn(api, "post");
+
+    try {
+      await authService.logout();
+
+      expect(postSpy).toHaveBeenCalledWith("/auth/logout");
+
+      const logoutRequests = harness.requests.filter(
+        (request) => request.url === "/auth/logout",
+      );
+
+      expect(logoutRequests).toHaveLength(1);
+      expect(logoutRequests[0].method?.toLowerCase()).toBe("post");
+      expect(logoutRequests[0].csrf).toBeTruthy();
+    } finally {
+      postSpy.mockRestore();
+    }
+  });
+
+  it("propagates a rejected server logout without reporting success", async () => {
+    const originalAdapter = api.defaults.adapter;
+
+    api.defaults.adapter = async (config) => {
+      if (config.url === "/auth/logout") {
+        throw new AxiosError(
+          "Logout rejected",
+          "ERR_BAD_RESPONSE",
+          config,
+          undefined,
+          {
+            data: { message: "Logout rejected" },
+            status: 500,
+            statusText: "Internal Server Error",
+            headers: {},
+            config,
+          },
+        );
+      }
+
+      return harness.adapter(config);
+    };
+
+    try {
+      await expect(authService.logout()).rejects.toBeInstanceOf(AxiosError);
+    } finally {
+      api.defaults.adapter = originalAdapter;
+    }
+  });
+
 });
