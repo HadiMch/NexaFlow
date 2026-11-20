@@ -63,5 +63,25 @@ public sealed class AuthenticationCookieReplayTests
         Assert.Equal(
             HttpStatusCode.Unauthorized,
             await ReplayAsync());
+
+        // A fresh login must still work after session revocation.
+        var newLoginCsrf = await fixture.GetCsrfAsync();
+
+        using var newLogin = await fixture.LoginAsync(
+            newLoginCsrf,
+            user.Email!);
+
+        Assert.Equal(HttpStatusCode.OK, newLogin.StatusCode);
+
+        // The new session is authenticated.
+        using var newSession = await fixture.Client.GetAsync(
+            "/api/auth/me");
+
+        Assert.Equal(HttpStatusCode.OK, newSession.StatusCode);
+
+        // Reauthentication must not reactivate the old cookie.
+        Assert.Equal(
+            HttpStatusCode.Unauthorized,
+            await ReplayAsync());
     }
 }
