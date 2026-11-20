@@ -139,4 +139,48 @@ describe("AuthProvider logout", () => {
 
     expect(broadcastSessionEnd).not.toHaveBeenCalled();
   });
+
+  it("prevents duplicate concurrent logout requests", async () => {
+    vi.mocked(authService.getCurrentUser).mockResolvedValue(mockUser);
+
+    let resolveLogout!: () => void;
+
+    vi.mocked(authService.logout).mockImplementation(
+      () =>
+        new Promise<void>((resolve) => {
+          resolveLogout = resolve;
+        }),
+    );
+
+    const wrapper = ({ children }: { children: ReactNode }) => (
+      <AuthProvider>{children}</AuthProvider>
+    );
+
+    const { result } = renderHook(() => useAuth(), { wrapper });
+
+    await waitFor(() => {
+      expect(result.current.status).toBe("authenticated");
+    });
+
+    let firstLogout!: Promise<void>;
+    let secondLogout!: Promise<void>;
+
+    act(() => {
+      firstLogout = result.current.logout();
+      secondLogout = result.current.logout();
+    });
+
+    expect(authService.logout).toHaveBeenCalledOnce();
+    expect(broadcastSessionEnd).not.toHaveBeenCalled();
+
+    await act(async () => {
+      resolveLogout();
+      await Promise.all([firstLogout, secondLogout]);
+    });
+
+    expect(authService.logout).toHaveBeenCalledOnce();
+    expect(broadcastSessionEnd).toHaveBeenCalledOnce();
+    expect(result.current.status).toBe("anonymous");
+    expect(getWorkspaceId()).toBeNull();
+  });
 });
