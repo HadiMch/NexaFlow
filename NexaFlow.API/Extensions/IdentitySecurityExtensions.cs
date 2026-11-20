@@ -66,7 +66,8 @@ public static class IdentitySecurityExtensions
 
         services.Configure<SecurityStampValidatorOptions>(options =>
         {
-            options.ValidationInterval = TimeSpan.FromMinutes(1);
+            // Check revocation on every authenticated request.
+            options.ValidationInterval = TimeSpan.Zero;
         });
 
         services.AddAntiforgery(options =>

@@ -114,6 +114,7 @@ public sealed class AuthController(
     /// <summary>
     /// Signs out the authenticated user.
     /// </summary>
+
     [HttpPost("logout")]
     public async Task<IActionResult> Logout()
     {
@@ -127,12 +128,28 @@ public sealed class AuthController(
             });
         }
 
+        var user = await userManager.GetUserAsync(User);
+
+        if (user is null || !user.IsActive)
+        {
+            return Unauthorized();
+        }
+
+        // Invalidate previously issued cookies for this account.
+        var result = await userManager.UpdateSecurityStampAsync(user);
+
+        if (!result.Succeeded)
+        {
+            return StatusCode(500, new
+            {
+                message = "Unable to revoke authentication sessions."
+            });
+        }
+
         await signInManager.SignOutAsync();
 
         return NoContent();
     }
-
-
 
     private async Task<AuthenticatedUserDto> BuildUserResponseAsync(
         ApplicationUser user,

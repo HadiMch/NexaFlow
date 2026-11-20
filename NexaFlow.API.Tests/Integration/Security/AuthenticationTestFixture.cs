@@ -25,6 +25,17 @@ public sealed class AuthenticationTestFixture : IAsyncDisposable
     public UserManager<ApplicationUser> Users { get; }
     public HttpClient Client { get; }
 
+    public HttpClient CreateCookieReplayClient()
+    {
+        return _factory.CreateClient(
+            new WebApplicationFactoryClientOptions
+            {
+                BaseAddress = new Uri("https://localhost"),
+                HandleCookies = false,
+                AllowAutoRedirect = false
+            });
+    }
+
     public AuthenticationTestFixture()
     {
         _factory = new NexaFlowWebApplicationFactory(
