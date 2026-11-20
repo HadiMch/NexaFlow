@@ -135,23 +135,17 @@ describe("API session-expiration notifications", () => {
 
     try {
       await expect(api.get("/customers")).rejects.toBeInstanceOf(AxiosError);
-
       expect(listener).toHaveBeenCalledOnce();
 
       await expect(api.get("/customers")).rejects.toBeInstanceOf(AxiosError);
-
       expect(listener).toHaveBeenCalledOnce();
 
-      // Simulate successful authentication establishing a new session.
       resetSessionExpiration();
 
       await expect(api.get("/customers")).rejects.toBeInstanceOf(AxiosError);
-
       expect(listener).toHaveBeenCalledTimes(2);
     } finally {
       unsubscribe();
     }
   });
-
-
 });
