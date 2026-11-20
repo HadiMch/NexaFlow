@@ -1,9 +1,30 @@
-import {useCallback,useEffect,useMemo,useRef,useState,type ReactNode,} from "react";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import axios from "axios";
 import { clearCsrfToken, onSessionExpired } from "../services/api";
-import {authService,type AuthenticatedUser,type LoginRequest,} from "../services/authService";
-import {clearWorkspace,initializeWorkspace,} from "../services/workspaceSelection";
-import {broadcastSessionEnd,subscribeToSessionBroadcast,} from "../services/sessionBroadcast";
+import {
+  invalidateSessionGeneration,
+  resetSessionExpiration,
+} from "../services/apiSecurity/sessionEvents";
+import {
+  authService,
+  type AuthenticatedUser,
+  type LoginRequest,
+} from "../services/authService";
+import {
+  clearWorkspace,
+  initializeWorkspace,
+} from "../services/workspaceSelection";
+import {
+  broadcastSessionEnd,
+  subscribeToSessionBroadcast,
+} from "../services/sessionBroadcast";
 import { AuthContext, type AuthStatus } from "./AuthContext";
 
 interface AuthProviderProps {
@@ -13,10 +34,19 @@ interface AuthProviderProps {
 export default function AuthProvider({ children }: AuthProviderProps) {
   const [user, setUser] = useState<AuthenticatedUser | null>(null);
   const [status, setStatus] = useState<AuthStatus>("loading");
+
   const operationId = useRef(0);
-  const isCurrentOperation = useCallback((id: number) => operationId.current === id,[],);
+  const logoutInProgress = useRef(false);
+  const isCurrentOperation = useCallback(
+    (id: number) => operationId.current === id,
+    [],
+  );
+
   const invalidateLocalSession = useCallback(() => {
     operationId.current += 1;
+
+    // Invalidate API responses from the previous session.
+    invalidateSessionGeneration();
 
     clearCsrfToken();
     clearWorkspace();
@@ -54,11 +84,11 @@ export default function AuthProvider({ children }: AuthProviderProps) {
           return;
         }
 
+        resetSessionExpiration();
         initializeWorkspace(currentUser);
         setUser(currentUser);
         setStatus("authenticated");
-      }
-      catch (error) {
+      } catch (error) {
         if (!active || !isCurrentOperation(id)) {
           return;
         }
@@ -67,8 +97,7 @@ export default function AuthProvider({ children }: AuthProviderProps) {
           clearWorkspace();
           setUser(null);
           setStatus("anonymous");
-        }
-        else {
+        } else {
           setStatus("error");
         }
       }
@@ -87,6 +116,7 @@ export default function AuthProvider({ children }: AuthProviderProps) {
 
   const refreshSession = useCallback(async () => {
     const id = ++operationId.current;
+
     setStatus("loading");
 
     try {
@@ -96,11 +126,11 @@ export default function AuthProvider({ children }: AuthProviderProps) {
         return;
       }
 
+      resetSessionExpiration();
       initializeWorkspace(currentUser);
       setUser(currentUser);
       setStatus("authenticated");
-    }
-    catch (error) {
+    } catch (error) {
       if (!isCurrentOperation(id)) {
         return;
       }
@@ -109,8 +139,7 @@ export default function AuthProvider({ children }: AuthProviderProps) {
         clearWorkspace();
         setUser(null);
         setStatus("anonymous");
-      }
-      else {
+      } else {
         setStatus("error");
       }
     }
@@ -119,12 +148,14 @@ export default function AuthProvider({ children }: AuthProviderProps) {
   const login = useCallback(
     async (credentials: LoginRequest) => {
       const id = ++operationId.current;
+
       const authenticatedUser = await authService.login(credentials);
 
       if (!isCurrentOperation(id)) {
         return;
       }
 
+      resetSessionExpiration();
       initializeWorkspace(authenticatedUser);
       setUser(authenticatedUser);
       setStatus("authenticated");
@@ -133,17 +164,26 @@ export default function AuthProvider({ children }: AuthProviderProps) {
   );
 
   const logout = useCallback(async () => {
-    const id = ++operationId.current;
-
-    // Do not broadcast unless server-side logout succeeds.
-    await authService.logout();
-
-    if (!isCurrentOperation(id)) {
+    if (logoutInProgress.current) {
       return;
     }
 
-    invalidateLocalSession();
-    broadcastSessionEnd();
+    logoutInProgress.current = true;
+    const id = ++operationId.current;
+
+    try {
+      // Server confirmation is required before local logout.
+      await authService.logout();
+
+      if (!isCurrentOperation(id)) {
+        return;
+      }
+
+      invalidateLocalSession();
+      broadcastSessionEnd();
+    } finally {
+      logoutInProgress.current = false;
+    }
   }, [isCurrentOperation, invalidateLocalSession]);
 
   const value = useMemo(
@@ -156,5 +196,6 @@ export default function AuthProvider({ children }: AuthProviderProps) {
     }),
     [user, status, login, logout, refreshSession],
   );
+
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

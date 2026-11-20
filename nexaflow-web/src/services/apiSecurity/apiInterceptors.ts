@@ -4,7 +4,9 @@ import type { AxiosInstance } from "axios";
 import { clearCsrfToken, getCsrfToken } from "./csrfService";
 
 import {
+  captureSessionGeneration,
   isAuthenticationEndpoint,
+  isCurrentSessionGeneration,
   notifySessionExpired,
 } from "./sessionEvents";
 
@@ -17,7 +19,12 @@ import {
 } from "./workspaceRequestGuard";
 
 export function registerApiInterceptors(api: AxiosInstance): void {
+  const requestGenerations = new WeakMap<object, number>();
+
   api.interceptors.request.use(async (config) => {
+    // Capture the generation before any asynchronous work.
+    requestGenerations.set(config, captureSessionGeneration());
+
     const method = (config.method ?? "get").toLowerCase();
 
     const isAuthEndpoint = isAuthenticationEndpoint(config.url);
@@ -34,6 +41,18 @@ export function registerApiInterceptors(api: AxiosInstance): void {
 
     if (requiresCsrf) {
       const token = await getCsrfToken(api);
+
+      const requestGeneration = requestGenerations.get(config);
+
+      if (
+        requestGeneration === undefined ||
+        !isCurrentSessionGeneration(requestGeneration)
+      ) {
+        throw new axios.CanceledError(
+          "Authentication session changed while preparing the request.",
+          config,
+        );
+      }
 
       config.headers.set("X-CSRF-TOKEN", token);
     }
@@ -53,13 +72,42 @@ export function registerApiInterceptors(api: AxiosInstance): void {
         return Promise.reject(new StaleWorkspaceRequestError());
       }
 
+      const requestGeneration = requestGenerations.get(response.config);
+
+      if (
+        requestGeneration !== undefined &&
+        !isCurrentSessionGeneration(requestGeneration)
+      ) {
+        return Promise.reject(
+          new axios.CanceledError(
+            "Response belongs to an outdated authentication session.",
+            response.config,
+          ),
+        );
+      }
+
       return response;
     },
 
     (error: unknown) => {
       if (axios.isAxiosError(error)) {
-        if (error.config && hasWorkspaceChanged(error.config)) {
+        const config = error.config;
+
+        if (config && hasWorkspaceChanged(config)) {
           return Promise.reject(new StaleWorkspaceRequestError());
+        }
+
+        const requestGeneration = config
+          ? requestGenerations.get(config)
+          : undefined;
+
+        // An old response must not invalidate a newer session.
+        // Still reject the request to its original caller.
+        if (
+          requestGeneration !== undefined &&
+          !isCurrentSessionGeneration(requestGeneration)
+        ) {
+          return Promise.reject(error);
         }
 
         const status = error.response?.status;
@@ -67,7 +115,7 @@ export function registerApiInterceptors(api: AxiosInstance): void {
         if (status === 401) {
           clearCsrfToken();
 
-          if (!isAuthenticationEndpoint(error.config?.url)) {
+          if (!isAuthenticationEndpoint(config?.url)) {
             notifySessionExpired();
           }
         }
@@ -86,7 +134,7 @@ export function registerApiInterceptors(api: AxiosInstance): void {
         }
       }
 
-      // Do not automatically retry mutations.
+      // Never automatically retry mutations.
       return Promise.reject(error);
     },
   );

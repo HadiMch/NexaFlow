@@ -1,12 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-
 import { AxiosError } from "axios";
 import type { AxiosAdapter, InternalAxiosRequestConfig } from "axios";
-
-import api, { onSessionExpired } from "../api";
-
+import api from "../api";
+import { onSessionExpired, resetSessionExpiration } from "../apiSecurity/sessionEvents";
 import { createApiTestHarness, type ApiTestHarness } from "./apiTestAdapter";
-
 function unauthorized(config: InternalAxiosRequestConfig): AxiosError {
   return new AxiosError("Unauthorized", "ERR_BAD_RESPONSE", config, undefined, {
     data: {},
@@ -21,6 +18,7 @@ describe("API session-expiration notifications", () => {
   let harness: ApiTestHarness;
 
   beforeEach(() => {
+    resetSessionExpiration();
     harness = createApiTestHarness();
   });
 
@@ -95,4 +93,65 @@ describe("API session-expiration notifications", () => {
 
     expect(listener).not.toHaveBeenCalled();
   });
+
+  it("notifies subscribers only once for simultaneous unauthorized business responses", async () => {
+    const listener = vi.fn();
+    const unsubscribe = onSessionExpired(listener);
+
+    api.defaults.adapter = async (config) => {
+      if (config.url === "/customers" || config.url === "/products") {
+        throw unauthorized(config);
+      }
+
+      return harness.adapter(config);
+    };
+
+    try {
+      const results = await Promise.allSettled([
+        api.get("/customers"),
+        api.get("/products"),
+      ]);
+
+      expect(results.every((result) => result.status === "rejected")).toBe(
+        true,
+      );
+      expect(listener).toHaveBeenCalledOnce();
+    } finally {
+      unsubscribe();
+    }
+  });
+
+  it("notifies again after a new session resets expiration state", async () => {
+    const listener = vi.fn();
+    const unsubscribe = onSessionExpired(listener);
+
+    api.defaults.adapter = async (config) => {
+      if (config.url === "/customers") {
+        throw unauthorized(config);
+      }
+
+      return harness.adapter(config);
+    };
+
+    try {
+      await expect(api.get("/customers")).rejects.toBeInstanceOf(AxiosError);
+
+      expect(listener).toHaveBeenCalledOnce();
+
+      await expect(api.get("/customers")).rejects.toBeInstanceOf(AxiosError);
+
+      expect(listener).toHaveBeenCalledOnce();
+
+      // Simulate successful authentication establishing a new session.
+      resetSessionExpiration();
+
+      await expect(api.get("/customers")).rejects.toBeInstanceOf(AxiosError);
+
+      expect(listener).toHaveBeenCalledTimes(2);
+    } finally {
+      unsubscribe();
+    }
+  });
+
+
 });
