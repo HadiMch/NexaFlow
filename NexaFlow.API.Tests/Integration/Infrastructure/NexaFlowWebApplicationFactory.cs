@@ -17,7 +17,7 @@ public class NexaFlowWebApplicationFactory
     : WebApplicationFactory<Program>
 {
     private readonly bool _enableTestAuthentication;
-
+    public QueryCountingInterceptor QueryCounter { get; } = new();
     public string TestConnectionString { get; }
 
     public NexaFlowWebApplicationFactory(
@@ -68,6 +68,7 @@ public class NexaFlowWebApplicationFactory
             services.AddDbContext<AppDbContext>(options =>
             {
                 options.UseNpgsql(TestConnectionString);
+                options.AddInterceptors(QueryCounter);
             });
 
             if (_enableTestAuthentication)

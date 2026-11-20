@@ -9,6 +9,7 @@ using NexaFlow.API.Data;
 using NexaFlow.API.Models;
 using NexaFlow.API.Tests.Integration.Infrastructure;
 
+
 namespace NexaFlow.API.Tests.Integration.Security;
 
 public sealed class AuthenticationTestFixture : IAsyncDisposable
@@ -24,6 +25,8 @@ public sealed class AuthenticationTestFixture : IAsyncDisposable
     public AppDbContext Db { get; }
     public UserManager<ApplicationUser> Users { get; }
     public HttpClient Client { get; }
+
+    public QueryCountingInterceptor QueryCounter => _factory.QueryCounter;
 
     public HttpClient CreateCookieReplayClient()
     {
