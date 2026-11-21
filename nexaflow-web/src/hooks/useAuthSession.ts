@@ -1,0 +1,223 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import axios from "axios";
+
+import { clearCsrfToken, onSessionExpired } from "../services/api";
+import {
+  invalidateSessionGeneration,
+  resetSessionExpiration,
+} from "../services/apiSecurity/sessionEvents";
+import {
+  authService,
+  type AuthenticatedUser,
+  type LoginRequest,
+} from "../services/authService";
+import {
+  clearWorkspace,
+  initializeWorkspace,
+} from "../services/workspaceSelection";
+import {
+  broadcastSessionEnd,
+  subscribeToSessionBroadcast,
+} from "../services/sessionBroadcast";
+import type { AuthContextValue, AuthStatus } from "../context/AuthContext";
+
+import useSessionVerification from "./useSessionVerification";
+
+function isUnauthorized(error: unknown): boolean {
+  return axios.isAxiosError(error) && error.response?.status === 401;
+}
+
+export default function useAuthSession(): AuthContextValue {
+  const [user, setUser] = useState<AuthenticatedUser | null>(null);
+  const [status, setStatus] = useState<AuthStatus>("loading");
+
+  const operationId = useRef(0);
+  const logoutInProgress = useRef(false);
+
+  const isCurrentOperation = useCallback(
+    (id: number) => operationId.current === id,
+    [],
+  );
+
+  const invalidateLocalSession = useCallback(() => {
+    operationId.current += 1;
+
+    // Block responses from the previous authentication session.
+    invalidateSessionGeneration();
+
+    clearCsrfToken();
+    clearWorkspace();
+
+    setUser(null);
+    setStatus("anonymous");
+  }, []);
+
+  const endSessionAcrossTabs = useCallback(() => {
+    invalidateLocalSession();
+    broadcastSessionEnd();
+  }, [invalidateLocalSession]);
+
+  const verifyBroadcastSession = useSessionVerification({
+    operationId,
+    invalidateLocalSession,
+  });
+
+  // Subscribe to local expiration and cross-tab logout messages.
+  useEffect(() => {
+    const unsubscribeLocal = onSessionExpired(() => {
+      endSessionAcrossTabs();
+    });
+
+    const unsubscribeCrossTab = subscribeToSessionBroadcast(() => {
+      // Broadcast messages are hints, not authentication proof.
+      verifyBroadcastSession();
+    });
+
+    return () => {
+      unsubscribeLocal();
+      unsubscribeCrossTab();
+    };
+  }, [endSessionAcrossTabs, verifyBroadcastSession]);
+
+  // Restore an existing authentication session on mount.
+  useEffect(() => {
+    let active = true;
+    const id = ++operationId.current;
+
+    async function initializeSession() {
+      try {
+        const currentUser = await authService.getCurrentUser();
+
+        if (!active || !isCurrentOperation(id)) {
+          return;
+        }
+
+        resetSessionExpiration();
+        initializeWorkspace(currentUser);
+        setUser(currentUser);
+        setStatus("authenticated");
+      } catch (error) {
+        if (!active || !isCurrentOperation(id)) {
+          return;
+        }
+
+        if (isUnauthorized(error)) {
+          // Anonymous startup must not broadcast logout.
+          clearCsrfToken();
+          clearWorkspace();
+          setUser(null);
+          setStatus("anonymous");
+        } else {
+          setStatus("error");
+        }
+      }
+    }
+
+    void initializeSession();
+
+    return () => {
+      active = false;
+
+      if (isCurrentOperation(id)) {
+        operationId.current += 1;
+      }
+    };
+  }, [isCurrentOperation]);
+
+  const refreshSession = useCallback(async () => {
+    const id = ++operationId.current;
+    const wasAuthenticated = user !== null;
+
+    setStatus("loading");
+
+    try {
+      const currentUser = await authService.getCurrentUser();
+
+      if (!isCurrentOperation(id)) {
+        return;
+      }
+
+      resetSessionExpiration();
+      initializeWorkspace(currentUser);
+      setUser(currentUser);
+      setStatus("authenticated");
+    } catch (error) {
+      if (!isCurrentOperation(id)) {
+        return;
+      }
+
+      if (isUnauthorized(error)) {
+        if (wasAuthenticated) {
+          endSessionAcrossTabs();
+        } else {
+          clearCsrfToken();
+          clearWorkspace();
+          setUser(null);
+          setStatus("anonymous");
+        }
+      } else {
+        setStatus("error");
+      }
+    }
+  }, [isCurrentOperation, endSessionAcrossTabs, user]);
+
+  const login = useCallback(
+    async (credentials: LoginRequest) => {
+      const id = ++operationId.current;
+
+      const authenticatedUser = await authService.login(credentials);
+
+      if (!isCurrentOperation(id)) {
+        return;
+      }
+
+      resetSessionExpiration();
+      initializeWorkspace(authenticatedUser);
+      setUser(authenticatedUser);
+      setStatus("authenticated");
+    },
+    [isCurrentOperation],
+  );
+
+  const logout = useCallback(async () => {
+    if (logoutInProgress.current) {
+      return;
+    }
+
+    logoutInProgress.current = true;
+    const id = ++operationId.current;
+
+    try {
+      await authService.logout();
+
+      if (isCurrentOperation(id)) {
+        endSessionAcrossTabs();
+      }
+    } catch (error) {
+      if (isUnauthorized(error)) {
+        // Backend already considers the session invalid.
+        if (isCurrentOperation(id)) {
+          endSessionAcrossTabs();
+        }
+
+        return;
+      }
+
+      // Other failures do not confirm server-side logout.
+      throw error;
+    } finally {
+      logoutInProgress.current = false;
+    }
+  }, [isCurrentOperation, endSessionAcrossTabs]);
+
+  return useMemo(
+    () => ({
+      user,
+      status,
+      login,
+      logout,
+      refreshSession,
+    }),
+    [user, status, login, logout, refreshSession],
+  );
+}
