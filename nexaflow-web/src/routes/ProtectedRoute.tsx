@@ -1,5 +1,8 @@
 import { Navigate, Outlet, useLocation } from "react-router";
+
 import { useAuth } from "../context/AuthContext";
+import { getWorkspaceRevision } from "../services/workspaceSelection";
+
 import { NoWorkspace, PageLoader, SessionError } from "./RouteStates";
 
 export default function ProtectedRoute() {
@@ -19,7 +22,9 @@ export default function ProtectedRoute() {
       <Navigate
         to="/login"
         replace
-        state={{from: location.pathname + location.search,}}
+        state={{
+          from: location.pathname + location.search,
+        }}
       />
     );
   }
@@ -28,5 +33,8 @@ export default function ProtectedRoute() {
     return <NoWorkspace />;
   }
 
-  return <Outlet />;
+  // Recreate the protected application whenever the selected
+  // workspace changes. This clears workspace-specific UI state
+  // such as forms, dialogs, and previously rendered records.
+  return <Outlet key={getWorkspaceRevision()} />;
 }
