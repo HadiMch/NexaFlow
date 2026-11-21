@@ -7,6 +7,7 @@ import {
   type ReactNode,
 } from "react";
 import axios from "axios";
+
 import { clearCsrfToken, onSessionExpired } from "../services/api";
 import {
   invalidateSessionGeneration,
@@ -31,12 +32,17 @@ interface AuthProviderProps {
   children: ReactNode;
 }
 
+function isUnauthorized(error: unknown): boolean {
+  return axios.isAxiosError(error) && error.response?.status === 401;
+}
+
 export default function AuthProvider({ children }: AuthProviderProps) {
   const [user, setUser] = useState<AuthenticatedUser | null>(null);
   const [status, setStatus] = useState<AuthStatus>("loading");
 
   const operationId = useRef(0);
   const logoutInProgress = useRef(false);
+
   const isCurrentOperation = useCallback(
     (id: number) => operationId.current === id,
     [],
@@ -45,7 +51,7 @@ export default function AuthProvider({ children }: AuthProviderProps) {
   const invalidateLocalSession = useCallback(() => {
     operationId.current += 1;
 
-    // Invalidate API responses from the previous session.
+    // Reject responses belonging to the previous session.
     invalidateSessionGeneration();
 
     clearCsrfToken();
@@ -55,14 +61,18 @@ export default function AuthProvider({ children }: AuthProviderProps) {
     setStatus("anonymous");
   }, []);
 
+  const endSessionAcrossTabs = useCallback(() => {
+    invalidateLocalSession();
+    broadcastSessionEnd();
+  }, [invalidateLocalSession]);
+
   useEffect(() => {
     const unsubscribeLocal = onSessionExpired(() => {
-      invalidateLocalSession();
-      broadcastSessionEnd();
+      endSessionAcrossTabs();
     });
 
     const unsubscribeCrossTab = subscribeToSessionBroadcast(() => {
-      // Do not broadcast a received notification again.
+      // Do not rebroadcast received session-end messages.
       invalidateLocalSession();
     });
 
@@ -70,7 +80,7 @@ export default function AuthProvider({ children }: AuthProviderProps) {
       unsubscribeLocal();
       unsubscribeCrossTab();
     };
-  }, [invalidateLocalSession]);
+  }, [endSessionAcrossTabs, invalidateLocalSession]);
 
   useEffect(() => {
     let active = true;
@@ -93,7 +103,9 @@ export default function AuthProvider({ children }: AuthProviderProps) {
           return;
         }
 
-        if (axios.isAxiosError(error) && error.response?.status === 401) {
+        if (isUnauthorized(error)) {
+          // Anonymous startup is normal; do not broadcast logout.
+          clearCsrfToken();
           clearWorkspace();
           setUser(null);
           setStatus("anonymous");
@@ -116,6 +128,7 @@ export default function AuthProvider({ children }: AuthProviderProps) {
 
   const refreshSession = useCallback(async () => {
     const id = ++operationId.current;
+    const wasAuthenticated = user !== null;
 
     setStatus("loading");
 
@@ -135,15 +148,21 @@ export default function AuthProvider({ children }: AuthProviderProps) {
         return;
       }
 
-      if (axios.isAxiosError(error) && error.response?.status === 401) {
-        clearWorkspace();
-        setUser(null);
-        setStatus("anonymous");
+      if (isUnauthorized(error)) {
+        if (wasAuthenticated) {
+          // A previously authenticated session is no longer valid.
+          endSessionAcrossTabs();
+        } else {
+          clearCsrfToken();
+          clearWorkspace();
+          setUser(null);
+          setStatus("anonymous");
+        }
       } else {
         setStatus("error");
       }
     }
-  }, [isCurrentOperation]);
+  }, [isCurrentOperation, endSessionAcrossTabs, user]);
 
   const login = useCallback(
     async (credentials: LoginRequest) => {
@@ -172,19 +191,30 @@ export default function AuthProvider({ children }: AuthProviderProps) {
     const id = ++operationId.current;
 
     try {
-      // Server confirmation is required before local logout.
+      // A successful response confirms server-side logout.
       await authService.logout();
 
-      if (!isCurrentOperation(id)) {
+      if (isCurrentOperation(id)) {
+        endSessionAcrossTabs();
+      }
+    } catch (error) {
+      if (isUnauthorized(error)) {
+        // The server no longer recognizes this session.
+        // Treat this as an already-ended session.
+        if (isCurrentOperation(id)) {
+          endSessionAcrossTabs();
+        }
+
         return;
       }
 
-      invalidateLocalSession();
-      broadcastSessionEnd();
+      // Network errors, 400, 403 and 5xx do not prove logout.
+      // Preserve existing state and propagate the failure.
+      throw error;
     } finally {
       logoutInProgress.current = false;
     }
-  }, [isCurrentOperation, invalidateLocalSession]);
+  }, [isCurrentOperation, endSessionAcrossTabs]);
 
   const value = useMemo(
     () => ({
