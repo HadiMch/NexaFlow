@@ -51,7 +51,6 @@ export default function AuthProvider({ children }: AuthProviderProps) {
   const invalidateLocalSession = useCallback(() => {
     operationId.current += 1;
 
-    // Reject responses belonging to the previous session.
     invalidateSessionGeneration();
 
     clearCsrfToken();
@@ -72,15 +71,31 @@ export default function AuthProvider({ children }: AuthProviderProps) {
     });
 
     const unsubscribeCrossTab = subscribeToSessionBroadcast(() => {
-      // Do not rebroadcast received session-end messages.
-      invalidateLocalSession();
+      // Broadcast messages are hints, not authentication proof.
+      // Verify the current cookie with the authoritative backend.
+      const verificationOperation = operationId.current;
+
+      void authService.getCurrentUser().catch((error: unknown) => {
+        if (!isCurrentOperation(verificationOperation)) {
+          return;
+        }
+
+        if (isUnauthorized(error)) {
+          // The server confirmed that this session is invalid.
+          // Do not rebroadcast a received notification.
+          invalidateLocalSession();
+        }
+
+        // Network and server errors are inconclusive.
+        // Normal API authorization remains enforced by the backend.
+      });
     });
 
     return () => {
       unsubscribeLocal();
       unsubscribeCrossTab();
     };
-  }, [endSessionAcrossTabs, invalidateLocalSession]);
+  }, [endSessionAcrossTabs, invalidateLocalSession, isCurrentOperation]);
 
   useEffect(() => {
     let active = true;
@@ -104,7 +119,6 @@ export default function AuthProvider({ children }: AuthProviderProps) {
         }
 
         if (isUnauthorized(error)) {
-          // Anonymous startup is normal; do not broadcast logout.
           clearCsrfToken();
           clearWorkspace();
           setUser(null);
@@ -150,7 +164,6 @@ export default function AuthProvider({ children }: AuthProviderProps) {
 
       if (isUnauthorized(error)) {
         if (wasAuthenticated) {
-          // A previously authenticated session is no longer valid.
           endSessionAcrossTabs();
         } else {
           clearCsrfToken();
@@ -191,7 +204,6 @@ export default function AuthProvider({ children }: AuthProviderProps) {
     const id = ++operationId.current;
 
     try {
-      // A successful response confirms server-side logout.
       await authService.logout();
 
       if (isCurrentOperation(id)) {
@@ -199,8 +211,6 @@ export default function AuthProvider({ children }: AuthProviderProps) {
       }
     } catch (error) {
       if (isUnauthorized(error)) {
-        // The server no longer recognizes this session.
-        // Treat this as an already-ended session.
         if (isCurrentOperation(id)) {
           endSessionAcrossTabs();
         }
@@ -208,8 +218,7 @@ export default function AuthProvider({ children }: AuthProviderProps) {
         return;
       }
 
-      // Network errors, 400, 403 and 5xx do not prove logout.
-      // Preserve existing state and propagate the failure.
+      // Failure does not prove the server revoked the session.
       throw error;
     } finally {
       logoutInProgress.current = false;
