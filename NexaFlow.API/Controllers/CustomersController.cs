@@ -12,12 +12,17 @@ namespace NexaFlow.API.Controllers;
 public sealed class CustomersController(
     CustomerReadService reads,
     CustomerWriteService writes,
-    WorkspaceRequestContext workspace) : ControllerBase{
-
+    WorkspaceRequestContext workspace) : ControllerBase
+{
     [HttpGet("{id:int}")]
-    public async Task<ActionResult<Customer>> GetCustomerById(int id, CancellationToken ct){
-        var workspaceId = await workspace.GetRequiredWorkspaceIdAsync(ct);
+    public async Task<ActionResult<Customer>> GetCustomerById(
+        int id, CancellationToken ct)
+    {
+        var workspaceId =
+            await workspace.GetRequiredWorkspaceIdAsync(ct);
+
         var customer = await reads.GetByIdAsync(workspaceId, id, ct);
+
         return customer is null ? NotFound() : Ok(customer);
     }
 
@@ -28,17 +33,24 @@ public sealed class CustomersController(
         [FromQuery] int pageSize = 10,
         CancellationToken ct = default)
     {
-        var workspaceId = await workspace.GetRequiredWorkspaceIdAsync(ct);
+        var workspaceId =
+            await workspace.GetRequiredWorkspaceIdAsync(ct);
 
         if (page < 1 || pageSize is < 1 or > 100)
             return BadRequest("Invalid pagination parameters.");
 
-        return Ok(await reads.GetPageAsync(workspaceId, search, page, pageSize, ct));
+        return Ok(
+            await reads.GetPageAsync(
+                workspaceId, search, page, pageSize, ct));
     }
 
     [HttpGet("search")]
-    public async Task<ActionResult<List<Customer>>> SearchCustomers([FromQuery] string name, CancellationToken ct){
-        var workspaceId = await workspace.GetRequiredWorkspaceIdAsync(ct);
+    public async Task<ActionResult<List<Customer>>> SearchCustomers(
+        [FromQuery] string name,
+        CancellationToken ct)
+    {
+        var workspaceId =
+            await workspace.GetRequiredWorkspaceIdAsync(ct);
 
         if (string.IsNullOrWhiteSpace(name))
             return BadRequest("Please enter a name.");
@@ -47,14 +59,23 @@ public sealed class CustomersController(
     }
 
     [HttpGet("count")]
-    public async Task<ActionResult<int>> GetCustomerCount(CancellationToken ct){
-        var workspaceId = await workspace.GetRequiredWorkspaceIdAsync(ct);
+    public async Task<ActionResult<int>> GetCustomerCount(
+        CancellationToken ct)
+    {
+        var workspaceId =
+            await workspace.GetRequiredWorkspaceIdAsync(ct);
+
         return Ok(await reads.CountAsync(workspaceId, ct));
     }
 
     [HttpPost]
-    public async Task<ActionResult<Customer>> CreateCustomer([FromBody] CreateCustomerDto dto, CancellationToken ct){
-        var workspaceId = await workspace.GetRequiredWorkspaceIdAsync(ct);
+    public async Task<ActionResult<Customer>> CreateCustomer(
+        [FromBody] CreateCustomerDto dto,
+        CancellationToken ct)
+    {
+        var workspaceId =
+            await workspace.GetRequiredWorkspaceIdAsync(ct);
+
         var customer = await writes.CreateAsync(workspaceId, dto, ct);
 
         return CreatedAtAction(
@@ -64,16 +85,32 @@ public sealed class CustomersController(
     }
 
     [HttpPut("{id:int}")]
-    public async Task<IActionResult> UpdateCustomer(int id, [FromBody] UpdateCustomerDto dto, CancellationToken ct){
-        var workspaceId = await workspace.GetRequiredWorkspaceIdAsync(ct);
+    public async Task<IActionResult> UpdateCustomer(
+        int id,
+        [FromBody] UpdateCustomerDto dto,
+        CancellationToken ct)
+    {
+        var workspaceId =
+            await workspace.GetRequiredWorkspaceIdAsync(ct);
 
-        return await writes.UpdateAsync(workspaceId, id, dto, ct) ? NoContent() : NotFound();
+        return await writes.UpdateAsync(workspaceId, id, dto, ct)
+            ? NoContent()
+            : NotFound();
     }
 
     [HttpDelete("{id:int}")]
-    public async Task<IActionResult> DeleteCustomer(int id, CancellationToken ct){
-        var workspaceId = await workspace.GetRequiredWorkspaceIdAsync(ct);
+    public async Task<IActionResult> DeleteCustomer(
+        int id,
+        CancellationToken ct)
+    {
+        // Only workspace Admins and Owners may delete customers.
+        var workspaceId =
+            await workspace.GetRequiredWorkspaceIdAsync(
+                WorkspaceRole.Admin,
+                ct);
 
-        return await writes.DeleteAsync(workspaceId, id, ct) ? NoContent() : NotFound();
+        return await writes.DeleteAsync(workspaceId, id, ct)
+            ? NoContent()
+            : NotFound();
     }
 }

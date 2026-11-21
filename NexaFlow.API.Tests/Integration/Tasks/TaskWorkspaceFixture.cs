@@ -35,8 +35,7 @@ public sealed class TaskWorkspaceFixture : IAsyncDisposable
         UserId = userId;
     }
 
-    public static async Task<TaskWorkspaceFixture> CreateAsync()
-    {
+    public static async Task<TaskWorkspaceFixture> CreateAsync(WorkspaceRole role = WorkspaceRole.Member){
         var factory = new NexaFlowWebApplicationFactory(true);
         var scope = factory.Services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
@@ -65,7 +64,7 @@ public sealed class TaskWorkspaceFixture : IAsyncDisposable
         {
             User = user,
             Workspace = workspace,
-            Role = WorkspaceRole.Member
+            Role = role
         });
 
         await db.SaveChangesAsync();

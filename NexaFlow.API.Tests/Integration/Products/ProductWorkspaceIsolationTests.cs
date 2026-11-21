@@ -37,28 +37,35 @@ public class ProductWorkspaceIsolationTests
         using var response = await outsider.Client.GetAsync(
             $"/api/products/{product.Id}");
 
-        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+        Assert.Equal(
+            HttpStatusCode.NotFound,
+            response.StatusCode);
     }
 
     [Fact]
-    public async Task OtherWorkspace_CannotDeleteProduct()
+    public async Task OtherWorkspace_AdminCannotDeleteProduct()
     {
         await using var owner =
             await ProductWorkspaceFixture.CreateAsync();
 
         await using var outsider =
-            await ProductWorkspaceFixture.CreateAsync();
+            await ProductWorkspaceFixture.CreateAsync(
+                WorkspaceRole.Admin);
 
         var product = await owner.CreateProductAsync();
 
         using var response = await outsider.Client.DeleteAsync(
             $"/api/products/{product.Id}");
 
-        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+        Assert.Equal(
+            HttpStatusCode.NotFound,
+            response.StatusCode);
 
         using var ownerResponse = await owner.Client.GetAsync(
             $"/api/products/{product.Id}");
 
-        Assert.Equal(HttpStatusCode.OK, ownerResponse.StatusCode);
+        Assert.Equal(
+            HttpStatusCode.OK,
+            ownerResponse.StatusCode);
     }
 }

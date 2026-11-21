@@ -1,4 +1,5 @@
 import { Pencil, Trash2 } from "lucide-react";
+import { useWorkspacePermissions } from "../../hooks/useWorkspacePermissions";
 import type { CustomerActivity } from "../../types/customerActivity";
 import Button from "../ui/Button";
 
@@ -15,6 +16,8 @@ export default function ActivityRowActions({
   onEdit,
   onDelete,
 }: ActivityRowActionsProps) {
+  const { canDelete } = useWorkspacePermissions();
+
   const isDeleting = deletingId === activity.id;
   const isBusy = deletingId !== null;
 
@@ -30,16 +33,18 @@ export default function ActivityRowActions({
         Edit
       </Button>
 
-      <Button
-        variant="danger"
-        size="sm"
-        icon={<Trash2 size={15} />}
-        disabled={isBusy}
-        loading={isDeleting}
-        onClick={() => onDelete(activity.id)}
-      >
-        Delete
-      </Button>
+      {canDelete && (
+        <Button
+          variant="danger"
+          size="sm"
+          icon={<Trash2 size={15} />}
+          disabled={isBusy}
+          loading={isDeleting}
+          onClick={() => onDelete(activity.id)}
+        >
+          Delete
+        </Button>
+      )}
     </div>
   );
 }

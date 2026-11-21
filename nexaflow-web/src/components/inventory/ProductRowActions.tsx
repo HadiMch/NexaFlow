@@ -1,4 +1,5 @@
 import { Pencil, Trash2 } from "lucide-react";
+import { useWorkspacePermissions } from "../../hooks/useWorkspacePermissions";
 import type { Product } from "../../types/product";
 import Button from "../ui/Button";
 
@@ -15,6 +16,7 @@ export default function ProductRowActions({
   onEdit,
   onDelete,
 }: ProductRowActionsProps) {
+  const { canDelete } = useWorkspacePermissions();
   const busy = deletingId !== null;
 
   return (
@@ -29,16 +31,18 @@ export default function ProductRowActions({
         Edit
       </Button>
 
-      <Button
-        size="sm"
-        variant="danger"
-        icon={<Trash2 size={15} />}
-        disabled={busy}
-        loading={deletingId === product.id}
-        onClick={() => onDelete(product.id)}
-      >
-        Delete
-      </Button>
+      {canDelete && (
+        <Button
+          size="sm"
+          variant="danger"
+          icon={<Trash2 size={15} />}
+          disabled={busy}
+          loading={deletingId === product.id}
+          onClick={() => onDelete(product.id)}
+        >
+          Delete
+        </Button>
+      )}
     </div>
   );
 }

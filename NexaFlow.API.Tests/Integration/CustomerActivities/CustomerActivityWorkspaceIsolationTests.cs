@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Http.Json;
 using NexaFlow.API.DTOs;
 using NexaFlow.API.Tests.Integration.Customers;
+using NexaFlow.API.Models;
 
 namespace NexaFlow.API.Tests.Integration.CustomerActivities;
 
@@ -50,7 +51,7 @@ public sealed class CustomerActivityWorkspaceIsolationTests
     public async Task Owner_CanPerformActivityLifecycle()
     {
         await using var owner =
-            await CustomerWorkspaceFixture.CreateAsync();
+            await CustomerWorkspaceFixture.CreateAsync(WorkspaceRole.Owner);
 
         var customer = await owner.CreateCustomerAsync();
 
@@ -194,7 +195,7 @@ public sealed class CustomerActivityWorkspaceIsolationTests
             await CustomerWorkspaceFixture.CreateAsync();
 
         await using var outsider =
-            await CustomerWorkspaceFixture.CreateAsync();
+            await CustomerWorkspaceFixture.CreateAsync(WorkspaceRole.Admin);
 
         var customer = await owner.CreateCustomerAsync();
         var activity = await CreateActivityAsync(owner, customer.Id);

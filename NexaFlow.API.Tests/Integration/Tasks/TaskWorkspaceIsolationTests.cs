@@ -2,6 +2,7 @@
 using System.Net;
 using System.Net.Http.Json;
 using NexaFlow.API.DTOs.Tasks;
+using NexaFlow.API.Models;
 
 namespace NexaFlow.API.Tests.Integration.Tasks;
 
@@ -48,7 +49,7 @@ public class TaskWorkspaceIsolationTests
             await TaskWorkspaceFixture.CreateAsync();
 
         await using var outsider =
-            await TaskWorkspaceFixture.CreateAsync();
+            await TaskWorkspaceFixture.CreateAsync( WorkspaceRole.Admin);
 
         var task = await owner.CreateTaskAsync();
 

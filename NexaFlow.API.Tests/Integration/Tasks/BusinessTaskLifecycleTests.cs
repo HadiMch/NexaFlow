@@ -2,6 +2,7 @@
 using System.Net;
 using System.Net.Http.Json;
 using NexaFlow.API.DTOs.Tasks;
+using NexaFlow.API.Models;
 
 namespace NexaFlow.API.Tests.Integration.Tasks;
 
@@ -10,7 +11,8 @@ public class BusinessTaskLifecycleTests
     [Fact]
     public async Task CreateTask_ValidRequest_ReturnsCreated()
     {
-        await using var fixture = await TaskWorkspaceFixture.CreateAsync();
+        await using var fixture =
+            await TaskWorkspaceFixture.CreateAsync();
 
         var dto = new CreateBusinessTaskDto
         {
@@ -44,7 +46,8 @@ public class BusinessTaskLifecycleTests
     [Fact]
     public async Task UpdateTask_ToCompleted_SetsCompletedAt()
     {
-        await using var fixture = await TaskWorkspaceFixture.CreateAsync();
+        await using var fixture =
+            await TaskWorkspaceFixture.CreateAsync();
 
         var created = await fixture.CreateTaskAsync();
 
@@ -72,9 +75,33 @@ public class BusinessTaskLifecycleTests
     }
 
     [Fact]
-    public async Task DeleteTask_ExistingTask_ReturnsNoContent()
+    public async Task Member_CannotDeleteOwnTask()
     {
-        await using var fixture = await TaskWorkspaceFixture.CreateAsync();
+        await using var fixture =
+            await TaskWorkspaceFixture.CreateAsync(
+                WorkspaceRole.Member);
+
+        var created = await fixture.CreateTaskAsync();
+
+        using var response = await fixture.Client.DeleteAsync(
+            $"/api/businesstasks/{created.Id}");
+
+        Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
+
+        using var getResponse = await fixture.Client.GetAsync(
+            $"/api/businesstasks/{created.Id}");
+
+        Assert.Equal(HttpStatusCode.OK, getResponse.StatusCode);
+    }
+
+    [Theory]
+    [InlineData(WorkspaceRole.Admin)]
+    [InlineData(WorkspaceRole.Owner)]
+    public async Task PrivilegedUser_CanDeleteOwnTask(
+        WorkspaceRole role)
+    {
+        await using var fixture =
+            await TaskWorkspaceFixture.CreateAsync(role);
 
         var created = await fixture.CreateTaskAsync();
 
@@ -87,5 +114,18 @@ public class BusinessTaskLifecycleTests
             $"/api/businesstasks/{created.Id}");
 
         Assert.Equal(HttpStatusCode.NotFound, getResponse.StatusCode);
+    }
+
+    [Fact]
+    public async Task Admin_DeleteNonExistingTask_ReturnsNotFound()
+    {
+        await using var fixture =
+            await TaskWorkspaceFixture.CreateAsync(
+                WorkspaceRole.Admin);
+
+        using var response = await fixture.Client.DeleteAsync(
+            "/api/businesstasks/2147483647");
+
+        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
     }
 }

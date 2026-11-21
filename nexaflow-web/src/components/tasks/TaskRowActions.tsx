@@ -1,7 +1,6 @@
 import { Pencil, Trash2 } from "lucide-react";
-
+import { useWorkspacePermissions } from "../../hooks/useWorkspacePermissions";
 import type { BusinessTask } from "../../types/businessTask";
-
 import Button from "../ui/Button";
 
 interface TaskRowActionsProps {
@@ -17,6 +16,7 @@ export default function TaskRowActions({
   onEdit,
   onDelete,
 }: TaskRowActionsProps) {
+  const { canDelete } = useWorkspacePermissions();
   const busy = deletingId !== null;
 
   return (
@@ -31,16 +31,18 @@ export default function TaskRowActions({
         Edit
       </Button>
 
-      <Button
-        variant="danger"
-        size="sm"
-        icon={<Trash2 size={15} />}
-        disabled={busy}
-        loading={deletingId === task.id}
-        onClick={() => onDelete(task.id)}
-      >
-        Delete
-      </Button>
+      {canDelete && (
+        <Button
+          variant="danger"
+          size="sm"
+          icon={<Trash2 size={15} />}
+          disabled={busy}
+          loading={deletingId === task.id}
+          onClick={() => onDelete(task.id)}
+        >
+          Delete
+        </Button>
+      )}
     </div>
   );
 }

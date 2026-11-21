@@ -2,6 +2,8 @@ using Microsoft.AspNetCore.Mvc;
 using NexaFlow.API.DTOs;
 using NexaFlow.API.Services.CustomerActivities;
 using NexaFlow.API.Services.Security;
+using NexaFlow.API.Models;
+
 
 namespace NexaFlow.API.Controllers;
 
@@ -123,15 +125,20 @@ public sealed class CustomerActivitiesController(
     /// <summary>
     /// Deletes an activity within the selected workspace.
     /// </summary>
+
     [HttpDelete("{id:int}")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> Delete(
         int id,
         CancellationToken ct)
     {
+        // Only workspace Admins and Owners may delete CRM activities.
         var workspaceId =
-            await workspaceContext.GetRequiredWorkspaceIdAsync(ct);
+            await workspaceContext.GetRequiredWorkspaceIdAsync(
+                WorkspaceRole.Admin,
+                ct);
 
         var deleted = await writeService.DeleteAsync(
             workspaceId,
@@ -143,4 +150,5 @@ public sealed class CustomerActivitiesController(
 
         return NoContent();
     }
+
 }

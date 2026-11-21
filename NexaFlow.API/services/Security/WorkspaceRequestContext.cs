@@ -3,6 +3,7 @@ using System.Security.Claims;
 using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
 using NexaFlow.API.Data;
+using NexaFlow.API.Models;
 
 namespace NexaFlow.API.Services.Security;
 
@@ -10,7 +11,18 @@ public sealed class WorkspaceRequestContext(
     IHttpContextAccessor httpContextAccessor,
     AppDbContext dbContext)
 {
+    // Existing callers continue requiring Member access.
+    public Task<Guid> GetRequiredWorkspaceIdAsync(
+        CancellationToken cancellationToken = default)
+    {
+        return GetRequiredWorkspaceIdAsync(
+            WorkspaceRole.Member,
+            cancellationToken);
+    }
+
+    // Operations requiring elevated permissions use this overload.
     public async Task<Guid> GetRequiredWorkspaceIdAsync(
+        WorkspaceRole requiredRole,
         CancellationToken cancellationToken = default)
     {
         var context = httpContextAccessor.HttpContext
@@ -49,16 +61,28 @@ public sealed class WorkspaceRequestContext(
                 StatusCodes.Status400BadRequest);
         }
 
-        var isMember = await dbContext.WorkspaceMemberships
-            .AsNoTracking()
-            .AnyAsync(
-                membership =>
-                    membership.WorkspaceId == workspaceId
-                    && membership.UserId == userId
-                    && membership.User.IsActive,
-                cancellationToken);
+        // Invalid role requirements must never grant access.
+        if (!Enum.IsDefined(requiredRole))
+        {
+            throw new BadHttpRequestException(
+                "Workspace access denied.",
+                StatusCodes.Status403Forbidden);
+        }
 
-        if (!isMember)
+        // Fetch the role from the database, never from
+        // a client-supplied claim or request field.
+        var actualRole = await dbContext.WorkspaceMemberships
+            .AsNoTracking()
+            .Where(m =>
+                m.WorkspaceId == workspaceId &&
+                m.UserId == userId &&
+                m.User.IsActive)
+            .Select(m => (WorkspaceRole?)m.Role)
+            .SingleOrDefaultAsync(cancellationToken);
+
+        if (actualRole is null ||
+            !Enum.IsDefined(actualRole.Value) ||
+            actualRole.Value < requiredRole)
         {
             throw new BadHttpRequestException(
                 "Workspace access denied.",

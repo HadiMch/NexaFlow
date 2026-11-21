@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Mvc;
 using NexaFlow.API.DTOs.Tasks;
 using NexaFlow.API.Services.Security;
 using NexaFlow.API.Services.Tasks;
+using NexaFlow.API.Models;
 
 namespace NexaFlow.API.Controllers;
 
@@ -75,12 +76,17 @@ public sealed class BusinessTasksController(
             : NotFound();
     }
 
+
     [HttpDelete("{id:int}")]
     public async Task<IActionResult> Delete(
         int id,
         CancellationToken ct)
     {
-        var workspaceId = await workspace.GetRequiredWorkspaceIdAsync(ct);
+        // Only workspace Admins and Owners may delete tasks.
+        var workspaceId =
+            await workspace.GetRequiredWorkspaceIdAsync(
+                WorkspaceRole.Admin,
+                ct);
 
         return await writes.DeleteAsync(workspaceId, id, ct)
             ? NoContent()

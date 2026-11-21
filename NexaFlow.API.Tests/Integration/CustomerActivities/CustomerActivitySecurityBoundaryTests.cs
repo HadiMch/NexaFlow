@@ -15,7 +15,7 @@ public sealed class CustomerActivitySecurityBoundaryTests
     [Fact]
     public async Task LegacyCustomer_AllActivityOperationsAreDenied()
     {
-        await using var owner = await CustomerWorkspaceFixture.CreateAsync();
+        await using var owner = await CustomerWorkspaceFixture.CreateAsync(WorkspaceRole.Owner);
 
         using var factory = new NexaFlowWebApplicationFactory(true);
         using var scope = factory.Services.CreateScope();

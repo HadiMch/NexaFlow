@@ -20,7 +20,8 @@ public class CustomerCrossWorkspaceTests{
     [Fact]
     public async Task OtherWorkspace_CannotModifyCustomer(){
         await using var owner = await CustomerWorkspaceFixture.CreateAsync();
-        await using var outsider = await CustomerWorkspaceFixture.CreateAsync();
+        await using var outsider =
+        await CustomerWorkspaceFixture.CreateAsync(WorkspaceRole.Admin);
 
         var customer = await owner.CreateCustomerAsync();
         var update = new UpdateCustomerDto{

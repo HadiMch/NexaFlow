@@ -56,16 +56,23 @@ public sealed class ProductsController(
             : NotFound();
     }
 
+
     [HttpDelete("{id:int}")]
     public async Task<IActionResult> DeleteProduct(
-        int id, CancellationToken ct)
+        int id,
+        CancellationToken ct)
     {
-        var workspaceId = await workspace.GetRequiredWorkspaceIdAsync(ct);
+        // Only workspace Admins and Owners may delete products.
+        var workspaceId =
+            await workspace.GetRequiredWorkspaceIdAsync(
+                WorkspaceRole.Admin,
+                ct);
 
         return await writes.DeleteAsync(workspaceId, id, ct)
             ? NoContent()
             : NotFound();
     }
+
 
     [HttpGet("stats")]
     public async Task<ActionResult<InventoryStatsDto>> GetInventoryStats(
