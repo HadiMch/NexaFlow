@@ -1,7 +1,8 @@
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { useLocation, useNavigate } from "react-router";
 import { LockKeyhole, LoaderCircle, ShieldCheck } from "lucide-react";
 import axios from "axios";
+
 import { useAuth } from "../context/AuthContext";
 
 interface LoginLocationState {
@@ -19,7 +20,6 @@ export default function Login() {
   const [error, setError] = useState("");
 
   const locationState = location.state as LoginLocationState | null;
-
   const requestedPath = locationState?.from;
 
   const redirectTo =
@@ -30,10 +30,20 @@ export default function Login() {
       ? requestedPath
       : "/";
 
+  // Navigate only when authentication state confirms success.
+  // A superseded login promise must not trigger navigation.
+  useEffect(() => {
+    if (status === "authenticated") {
+      navigate(redirectTo, { replace: true });
+    }
+  }, [status, navigate, redirectTo]);
+
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
 
-    if (submitting) return;
+    if (submitting || status === "loading") {
+      return;
+    }
 
     setSubmitting(true);
     setError("");
@@ -44,7 +54,7 @@ export default function Login() {
         password,
       });
 
-      navigate(redirectTo, { replace: true });
+      // Navigation is handled by the authenticated-status effect.
     } catch (requestError) {
       if (
         axios.isAxiosError(requestError) &&
