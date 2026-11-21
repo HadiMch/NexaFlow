@@ -124,8 +124,8 @@ public sealed class GroqServiceTests
             Assert.Equal(
                 "Current question",
                 messages[4].GetProperty("content").GetString());
-           
-           
+
+
             // The final current question is checked separately below.
             return new HttpResponseMessage(HttpStatusCode.OK)
             {
