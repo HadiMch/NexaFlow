@@ -225,4 +225,66 @@ public sealed class WorkspacesController(
     }
 
 
+    [HttpGet("{workspaceId:guid}/members")]
+    public async Task<ActionResult<
+        IReadOnlyList<WorkspaceMemberResponseDto>>> GetMembers(
+        Guid workspaceId,
+        CancellationToken ct)
+    {
+        Response.Headers.CacheControl = "no-store";
+
+        if (workspaceId == Guid.Empty)
+        {
+            return BadRequest(new
+            {
+                message = "A valid workspace ID is required."
+            });
+        }
+
+        var user = await userManager.GetUserAsync(User);
+
+        if (user is null || !user.IsActive)
+        {
+            return Unauthorized();
+        }
+
+        // Only Admins and Owners can view member information.
+        // Authorization uses the workspace ID from the route.
+        var authorized = await workspaceAccess.HasAccessAsync(
+            User,
+            workspaceId,
+            WorkspaceRole.Admin,
+            ct);
+
+        if (!authorized)
+        {
+            return Forbid();
+        }
+
+        var members = await db.WorkspaceMemberships
+            .AsNoTracking()
+            .Where(m => m.WorkspaceId == workspaceId)
+            .OrderByDescending(m => m.Role)
+            .ThenBy(m => m.User.Email)
+            .Select(m => new
+            {
+                m.UserId,
+                m.User.Email,
+                m.Role,
+                m.CreatedAt
+            })
+            .ToListAsync(ct);
+
+        IReadOnlyList<WorkspaceMemberResponseDto> result =
+            members.Select(m => new WorkspaceMemberResponseDto
+            {
+                UserId = m.UserId,
+                Email = m.Email ?? string.Empty,
+                Role = m.Role.ToString(),
+                JoinedAt = m.CreatedAt
+            }).ToList();
+
+        return Ok(result);
+    }
+
 }
