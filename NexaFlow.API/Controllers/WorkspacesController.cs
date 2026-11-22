@@ -6,6 +6,7 @@ using Microsoft.EntityFrameworkCore;
 using NexaFlow.API.Data;
 using NexaFlow.API.DTOs.Workspaces;
 using NexaFlow.API.Models;
+using NexaFlow.API.Services.Security;
 
 namespace NexaFlow.API.Controllers;
 
@@ -14,7 +15,8 @@ namespace NexaFlow.API.Controllers;
 [Route("api/workspaces")]
 public sealed class WorkspacesController(
     AppDbContext db,
-    UserManager<ApplicationUser> userManager)
+    UserManager<ApplicationUser> userManager,
+    WorkspaceAccessService workspaceAccess)
     : ControllerBase
 {
     // GET: api/workspaces
@@ -130,4 +132,97 @@ public sealed class WorkspacesController(
             StatusCodes.Status201Created,
             response);
     }
+
+
+
+    [HttpPatch("{workspaceId:guid}")]
+    public async Task<ActionResult<WorkspaceResponseDto>> Update(
+        Guid workspaceId,
+        [FromBody] UpdateWorkspaceRequestDto request,
+        CancellationToken ct)
+    {
+        Response.Headers.CacheControl = "no-store";
+
+        if (workspaceId == Guid.Empty)
+        {
+            return BadRequest(new
+            {
+                message = "A valid workspace ID is required."
+            });
+        }
+
+        var user = await userManager.GetUserAsync(User);
+
+        if (user is null || !user.IsActive)
+        {
+            return Unauthorized();
+        }
+
+        // The route ID is authoritative, not X-Workspace-Id.
+        var authorized = await workspaceAccess.HasAccessAsync(
+            User,
+            workspaceId,
+            WorkspaceRole.Admin,
+            ct);
+
+        if (!authorized)
+        {
+            return Forbid();
+        }
+
+        var name = request.Name?.Trim();
+
+        if (string.IsNullOrWhiteSpace(name) || name.Length > 120)
+        {
+            return BadRequest(new
+            {
+                message = "Workspace name must contain 1–120 characters."
+            });
+        }
+
+        // Recheck current authorization in the UPDATE statement.
+        // A membership revoked before this statement executes
+        // cannot authorize the rename.
+        var updated = await db.Workspaces
+            .Where(w => w.Id == workspaceId)
+            .Where(w => db.WorkspaceMemberships.Any(m =>
+                m.WorkspaceId == w.Id &&
+                m.UserId == user.Id &&
+                m.User.IsActive &&
+                (m.Role == WorkspaceRole.Admin ||
+                m.Role == WorkspaceRole.Owner)))
+            .ExecuteUpdateAsync(
+                setters => setters.SetProperty(
+                    w => w.Name, name),
+                ct);
+
+        if (updated == 0)
+        {
+            // Do not disclose workspace existence to unauthorized users.
+            return Forbid();
+        }
+
+        var response = await db.WorkspaceMemberships
+            .AsNoTracking()
+            .Where(m =>
+                m.WorkspaceId == workspaceId &&
+                m.UserId == user.Id)
+            .Select(m => new WorkspaceResponseDto
+            {
+                Id = m.WorkspaceId,
+                Name = m.Workspace.Name,
+                Role = m.Role.ToString(),
+                CreatedAt = m.Workspace.CreatedAt
+            })
+            .SingleOrDefaultAsync(ct);
+
+        if (response is null)
+        {
+            return Forbid();
+        }
+
+        return Ok(response);
+    }
+
+
 }
