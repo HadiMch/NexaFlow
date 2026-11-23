@@ -204,4 +204,83 @@ describe("Workspace Management page", () => {
 
     expect(workspaceService.getMembers).not.toHaveBeenCalled();
   });
+
+
+  it("preserves successful creation when session refresh fails", async () => {
+    const user = userEvent.setup();
+
+    const created = {
+      ...ownerWorkspace,
+      id: "22222222-2222-4222-8222-222222222222",
+      name: "Marketing",
+    };
+
+    vi.mocked(workspaceService.create).mockResolvedValue(created);
+
+    vi.mocked(workspaceService.getAll)
+      .mockResolvedValueOnce([ownerWorkspace])
+      .mockResolvedValueOnce([ownerWorkspace, created]);
+
+    refreshSession.mockRejectedValueOnce(new Error("Session refresh failed"));
+
+    render(<Workspaces />);
+
+    await screen.findByText("Engineering");
+
+    const nameInput = screen.getByRole("textbox", {
+      name: /Workspace name/i,
+    });
+
+    await user.type(nameInput, "Marketing");
+    await user.click(screen.getByRole("button", { name: "Create" }));
+
+    expect(await screen.findByText("Marketing")).toBeInTheDocument();
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      /created, but session or list synchronization failed/i,
+    );
+
+    expect(nameInput).toHaveValue("");
+
+    expect(workspaceService.create).toHaveBeenCalledOnce();
+  });
+
+  it("preserves successful renaming when session refresh fails", async () => {
+    const user = userEvent.setup();
+
+    vi.mocked(workspaceService.rename).mockResolvedValue({
+      ...ownerWorkspace,
+      name: "Operations",
+    });
+
+    vi.mocked(workspaceService.getAll)
+      .mockResolvedValueOnce([ownerWorkspace])
+      .mockResolvedValueOnce([{ ...ownerWorkspace, name: "Operations" }]);
+
+    refreshSession.mockRejectedValueOnce(new Error("Session refresh failed"));
+
+    render(<Workspaces />);
+
+    await screen.findByText("Engineering");
+
+    await user.click(screen.getByRole("button", { name: "Rename" }));
+
+    const nameInput = screen.getByRole("textbox", {
+      name: /New workspace name/i,
+    });
+
+    await user.clear(nameInput);
+    await user.type(nameInput, "Operations");
+
+    await user.click(screen.getByRole("button", { name: "Save" }));
+
+    expect(await screen.findByText("Operations")).toBeInTheDocument();
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      /renamed, but session or list synchronization failed/i,
+    );
+
+    expect(workspaceService.rename).toHaveBeenCalledOnce();
+  });
+
 });
