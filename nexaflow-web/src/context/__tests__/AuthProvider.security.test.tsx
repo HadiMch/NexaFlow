@@ -73,7 +73,9 @@ describe("AuthProvider security", () => {
       });
     };
 
-    await expect(api.get("/customers")).rejects.toBeInstanceOf(AxiosError);
+    await act(async () => {
+      await expect(api.get("/customers")).rejects.toBeInstanceOf(AxiosError);
+    });
 
     expect(screen.getByTestId("auth-status")).toHaveTextContent("authenticated",);
     expect(screen.getByTestId("auth-email")).toHaveTextContent(mockUser.email);

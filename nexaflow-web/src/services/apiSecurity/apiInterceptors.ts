@@ -2,6 +2,7 @@ import axios from "axios";
 import type { AxiosInstance } from "axios";
 
 import { clearCsrfToken, getCsrfToken } from "./csrfService";
+import { notifyWorkspaceAccessDenied } from "./workspaceAccessEvents";
 
 import {
   captureSessionGeneration,
@@ -118,6 +119,17 @@ export function registerApiInterceptors(api: AxiosInstance): void {
           if (!isAuthenticationEndpoint(config?.url)) {
             notifySessionExpired();
           }
+        }
+
+        if (
+          status === 403 &&
+          config &&
+          !isAuthenticationEndpoint(config.url)
+        ) {
+          // A forbidden workspace request may indicate
+          // changed membership or insufficient permissions.
+          // Never interpret 403 as logout or retry the request.
+          notifyWorkspaceAccessDenied();
         }
 
         if (status === 400) {
