@@ -8,6 +8,7 @@ import {
 } from "../services/workspaceService";
 import Button from "../components/ui/Button";
 import Input from "../components/ui/Input";
+import WorkspaceMembersPanel from "../components/workspaces/WorkspaceMembersPanel";
 
 function validName(name: string): boolean {
   const length = name.trim().length;
@@ -26,6 +27,7 @@ export default function Workspaces() {
   const [newName, setNewName] = useState("");
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editingName, setEditingName] = useState("");
+  const [membersWorkspaceId, setMembersWorkspaceId] = useState<string | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -280,6 +282,30 @@ export default function Workspaces() {
                         </Button>
                       )}
                     </div>
+                  )}
+
+                  {canRename && !editing && (
+                    <div className="mt-3">
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        disabled={saving}
+                        aria-expanded={membersWorkspaceId === workspace.id}
+                        onClick={() => {
+                          setMembersWorkspaceId((current) =>
+                            current === workspace.id ? null : workspace.id
+                          );
+                        }}
+                      >
+                        {membersWorkspaceId === workspace.id
+                          ? "Hide members"
+                          : "View members"}
+                      </Button>
+                    </div>
+                  )}
+
+                  {canRename && membersWorkspaceId === workspace.id && (
+                    <WorkspaceMembersPanel workspaceId={workspace.id} />
                   )}
                 </div>
               );

@@ -15,6 +15,7 @@ vi.mock("../../services/workspaceService", () => ({
     getAll: vi.fn(),
     create: vi.fn(),
     rename: vi.fn(),
+    getMembers: vi.fn(),
   },
 }));
 
@@ -151,5 +152,56 @@ describe("Workspace Management page", () => {
     expect(
       screen.queryByRole("button", { name: "Rename" }),
     ).not.toBeInTheDocument();
+  });
+
+  it.each(["Owner", "Admin"] as const)(
+    "allows %s to view members",
+    async (role) => {
+      const user = userEvent.setup();
+
+      vi.mocked(workspaceService.getAll).mockResolvedValue([
+        { ...ownerWorkspace, role },
+      ]);
+
+      vi.mocked(workspaceService.getMembers).mockResolvedValue([
+        {
+          userId: "member-123",
+          email: "member@example.com",
+          role: "Member",
+          joinedAt: "2026-11-23T10:00:00Z",
+        },
+      ]);
+
+      render(<Workspaces />);
+
+      await screen.findByText("Engineering");
+
+      await user.click(
+        screen.getByRole("button", { name: "View members" }),
+      );
+
+      expect(
+        await screen.findByText("member@example.com"),
+      ).toBeInTheDocument();
+
+      expect(workspaceService.getMembers)
+        .toHaveBeenCalledWith(ownerWorkspace.id);
+    },
+  );
+
+  it("hides member management from Members", async () => {
+    vi.mocked(workspaceService.getAll).mockResolvedValue([
+      { ...ownerWorkspace, role: "Member" },
+    ]);
+
+    render(<Workspaces />);
+
+    await screen.findByText("Engineering");
+
+    expect(
+      screen.queryByRole("button", { name: "View members" }),
+    ).not.toBeInTheDocument();
+
+    expect(workspaceService.getMembers).not.toHaveBeenCalled();
   });
 });
