@@ -49,9 +49,7 @@ export function NoWorkspace() {
   return (
     <div
       className="flex min-h-screen flex-col items-center justify-center px-4 text-center"
-      style={{
-        background: "var(--nf-background)",
-      }}
+      style={{ background: "var(--nf-background)" }}
     >
       <h1 className="nf-text-primary text-2xl font-bold">
         No workspace available
@@ -59,20 +57,29 @@ export function NoWorkspace() {
 
       <p className="nf-text-muted mt-3 max-w-md text-sm">
         {user?.email ?? "Your account"} does not currently belong to an
-        available workspace. Contact your administrator to request access.
+        available workspace. You can create your own workspace or contact
+        an existing workspace owner to request access.
       </p>
 
-      <button
-        type="button"
-        onClick={() => void refreshSession()}
-        className="nf-button-primary nf-focusable mt-6 rounded-xl px-5 py-3 text-sm font-semibold"
-      >
-        Check workspace access
-      </button>
+      <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
+        <Link
+          to="/workspaces"
+          className="nf-button-primary nf-focusable rounded-xl px-5 py-3 text-sm font-semibold"
+        >
+          Create Workspace
+        </Link>
+
+        <button
+          type="button"
+          onClick={() => void refreshSession()}
+          className="nf-button-outline nf-focusable rounded-xl px-5 py-3 text-sm font-semibold"
+        >
+          Check workspace access
+        </button>
+      </div>
     </div>
   );
 }
-
 export function NotFound() {
   return (
     <div className="flex min-h-[60vh] flex-col items-center justify-center text-center">

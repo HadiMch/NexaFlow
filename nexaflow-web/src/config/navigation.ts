@@ -6,6 +6,7 @@ import {
   ListTodo,
   ChartNoAxesCombined,
   Sparkles,
+  Building2,
 } from 'lucide-react'
 
 import type { LucideIcon } from 'lucide-react'
@@ -18,6 +19,12 @@ export interface NavigationItem {
 }
 
 export const navigationItems: NavigationItem[] = [
+  {
+    name: 'Workspaces',
+    path: '/workspaces',
+    icon: Building2,
+    description: 'Workspace and member management',
+  },
   {
     name: 'Dashboard',
     path: '/',

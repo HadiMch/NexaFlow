@@ -29,7 +29,7 @@ export default function ProtectedRoute() {
     );
   }
 
-  if (!user || user.workspaces.length === 0) {
+  if ((!user || user.workspaces.length === 0) && location.pathname !== "/workspaces") {
     return <NoWorkspace />;
   }
 
