@@ -1,7 +1,8 @@
-﻿import { useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { RefreshCw, UsersRound } from "lucide-react";
 
 import Button from "../ui/Button";
+import WorkspaceMemberAddForm from "./WorkspaceMemberAddForm";
 import {
   workspaceService,
   type WorkspaceMember,
@@ -9,10 +10,14 @@ import {
 
 interface WorkspaceMembersPanelProps {
   workspaceId: string;
+  currentUserId: string;
+  isOwner: boolean;
 }
 
 export default function WorkspaceMembersPanel({
   workspaceId,
+  currentUserId,
+  isOwner,
 }: WorkspaceMembersPanelProps) {
   const [members, setMembers] = useState<WorkspaceMember[]>([]);
   const [loading, setLoading] = useState(true);
@@ -81,6 +86,15 @@ export default function WorkspaceMembersPanel({
           Refresh members
         </Button>
       </div>
+
+      {isOwner && (
+        <WorkspaceMemberAddForm
+          key={workspaceId}
+          workspaceId={workspaceId}
+          currentUserId={currentUserId}
+          onAdded={refresh}
+        />
+      )}
 
       {loading ? (
         <p role="status" className="nf-text-muted text-sm">

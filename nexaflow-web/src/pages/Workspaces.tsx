@@ -16,7 +16,7 @@ function validName(name: string): boolean {
 }
 
 export default function Workspaces() {
-  const { refreshSession } = useAuth();
+  const { user, refreshSession } = useAuth();
 
   const [workspaces, setWorkspaces] = useState<Workspace[]>([]);
   const [loading, setLoading] = useState(true);
@@ -305,7 +305,11 @@ export default function Workspaces() {
                   )}
 
                   {canRename && membersWorkspaceId === workspace.id && (
-                    <WorkspaceMembersPanel workspaceId={workspace.id} />
+                    <WorkspaceMembersPanel
+                      workspaceId={workspace.id}
+                      currentUserId={user?.id ?? ""}
+                      isOwner={workspace.role === "Owner"}
+                    />
                   )}
                 </div>
               );

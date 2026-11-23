@@ -1,4 +1,4 @@
-﻿import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
@@ -9,6 +9,7 @@ import type { WorkspaceMember } from "../../../services/workspaceService";
 vi.mock("../../../services/workspaceService", () => ({
   workspaceService: {
     getMembers: vi.fn(),
+    addMember: vi.fn(),
   },
 }));
 
@@ -31,7 +32,7 @@ describe("WorkspaceMembersPanel", () => {
     vi.mocked(workspaceService.getMembers)
       .mockResolvedValue([member]);
 
-    render(<WorkspaceMembersPanel workspaceId={workspaceA} />);
+    render(<WorkspaceMembersPanel workspaceId={workspaceA} currentUserId="admin-user" isOwner={false} />);
 
     expect(
       await screen.findByText(member.email),
@@ -47,7 +48,7 @@ describe("WorkspaceMembersPanel", () => {
     vi.mocked(workspaceService.getMembers)
       .mockResolvedValue([]);
 
-    render(<WorkspaceMembersPanel workspaceId={workspaceA} />);
+    render(<WorkspaceMembersPanel workspaceId={workspaceA} currentUserId="admin-user" isOwner={false} />);
 
     expect(
       await screen.findByText(
@@ -63,7 +64,7 @@ describe("WorkspaceMembersPanel", () => {
       .mockRejectedValueOnce(new Error("Network unavailable"))
       .mockResolvedValueOnce([member]);
 
-    render(<WorkspaceMembersPanel workspaceId={workspaceA} />);
+    render(<WorkspaceMembersPanel workspaceId={workspaceA} currentUserId="admin-user" isOwner={false} />);
 
     expect(
       await screen.findByRole("alert"),
@@ -98,10 +99,10 @@ describe("WorkspaceMembersPanel", () => {
       .mockResolvedValueOnce([newMember]);
 
     const { rerender } = render(
-      <WorkspaceMembersPanel workspaceId={workspaceA} />,
+      <WorkspaceMembersPanel workspaceId={workspaceA} currentUserId="admin-user" isOwner={false} />,
     );
 
-    rerender(<WorkspaceMembersPanel workspaceId={workspaceB} />);
+    rerender(<WorkspaceMembersPanel workspaceId={workspaceB} currentUserId="admin-user" isOwner={false} />);
 
     expect(
       await screen.findByText(newMember.email),
@@ -116,5 +117,102 @@ describe("WorkspaceMembersPanel", () => {
 
     expect(workspaceService.getMembers).toHaveBeenCalledWith(workspaceA);
     expect(workspaceService.getMembers).toHaveBeenCalledWith(workspaceB);
+  });
+
+  it("shows Add Member controls to Owners", async () => {
+    vi.mocked(workspaceService.getMembers)
+      .mockResolvedValue([member]);
+
+    render(
+      <WorkspaceMembersPanel
+        workspaceId={workspaceA}
+        currentUserId="owner-123"
+        isOwner={true}
+      />,
+    );
+
+    expect(
+      await screen.findByText(member.email),
+    ).toBeInTheDocument();
+
+    expect(
+      screen.getByRole("textbox", { name: /User ID/i }),
+    ).toBeInTheDocument();
+
+    expect(
+      screen.getByRole("button", { name: "Add Member" }),
+    ).toBeDisabled();
+  });
+
+  it("keeps member listing read-only for Admins", async () => {
+    vi.mocked(workspaceService.getMembers)
+      .mockResolvedValue([member]);
+
+    render(
+      <WorkspaceMembersPanel
+        workspaceId={workspaceA}
+        currentUserId="admin-123"
+        isOwner={false}
+      />,
+    );
+
+    expect(
+      await screen.findByText(member.email),
+    ).toBeInTheDocument();
+
+    expect(
+      screen.queryByRole("button", { name: "Add Member" }),
+    ).not.toBeInTheDocument();
+
+    expect(
+      screen.queryByRole("textbox", { name: /User ID/i }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("refreshes the member list after an Owner adds a user", async () => {
+    const user = userEvent.setup();
+
+    const newMember: WorkspaceMember = {
+      ...member,
+      userId: "new-member-456",
+      email: "new.member@example.com",
+    };
+
+    vi.mocked(workspaceService.getMembers)
+      .mockResolvedValueOnce([member])
+      .mockResolvedValueOnce([member, newMember]);
+
+    vi.mocked(workspaceService.addMember)
+      .mockResolvedValue(newMember);
+
+    render(
+      <WorkspaceMembersPanel
+        workspaceId={workspaceA}
+        currentUserId="owner-123"
+        isOwner={true}
+      />,
+    );
+
+    await screen.findByText(member.email);
+
+    await user.type(
+      screen.getByRole("textbox", { name: /User ID/i }),
+      newMember.userId,
+    );
+
+    await user.click(
+      screen.getByRole("button", { name: "Add Member" }),
+    );
+
+    expect(
+      await screen.findByText(newMember.email),
+    ).toBeInTheDocument();
+
+    expect(workspaceService.addMember).toHaveBeenCalledWith(
+      workspaceA,
+      newMember.userId,
+    );
+
+    expect(workspaceService.getMembers).toHaveBeenCalledTimes(2);
   });
 });
