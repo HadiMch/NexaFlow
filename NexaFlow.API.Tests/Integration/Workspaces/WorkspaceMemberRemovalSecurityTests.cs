@@ -4,6 +4,7 @@ using NexaFlow.API.Models;
 using NexaFlow.API.Tests.Integration.Security;
 using static NexaFlow.API.Tests.Integration.Workspaces.WorkspaceMemberRoleTestHelper;
 using static NexaFlow.API.Tests.Integration.Workspaces.WorkspaceMemberRemovalTestHelper;
+using NexaFlow.API.Services.Workspaces;
 
 namespace NexaFlow.API.Tests.Integration.Workspaces;
 
@@ -190,5 +191,39 @@ public sealed class WorkspaceMemberRemovalSecurityTests
 
         Assert.Equal(HttpStatusCode.BadRequest, invalid.StatusCode);
         Assert.True(await MemberExistsAsync(fixture, workspace.Id, target.Id));
+    }
+
+    [Theory]
+    [InlineData(WorkspaceRole.Admin)]
+    [InlineData(WorkspaceRole.Member)]
+    public async Task MembershipService_NonOwnerCannotRemoveMember(
+        WorkspaceRole actorRole)
+    {
+        await using var fixture = new AuthenticationTestFixture();
+        await fixture.AssertDatabaseReadyAsync();
+
+        var owner = await fixture.CreateUserAsync("service-owner");
+        var actor = await fixture.CreateUserAsync("service-actor");
+        var target = await fixture.CreateUserAsync("service-target");
+
+        var workspace = await fixture.CreateWorkspaceAsync(owner);
+
+        await SetOwnerAsync(fixture, workspace.Id, owner.Id);
+        await AddMemberAsync(fixture, workspace.Id, actor.Id, actorRole);
+        await AddMemberAsync(
+            fixture, workspace.Id, target.Id, WorkspaceRole.Member);
+
+        var service = new WorkspaceMembershipService(fixture.Db);
+
+        var removed = await service.RemoveMemberAsync(
+            workspace.Id,
+            actor.Id,
+            target.Id,
+            CancellationToken.None);
+
+        Assert.False(removed);
+
+        Assert.True(await MemberExistsAsync(
+            fixture, workspace.Id, target.Id));
     }
 }
