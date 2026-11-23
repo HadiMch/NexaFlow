@@ -3,6 +3,7 @@ import { RefreshCw, UsersRound } from "lucide-react";
 
 import Button from "../ui/Button";
 import WorkspaceMemberAddForm from "./WorkspaceMemberAddForm";
+import WorkspaceMemberRoleEditor from "./WorkspaceMemberRoleEditor";
 import {
   workspaceService,
   type WorkspaceMember,
@@ -129,12 +130,24 @@ export default function WorkspaceMembersPanel({
                 </p>
               </div>
 
-              <span
-                className="nf-text-secondary rounded-lg border px-3 py-1 text-xs font-semibold"
-                style={{ borderColor: "var(--nf-border)" }}
-              >
-                {member.role}
-              </span>
+              {isOwner &&
+              member.userId !== currentUserId &&
+              member.role !== "Owner" ? (
+                <WorkspaceMemberRoleEditor
+                  key={`${workspaceId}:${member.userId}:${member.role}`}
+                  workspaceId={workspaceId}
+                  member={member}
+                  currentUserId={currentUserId}
+                  onUpdated={refresh}
+                />
+              ) : (
+                <span
+                  className="nf-text-secondary rounded-lg border px-3 py-1 text-xs font-semibold"
+                  style={{ borderColor: "var(--nf-border)" }}
+                >
+                  {member.role}
+                </span>
+              )}
             </li>
           ))}
         </ul>
