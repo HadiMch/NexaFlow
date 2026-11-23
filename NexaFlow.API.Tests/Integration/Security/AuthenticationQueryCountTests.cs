@@ -7,8 +7,10 @@ namespace NexaFlow.API.Tests.Integration.Security;
 public sealed class AuthenticationQueryCountTests(
     ITestOutputHelper output)
 {
+    private const long MaximumAuthenticatedReaderCommands = 4;
+
     [Fact]
-    public async Task AuthenticatedRequests_ReportDatabaseQueryCounts()
+    public async Task AuthenticatedRequests_StayWithinDatabaseQueryBudget()
     {
         await using var fixture = new AuthenticationTestFixture();
 
@@ -16,6 +18,8 @@ public sealed class AuthenticationQueryCountTests(
 
         var user = await fixture.CreateUserAsync(
             "auth-query-count");
+
+        await fixture.CreateWorkspaceAsync(user);
 
         var csrf = await fixture.GetCsrfAsync();
 
@@ -25,8 +29,7 @@ public sealed class AuthenticationQueryCountTests(
 
         Assert.Equal(HttpStatusCode.OK, login.StatusCode);
 
-        // Anonymous requests must not execute authenticated
-        // user-validation queries.
+        // Anonymous requests must not execute authenticated queries.
         using (var anonymousClient = fixture.CreateCookieReplayClient())
         {
             fixture.QueryCounter.Reset();
@@ -60,23 +63,32 @@ public sealed class AuthenticationQueryCountTests(
                 response.StatusCode);
 
             var count = fixture.QueryCounter.Count;
+            var categories = fixture.QueryCounter.CommandCategories;
 
             counts.Add(count);
 
             output.WriteLine(
                 $"Request {i}: {count} reader commands");
 
-            foreach (var category in fixture.QueryCounter.CommandCategories)
+            foreach (var category in categories)
             {
                 output.WriteLine($"  - {category}");
             }
-        }
 
-        Assert.All(counts, count => Assert.True(
-            count > 0,
-            "Authenticated requests should execute database queries."));
+            Assert.InRange(
+                count,
+                1,
+                MaximumAuthenticatedReaderCommands);
+
+            Assert.Equal(count, (long)categories.Count);
+
+            Assert.DoesNotContain("Other query", categories);
+        }
 
         output.WriteLine(
             $"Average reader commands: {counts.Average():F2}");
+
+        output.WriteLine(
+            $"Maximum allowed: {MaximumAuthenticatedReaderCommands}");
     }
 }
