@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Identity;
 using NexaFlow.API.Data;
 using NexaFlow.API.Models;
 using NexaFlow.API.Services.Security;
+using NexaFlow.API.Services.Workspaces;
 
 namespace NexaFlow.API.Extensions;
 
@@ -94,6 +95,8 @@ public static class IdentitySecurityExtensions
 
         services.AddHttpContextAccessor();
         services.AddScoped<WorkspaceRequestContext>();
+        services.AddScoped<WorkspaceMembershipService>();
+        services.AddScoped<WorkspaceService>();
 
         return services;
     }
