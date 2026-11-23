@@ -1,13 +1,10 @@
-import { useEffect, useState } from "react";
 import { RefreshCw, UsersRound } from "lucide-react";
 
 import Button from "../ui/Button";
 import WorkspaceMemberAddForm from "./WorkspaceMemberAddForm";
-import WorkspaceMemberRoleEditor from "./WorkspaceMemberRoleEditor";
-import {
-  workspaceService,
-  type WorkspaceMember,
-} from "../../services/workspaceService";
+import WorkspaceMemberList from "./WorkspaceMemberList";
+import WorkspaceMemberRemovalDialog from "./WorkspaceMemberRemovalDialog";
+import useWorkspaceMembers from "./useWorkspaceMembers";
 
 interface WorkspaceMembersPanelProps {
   workspaceId: string;
@@ -20,43 +17,18 @@ export default function WorkspaceMembersPanel({
   currentUserId,
   isOwner,
 }: WorkspaceMembersPanelProps) {
-  const [members, setMembers] = useState<WorkspaceMember[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
-  const [revision, setRevision] = useState(0);
-
-  useEffect(() => {
-    let active = true;
-
-    workspaceService.getMembers(workspaceId)
-      .then((result) => {
-        if (!active) return;
-
-        setMembers(result);
-        setError("");
-      })
-      .catch(() => {
-        if (!active) return;
-
-        setMembers([]);
-        setError("Unable to load workspace members.");
-      })
-      .finally(() => {
-        if (active) {
-          setLoading(false);
-        }
-      });
-
-    return () => {
-      active = false;
-    };
-  }, [workspaceId, revision]);
-
-  function refresh() {
-    setLoading(true);
-    setError("");
-    setRevision((previous) => previous + 1);
-  }
+  const {
+    loading,
+    error,
+    members,
+    refresh,
+    memberToRemove,
+    currentRemovalError,
+    removing,
+    requestRemoval,
+    cancelRemoval,
+    confirmRemoval,
+  } = useWorkspaceMembers(workspaceId);
 
   return (
     <section
@@ -66,15 +38,9 @@ export default function WorkspaceMembersPanel({
     >
       <div className="flex items-center justify-between gap-3">
         <div className="flex items-center gap-2">
-          <UsersRound
-            size={18}
-            aria-hidden="true"
-            className="nf-text-muted"
-          />
+          <UsersRound size={18} aria-hidden="true" className="nf-text-muted" />
 
-          <h4 className="nf-text-primary text-sm font-semibold">
-            Members
-          </h4>
+          <h4 className="nf-text-primary text-sm font-semibold">Members</h4>
         </div>
 
         <Button
@@ -97,61 +63,41 @@ export default function WorkspaceMembersPanel({
         />
       )}
 
+      {currentRemovalError && (
+        <p role="alert" className="text-sm text-red-600 dark:text-red-400">
+          {currentRemovalError}
+        </p>
+      )}
+
       {loading ? (
         <p role="status" className="nf-text-muted text-sm">
           Loading members...
         </p>
       ) : error ? (
-        <p
-          role="alert"
-          className="text-sm text-red-600 dark:text-red-400"
-        >
-          {error}
+        <p role="alert" className="text-sm text-red-600 dark:text-red-400">
+          Unable to load workspace members.
         </p>
       ) : members.length === 0 ? (
         <p className="nf-text-muted text-sm">
           No members were returned for this workspace.
         </p>
       ) : (
-        <ul className="space-y-2">
-          {members.map((member) => (
-            <li
-              key={member.userId}
-              className="flex flex-wrap items-center justify-between gap-3 rounded-xl border px-4 py-3"
-              style={{ borderColor: "var(--nf-border)" }}
-            >
-              <div className="min-w-0">
-                <p className="nf-text-primary break-all text-sm font-medium">
-                  {member.email}
-                </p>
-
-                <p className="nf-text-muted mt-1 break-all text-xs">
-                  User ID: {member.userId}
-                </p>
-              </div>
-
-              {isOwner &&
-              member.userId !== currentUserId &&
-              member.role !== "Owner" ? (
-                <WorkspaceMemberRoleEditor
-                  key={`${workspaceId}:${member.userId}:${member.role}`}
-                  workspaceId={workspaceId}
-                  member={member}
-                  currentUserId={currentUserId}
-                  onUpdated={refresh}
-                />
-              ) : (
-                <span
-                  className="nf-text-secondary rounded-lg border px-3 py-1 text-xs font-semibold"
-                  style={{ borderColor: "var(--nf-border)" }}
-                >
-                  {member.role}
-                </span>
-              )}
-            </li>
-          ))}
-        </ul>
+        <WorkspaceMemberList
+          workspaceId={workspaceId}
+          currentUserId={currentUserId}
+          isOwner={isOwner}
+          members={members}
+          onUpdated={refresh}
+          onRemove={requestRemoval}
+        />
       )}
+
+      <WorkspaceMemberRemovalDialog
+        member={memberToRemove}
+        loading={removing}
+        onConfirm={() => void confirmRemoval()}
+        onCancel={cancelRemoval}
+      />
     </section>
   );
 }
