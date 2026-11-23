@@ -22,7 +22,7 @@ import {
 import type { AuthContextValue, AuthStatus } from "../context/AuthContext";
 
 import useSessionVerification from "./useSessionVerification";
-import { onWorkspaceAccessDenied } from "../services/apiSecurity/workspaceAccessEvents";
+import useWorkspaceAccessRefresh from "./useWorkspaceAccessRefresh";
 
 function isUnauthorized(error: unknown): boolean {
   return axios.isAxiosError(error) && error.response?.status === 401;
@@ -34,7 +34,6 @@ export default function useAuthSession(): AuthContextValue {
 
   const operationId = useRef(0);
   const logoutInProgress = useRef(false);
-  const workspaceRefreshInFlight = useRef<Promise<void> | null>(null);
 
   const isCurrentOperation = useCallback(
     (id: number) => operationId.current === id,
@@ -81,50 +80,15 @@ export default function useAuthSession(): AuthContextValue {
     };
   }, [endSessionAcrossTabs, verifyBroadcastSession]);
 
-  // A forbidden workspace request can mean membership or role
-  // changes. Refresh the profile without logging out or retrying.
-  useEffect(() => {
-    if (status !== "authenticated" || user === null) {
-      return;
-    }
+  // Keep workspace permissions synchronized after HTTP 403.
+  useWorkspaceAccessRefresh({
+    operationId,
+    status,
+    user,
+    setUser,
+    endSessionAcrossTabs,
+  });
 
-    return onWorkspaceAccessDenied(() => {
-      if (workspaceRefreshInFlight.current) {
-        return;
-      }
-
-      const currentOperation = operationId.current;
-
-      const promise = authService
-        .getCurrentUser()
-        .then((currentUser) => {
-          if (operationId.current !== currentOperation) {
-            return;
-          }
-
-          initializeWorkspace(currentUser);
-          setUser(currentUser);
-        })
-        .catch((error: unknown) => {
-          if (operationId.current !== currentOperation) {
-            return;
-          }
-
-          if (isUnauthorized(error)) {
-            endSessionAcrossTabs();
-          }
-
-          // Network errors are inconclusive. Preserve the session.
-        })
-        .finally(() => {
-          if (workspaceRefreshInFlight.current === promise) {
-            workspaceRefreshInFlight.current = null;
-          }
-        });
-
-      workspaceRefreshInFlight.current = promise;
-    });
-  }, [status, user, endSessionAcrossTabs]);
   // Restore an existing authentication session on mount.
   useEffect(() => {
     let active = true;
