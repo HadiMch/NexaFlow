@@ -34,6 +34,7 @@ public static class AccountModuleExtensions
         services.AddScoped<PendingEmailChangeFactory>();
         services.AddScoped<PendingEmailChangeStore>();
         services.AddScoped<EmailChangeRequestService>();
+        services.AddScoped<EmailChangeConfirmationValidator>();
 
         return services;
     }
