@@ -23,6 +23,9 @@ public class NexaFlowWebApplicationFactory
     public QueryCountingInterceptor QueryCounter { get; } =
         new();
 
+    public EmailChangeConcurrencyInterceptor
+        EmailChangeConcurrency { get; } = new();
+
     public TestEmailSender EmailSender { get; } =
         new();
 
@@ -31,7 +34,8 @@ public class NexaFlowWebApplicationFactory
     public NexaFlowWebApplicationFactory(
         bool enableTestAuthentication = false)
     {
-        _enableTestAuthentication = enableTestAuthentication;
+        _enableTestAuthentication =
+            enableTestAuthentication;
 
         var configuration = new ConfigurationBuilder()
             .AddUserSecrets<NexaFlowWebApplicationFactory>(
@@ -54,13 +58,15 @@ public class NexaFlowWebApplicationFactory
         }
     }
 
-    protected override IHost CreateHost(IHostBuilder builder)
+    protected override IHost CreateHost(
+        IHostBuilder builder)
     {
         var host = base.CreateHost(builder);
 
         try
         {
-            TestDatabaseInitializer.Initialize(host.Services);
+            TestDatabaseInitializer.Initialize(
+                host.Services);
 
             QueryCounter.Reset();
 
@@ -97,30 +103,40 @@ public class NexaFlowWebApplicationFactory
 
         builder.ConfigureTestServices(services =>
         {
-            services.RemoveAll<DbContextOptions<AppDbContext>>();
+            services.RemoveAll<
+                DbContextOptions<AppDbContext>>();
 
-            services.AddDbContext<AppDbContext>(options =>
-            {
-                options.UseNpgsql(TestConnectionString);
-                options.AddInterceptors(QueryCounter);
-            });
+            services.AddDbContext<AppDbContext>(
+                options =>
+                {
+                    options.UseNpgsql(
+                        TestConnectionString);
+
+                    options.AddInterceptors(
+                        QueryCounter,
+                        EmailChangeConcurrency);
+                });
 
             services.RemoveAll<IEmailSender>();
 
-            services.AddSingleton<IEmailSender>(EmailSender);
+            services.AddSingleton<IEmailSender>(
+                EmailSender);
 
             if (_enableTestAuthentication)
             {
                 services.AddAuthentication(options =>
                 {
                     options.DefaultAuthenticateScheme =
-                        TestAuthenticationHandler.SchemeName;
+                        TestAuthenticationHandler
+                            .SchemeName;
 
                     options.DefaultChallengeScheme =
-                        TestAuthenticationHandler.SchemeName;
+                        TestAuthenticationHandler
+                            .SchemeName;
 
                     options.DefaultForbidScheme =
-                        TestAuthenticationHandler.SchemeName;
+                        TestAuthenticationHandler
+                            .SchemeName;
                 })
                 .AddScheme<
                     AuthenticationSchemeOptions,

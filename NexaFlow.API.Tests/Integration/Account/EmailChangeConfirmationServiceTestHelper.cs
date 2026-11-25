@@ -1,0 +1,48 @@
+using NexaFlow.API.DTOs.Account;
+using NexaFlow.API.Services.Account;
+using NexaFlow.API.Tests.Integration.Security;
+
+namespace NexaFlow.API.Tests.Integration.Account;
+
+internal static class EmailChangeConfirmationServiceTestHelper
+{
+    internal static EmailChangeConfirmationService CreateService(
+        AuthenticationTestFixture fixture,
+        TimeProvider? timeProvider = null)
+    {
+        var clock = timeProvider ?? TimeProvider.System;
+
+        var tokenService =
+            new AccountVerificationTokenService();
+
+        var validator =
+            EmailChangeConfirmationTestHelper
+                .CreateValidator(fixture, clock);
+
+        var consumer = new EmailChangeRequestConsumer(
+            fixture.Db,
+            clock);
+
+        var updater = new EmailChangeIdentityUpdater(
+            fixture.Db,
+            fixture.Users,
+            tokenService);
+
+        return new EmailChangeConfirmationService(
+            fixture.Db,
+            validator,
+            consumer,
+            updater);
+    }
+
+    internal static ConfirmEmailChangeDto CreateConfirmation(
+        Guid requestId,
+        string token)
+    {
+        return new ConfirmEmailChangeDto
+        {
+            RequestId = requestId.ToString(),
+            Token = token
+        };
+    }
+}

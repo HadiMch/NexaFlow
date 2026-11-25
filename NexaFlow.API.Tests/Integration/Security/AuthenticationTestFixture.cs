@@ -45,6 +45,14 @@ public sealed class AuthenticationTestFixture : IAsyncDisposable
             });
     }
 
+    public IServiceScope CreateIndependentScope()
+    {
+        return _factory.Services.CreateScope();
+    }
+
+    public EmailChangeConcurrencyInterceptor EmailChangeConcurrency =>
+        _factory.EmailChangeConcurrency;
+
     public AuthenticationTestFixture()
     {
         _factory = new NexaFlowWebApplicationFactory(

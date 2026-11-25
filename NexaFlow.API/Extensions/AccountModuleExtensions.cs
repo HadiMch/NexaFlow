@@ -36,6 +36,10 @@ public static class AccountModuleExtensions
         services.AddScoped<EmailChangeRequestService>();
         services.AddScoped<EmailChangeConfirmationValidator>();
 
+        services.AddScoped<EmailChangeRequestConsumer>();
+        services.AddScoped<EmailChangeIdentityUpdater>();
+        services.AddScoped<EmailChangeConfirmationService>();
+
         return services;
     }
 }
