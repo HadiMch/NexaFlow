@@ -1,4 +1,3 @@
-
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using NexaFlow.API.Data;
@@ -8,33 +7,45 @@ using Npgsql;
 
 namespace NexaFlow.API.Tests.Integration;
 
-public class TestDatabaseMigrationTests{
-
+public sealed class TestDatabaseMigrationTests
+{
     [Fact]
-    public async Task InitializeTestDatabase(){
-        using var factory = new NexaFlowWebApplicationFactory();
-        using var scope = factory.Services.CreateScope();
+    public async Task Factory_InitializesTestDatabase()
+    {
+        using var factory =
+            new NexaFlowWebApplicationFactory();
 
-        var context = scope.ServiceProvider.GetRequiredService<AppDbContext>();
-        var connectionString =TestDatabaseSafety.ValidateConnection(
-                context.Database.GetConnectionString());
+        using var scope =
+            factory.Services.CreateScope();
 
-        var connectionSettings = new NpgsqlConnectionStringBuilder(connectionString);
+        var db = scope.ServiceProvider
+            .GetRequiredService<AppDbContext>();
 
-        Assert.True(connectionSettings.Host is "localhost" or "127.0.0.1");
+        var connectionString =
+            TestDatabaseSafety.ValidateConnection(
+                db.Database.GetConnectionString());
 
-        await using var connection = new NpgsqlConnection(connectionString);
+        var settings =
+            new NpgsqlConnectionStringBuilder(connectionString);
+
+        Assert.True(
+            settings.Host is "localhost" or "127.0.0.1");
+
+        await using var connection =
+            new NpgsqlConnection(connectionString);
+
         await connection.OpenAsync();
-        
-        await using var command = new NpgsqlCommand("SELECT current_database()", connection);
 
-        var actualDatabase = (string?)await command.ExecuteScalarAsync();
+        await using var command = new NpgsqlCommand(
+            "SELECT current_database()",
+            connection);
+
+        var actualDatabase =
+            (string?)await command.ExecuteScalarAsync();
+
         Assert.Equal("nexaflow_test_db", actualDatabase);
 
-        // Only after verifying the actual database
-        // may EF Core apply pending migrations.
-        await context.Database.MigrateAsync();
-
-        Assert.Empty(await context.Database.GetPendingMigrationsAsync());
+        Assert.Empty(
+            await db.Database.GetPendingMigrationsAsync());
     }
 }

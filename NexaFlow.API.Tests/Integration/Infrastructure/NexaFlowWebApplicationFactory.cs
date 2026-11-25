@@ -10,6 +10,7 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 using NexaFlow.API.Data;
 using NexaFlow.API.Tests.Helpers;
 using Npgsql;
+using Microsoft.Extensions.Hosting;
 
 namespace NexaFlow.API.Tests.Integration.Infrastructure;
 
@@ -42,6 +43,25 @@ public class NexaFlowWebApplicationFactory
         {
             throw new InvalidOperationException(
                 "Integration tests require local PostgreSQL.");
+        }
+    }
+
+    protected override IHost CreateHost(IHostBuilder builder)
+    {
+        var host = base.CreateHost(builder);
+
+        try
+        {
+            TestDatabaseInitializer.Initialize(host.Services);
+
+            QueryCounter.Reset();
+
+            return host;
+        }
+        catch
+        {
+            host.Dispose();
+            throw;
         }
     }
 
