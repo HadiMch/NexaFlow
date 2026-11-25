@@ -12,6 +12,7 @@ const Tasks = lazy(() => import("../pages/Tasks"));
 const Analytics = lazy(() => import("../pages/Analytics"));
 const AiAssistant = lazy(() => import("../pages/AiAssistant"));
 const Workspaces = lazy(() => import("../pages/Workspaces"));
+const Account = lazy(() => import("../pages/Account"));
 
 function LazyPage({ children }: { children: React.ReactNode }) {
   return <Suspense fallback={<PageLoader />}>{children}</Suspense>;
@@ -74,6 +75,15 @@ export default function AppRoutes() {
             element={
               <LazyPage>
                 <AiAssistant />
+              </LazyPage>
+            }
+          />
+
+          <Route
+            path="/account"
+            element={
+              <LazyPage>
+                <Account />
               </LazyPage>
             }
           />

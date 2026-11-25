@@ -19,6 +19,12 @@ import {
   StaleWorkspaceRequestError,
 } from "./workspaceRequestGuard";
 
+function isAccountEndpoint(url?: string): boolean {
+  const path = url?.split(/[?#]/, 1)[0];
+  return path === "/account" || path?.startsWith("/account/") === true;
+}
+
+
 export function registerApiInterceptors(api: AxiosInstance): void {
   const requestGenerations = new WeakMap<object, number>();
 
@@ -30,7 +36,10 @@ export function registerApiInterceptors(api: AxiosInstance): void {
 
     const isAuthEndpoint = isAuthenticationEndpoint(config.url);
 
-    const workspaceSnapshot = isAuthEndpoint ? null : captureWorkspace();
+    const workspaceSnapshot =
+      isAuthEndpoint || isAccountEndpoint(config.url)
+        ? null
+        : captureWorkspace();
 
     if (workspaceSnapshot) {
       config.headers.set("X-Workspace-Id", workspaceSnapshot.workspaceId);
@@ -124,7 +133,8 @@ export function registerApiInterceptors(api: AxiosInstance): void {
         if (
           status === 403 &&
           config &&
-          !isAuthenticationEndpoint(config.url)
+          !isAuthenticationEndpoint(config.url) &&
+          !isAccountEndpoint(config.url)
         ) {
           // A forbidden workspace request may indicate
           // changed membership or insufficient permissions.

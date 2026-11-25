@@ -29,7 +29,10 @@ export default function ProtectedRoute() {
     );
   }
 
-  if ((!user || user.workspaces.length === 0) && location.pathname !== "/workspaces") {
+  const workspaceIndependentRoute =
+    location.pathname === "/workspaces" || location.pathname === "/account";
+
+  if ((!user || user.workspaces.length === 0) && !workspaceIndependentRoute) {
     return <NoWorkspace />;
   }
 
