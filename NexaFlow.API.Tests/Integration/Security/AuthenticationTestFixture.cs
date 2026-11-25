@@ -8,7 +8,8 @@ using Microsoft.Extensions.DependencyInjection;
 using NexaFlow.API.Data;
 using NexaFlow.API.Models;
 using NexaFlow.API.Tests.Integration.Infrastructure;
-
+using NexaFlow.API.Services.Account;
+using NexaFlow.API.Tests.Helpers.Email;
 
 namespace NexaFlow.API.Tests.Integration.Security;
 
@@ -27,7 +28,12 @@ public sealed class AuthenticationTestFixture : IAsyncDisposable
     public HttpClient Client { get; }
 
     public QueryCountingInterceptor QueryCounter => _factory.QueryCounter;
+    public TestEmailSender EmailSender =>
+    _factory.EmailSender;
 
+    public EmailChangeRequestService EmailChangeRequests =>
+        _scope.ServiceProvider
+            .GetRequiredService<EmailChangeRequestService>();
     public HttpClient CreateCookieReplayClient()
     {
         return _factory.CreateClient(

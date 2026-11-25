@@ -39,7 +39,7 @@ builder.Services.AddHttpClient<GroqService>(client =>{
 // ==================================================
 
 builder.Services.AddIdentitySecurity();
-builder.Services.AddAccountModule();
+builder.Services.AddAccountModule(builder.Configuration);
 builder.Services.AddEmailModule(builder.Configuration);
 
 // ==================================================

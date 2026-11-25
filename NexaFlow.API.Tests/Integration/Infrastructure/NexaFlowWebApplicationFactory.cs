@@ -1,4 +1,3 @@
-
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
@@ -7,10 +6,12 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
-using NexaFlow.API.Data;
-using NexaFlow.API.Tests.Helpers;
-using Npgsql;
 using Microsoft.Extensions.Hosting;
+using NexaFlow.API.Data;
+using NexaFlow.API.Services.Email;
+using NexaFlow.API.Tests.Helpers;
+using NexaFlow.API.Tests.Helpers.Email;
+using Npgsql;
 
 namespace NexaFlow.API.Tests.Integration.Infrastructure;
 
@@ -18,7 +19,13 @@ public class NexaFlowWebApplicationFactory
     : WebApplicationFactory<Program>
 {
     private readonly bool _enableTestAuthentication;
-    public QueryCountingInterceptor QueryCounter { get; } = new();
+
+    public QueryCountingInterceptor QueryCounter { get; } =
+        new();
+
+    public TestEmailSender EmailSender { get; } =
+        new();
+
     public string TestConnectionString { get; }
 
     public NexaFlowWebApplicationFactory(
@@ -33,7 +40,8 @@ public class NexaFlowWebApplicationFactory
 
         TestConnectionString =
             TestDatabaseSafety.ValidateConnection(
-                configuration.GetConnectionString("TestConnection"));
+                configuration.GetConnectionString(
+                    "TestConnection"));
 
         var connection = new NpgsqlConnectionStringBuilder(
             TestConnectionString);
@@ -61,6 +69,7 @@ public class NexaFlowWebApplicationFactory
         catch
         {
             host.Dispose();
+
             throw;
         }
     }
@@ -77,7 +86,12 @@ public class NexaFlowWebApplicationFactory
                     new Dictionary<string, string?>
                     {
                         ["ConnectionStrings:DefaultConnection"] =
-                            TestConnectionString
+                            TestConnectionString,
+
+                        ["Email:Enabled"] = "false",
+
+                        ["AccountSecurity:FrontendBaseUrl"] =
+                            "https://localhost:5173"
                     });
             });
 
@@ -90,6 +104,10 @@ public class NexaFlowWebApplicationFactory
                 options.UseNpgsql(TestConnectionString);
                 options.AddInterceptors(QueryCounter);
             });
+
+            services.RemoveAll<IEmailSender>();
+
+            services.AddSingleton<IEmailSender>(EmailSender);
 
             if (_enableTestAuthentication)
             {
