@@ -1,11 +1,19 @@
 import api from "./api";
 
+import {
+  captureSessionGeneration,
+  isCurrentSessionGeneration,
+  notifySessionExpired,
+} from "./apiSecurity/sessionEvents";
+
 import type {
   AccountProfile,
   UpdateAccountProfileRequest,
+  ChangePasswordRequest,
 } from "../types/account";
 
 const PROFILE_ENDPOINT = "/account/profile";
+const PASSWORD_ENDPOINT = "/account/change-password";
 
 export const accountService = {
   async getProfile(signal?: AbortSignal): Promise<AccountProfile> {
@@ -25,5 +33,19 @@ export const accountService = {
     });
 
     return response.data;
+  },
+
+  async changePassword(request: ChangePasswordRequest): Promise<void> {
+    const generation = captureSessionGeneration();
+
+    await api.post<void>(PASSWORD_ENDPOINT, {
+      currentPassword: request.currentPassword,
+      newPassword: request.newPassword,
+      confirmNewPassword: request.confirmNewPassword,
+    });
+
+    if (isCurrentSessionGeneration(generation)) {
+      notifySessionExpired();
+    }
   },
 };

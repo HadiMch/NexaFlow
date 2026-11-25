@@ -10,7 +10,7 @@ import Button from "../components/ui/Button";
 import AccountProfileForm from "../components/account/AccountProfileForm";
 import useAccountProfile from "../hooks/useAccountProfile";
 import { useAuth } from "../context/AuthContext";
-
+import AccountPasswordForm from "../components/account/AccountPasswordForm";
 function formatDate(value: string | null): string {
   if (!value) return "Not available";
 
@@ -89,16 +89,19 @@ function AccountContent() {
         </section>
       ) : currentProfile ? (
         <div className="grid items-start gap-6 xl:grid-cols-[2fr_1fr]">
-          <AccountProfileForm
-            key={JSON.stringify([
-              currentProfile.id,
-              currentProfile.firstName,
-              currentProfile.lastName,
-            ])}
-            profile={currentProfile}
-            saving={saving}
-            onSave={updateProfile}
-          />
+          <div className="space-y-6">
+            <AccountProfileForm
+              key={JSON.stringify([
+                currentProfile.id,
+                currentProfile.firstName,
+                currentProfile.lastName,
+              ])}
+              profile={currentProfile}
+              saving={saving}
+              onSave={updateProfile}
+            />
+            <AccountPasswordForm />
+          </div>
 
           <section className="nf-surface space-y-6 p-5 sm:p-6">
             <header className="flex items-center gap-3">
