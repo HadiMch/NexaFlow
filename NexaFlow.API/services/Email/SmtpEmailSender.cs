@@ -30,6 +30,7 @@ public sealed class SmtpEmailSender(
             TimeSpan.FromSeconds(options.TimeoutSeconds));
 
         var token = timeout.Token;
+        var deliveryStage = "Message composition";
 
         try
         {
@@ -42,9 +43,13 @@ public sealed class SmtpEmailSender(
             client.Timeout =
                 options.TimeoutSeconds * 1000;
 
+            deliveryStage = "SMTP security configuration";
+
             var security =
                 SmtpTransportSecurity.GetSecurityMode(
                     options.Port);
+
+            deliveryStage = "SMTP connection and TLS negotiation";
 
             await SmtpTransportSecurity.ConnectAsync(
                 client,
@@ -53,10 +58,14 @@ public sealed class SmtpEmailSender(
                 security,
                 token);
 
+            deliveryStage = "SMTP authentication";
+
             await client.AuthenticateAsync(
                 options.Username,
                 options.Password,
                 token);
+
+            deliveryStage = "SMTP message transmission";
 
             var sendRequest = new SendRequest(email);
 
@@ -77,10 +86,13 @@ public sealed class SmtpEmailSender(
         {
             throw;
         }
-        catch (Exception)
+        catch (Exception exception)
         {
             logger.LogWarning(
-                "Email delivery could not be confirmed.");
+                "Email delivery failed during {DeliveryStage}. " +
+                "Exception type: {ExceptionType}.",
+                deliveryStage,
+                exception.GetType().Name);
 
             throw new EmailDeliveryException();
         }
