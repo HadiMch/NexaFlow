@@ -2,6 +2,7 @@
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 using NexaFlow.API.Models;
+using NexaFlow.API.Data.Configurations;
 
 namespace NexaFlow.API.Data;
 
@@ -23,10 +24,19 @@ public class AppDbContext : IdentityDbContext<ApplicationUser>
     public DbSet<Workspace> Workspaces { get; set; } = null!;
 
     public DbSet<WorkspaceMembership> WorkspaceMemberships { get; set; } = null!;
-
+    public DbSet<PendingEmailChange> PendingEmailChanges { get; set; } = null!;
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);
+
+        // Enforce account email uniqueness at the database level.
+        modelBuilder.Entity<ApplicationUser>()
+            .HasIndex(user => user.NormalizedEmail)
+            .IsUnique();
+
+        // Account email change requests.
+        modelBuilder.ApplyConfiguration(
+            new PendingEmailChangeConfiguration());
 
         // Existing CRM relationship.
         modelBuilder.Entity<CustomerActivity>()
