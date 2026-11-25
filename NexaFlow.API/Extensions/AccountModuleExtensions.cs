@@ -8,6 +8,7 @@ public static class AccountModuleExtensions
         this IServiceCollection services)
     {
         services.AddScoped<AccountProfileService>();
+        services.AddScoped<AccountPasswordService>();
 
         return services;
     }

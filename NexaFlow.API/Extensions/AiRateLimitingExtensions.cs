@@ -48,9 +48,7 @@ public static class AiRateLimitingExtensions
                 await context.HttpContext.Response.WriteAsJsonAsync(
                     new
                     {
-                        message =
-                            "Too many AI requests. " +
-                            "Please try again later."
+                        message ="Too many requests. Please try again later."
                     },
                     cancellationToken: token
                 );

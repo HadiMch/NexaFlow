@@ -91,6 +91,7 @@ builder.Services.AddCors(options =>{
 // ==================================================
 
 builder.Services.AddAiRateLimiting();
+builder.Services.AddAccountRateLimiting();
 
 // ==================================================
 // 9. BUILD APPLICATION
@@ -126,7 +127,6 @@ if (!app.Environment.IsEnvironment("Testing"))
 
 app.UseRouting();
 app.UseCors("ReactDevelopment");
-app.UseRateLimiter();
 
 // Authentication must run before authorization.
 app.UseAuthentication();
@@ -135,6 +135,7 @@ app.UseAuthentication();
 // authenticated with the Identity application cookie.
 app.UseCookieCsrfProtection();
 app.UseAuthorization();
+app.UseRateLimiter();
 app.MapControllers();
 
 // ==================================================
