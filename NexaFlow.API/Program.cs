@@ -39,6 +39,7 @@ builder.Services.AddHttpClient<GroqService>(client =>{
 // ==================================================
 
 builder.Services.AddIdentitySecurity();
+builder.Services.AddAccountModule();
 
 // ==================================================
 // 5. API CONTROLLERS AND DOCUMENTATION
