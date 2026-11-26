@@ -1,4 +1,3 @@
-
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 using NexaFlow.API.Models;
@@ -24,7 +23,12 @@ public class AppDbContext : IdentityDbContext<ApplicationUser>
     public DbSet<Workspace> Workspaces { get; set; } = null!;
 
     public DbSet<WorkspaceMembership> WorkspaceMemberships { get; set; } = null!;
+
     public DbSet<PendingEmailChange> PendingEmailChanges { get; set; } = null!;
+
+    public DbSet<AccountSecurityNotification> AccountSecurityNotifications
+        { get; set; } = null!;
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);
@@ -37,6 +41,10 @@ public class AppDbContext : IdentityDbContext<ApplicationUser>
         // Account email change requests.
         modelBuilder.ApplyConfiguration(
             new PendingEmailChangeConfiguration());
+
+        // Account security notification outbox.
+        modelBuilder.ApplyConfiguration(
+            new AccountSecurityNotificationConfiguration());
 
         // Existing CRM relationship.
         modelBuilder.Entity<CustomerActivity>()

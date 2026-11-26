@@ -26,6 +26,9 @@ public class NexaFlowWebApplicationFactory
     public EmailChangeConcurrencyInterceptor
         EmailChangeConcurrency { get; } = new();
 
+    public AccountSecurityNotificationConcurrencyInterceptor
+        NotificationConcurrency { get; } = new();
+
     public TestEmailSender EmailSender { get; } =
         new();
 
@@ -96,6 +99,9 @@ public class NexaFlowWebApplicationFactory
 
                         ["Email:Enabled"] = "false",
 
+                        ["AccountSecurityNotifications:Enabled"] =
+                            "false",
+
                         ["AccountSecurity:FrontendBaseUrl"] =
                             "https://localhost:5173"
                     });
@@ -114,7 +120,8 @@ public class NexaFlowWebApplicationFactory
 
                     options.AddInterceptors(
                         QueryCounter,
-                        EmailChangeConcurrency);
+                        EmailChangeConcurrency,
+                        NotificationConcurrency);
                 });
 
             services.RemoveAll<IEmailSender>();

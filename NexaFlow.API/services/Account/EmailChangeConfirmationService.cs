@@ -9,7 +9,8 @@ public sealed class EmailChangeConfirmationService(
     AppDbContext db,
     EmailChangeConfirmationValidator validator,
     EmailChangeRequestConsumer requestConsumer,
-    EmailChangeIdentityUpdater identityUpdater)
+    EmailChangeIdentityUpdater identityUpdater,
+    AccountSecurityNotificationOutboxWriter outboxWriter)
 {
     public async Task<EmailChangeConfirmationResult> ConfirmAsync(
         string userId,
@@ -110,6 +111,14 @@ public sealed class EmailChangeConfirmationService(
             {
                 return new(updateStatus);
             }
+
+            cancellationToken.ThrowIfCancellationRequested();
+
+            // Persist the security notification within the same
+            // transaction as the account identity update.
+            await outboxWriter.EnqueueEmailChangedAsync(
+                pendingRequest,
+                cancellationToken);
 
             cancellationToken.ThrowIfCancellationRequested();
 

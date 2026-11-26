@@ -28,11 +28,17 @@ internal static class EmailChangeConfirmationServiceTestHelper
             fixture.Users,
             tokenService);
 
+        var outboxWriter =
+            new AccountSecurityNotificationOutboxWriter(
+                fixture.Db,
+                clock);
+
         return new EmailChangeConfirmationService(
             fixture.Db,
             validator,
             consumer,
-            updater);
+            updater,
+            outboxWriter);
     }
 
     internal static ConfirmEmailChangeDto CreateConfirmation(

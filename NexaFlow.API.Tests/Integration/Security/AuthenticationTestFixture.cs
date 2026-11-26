@@ -53,6 +53,9 @@ public sealed class AuthenticationTestFixture : IAsyncDisposable
     public EmailChangeConcurrencyInterceptor EmailChangeConcurrency =>
         _factory.EmailChangeConcurrency;
 
+    public AccountSecurityNotificationConcurrencyInterceptor NotificationConcurrency =>
+        _factory.NotificationConcurrency;
+
     public AuthenticationTestFixture()
     {
         _factory = new NexaFlowWebApplicationFactory(
@@ -237,6 +240,10 @@ public sealed class AuthenticationTestFixture : IAsyncDisposable
 
             foreach (var userId in _createdUserIds)
             {
+                await Db.AccountSecurityNotifications
+                    .Where(item => item.UserId == userId)
+                    .ExecuteDeleteAsync();
+
                 var user = await Users.FindByIdAsync(userId);
 
                 if (user is null)

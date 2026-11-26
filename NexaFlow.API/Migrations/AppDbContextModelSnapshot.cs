@@ -154,6 +154,101 @@ namespace NexaFlow.API.Migrations
                     b.ToTable("AspNetUserTokens", (string)null);
                 });
 
+            modelBuilder.Entity("NexaFlow.API.Models.AccountSecurityNotification", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("AttemptCount")
+                        .HasColumnType("integer");
+
+                    b.Property<Guid>("ConcurrencyStamp")
+                        .IsConcurrencyToken()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime?>("DeliveredAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("EventId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime?>("FailedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime?>("LastAttemptAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime?>("LeaseExpiresAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("LeaseId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("NextAttemptAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("RecipientEmail")
+                        .IsRequired()
+                        .HasMaxLength(254)
+                        .HasColumnType("character varying(254)");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
+
+                    b.Property<string>("Type")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)");
+
+                    b.Property<string>("UserId")
+                        .IsRequired()
+                        .HasMaxLength(450)
+                        .HasColumnType("character varying(450)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId");
+
+                    b.HasIndex("Type", "EventId")
+                        .IsUnique()
+                        .HasDatabaseName("UX_AccountSecurityNotifications_Type_EventId");
+
+                    b.HasIndex("Status", "DeliveredAt", "Id")
+                        .HasDatabaseName("IX_AccountSecurityNotifications_DeliveredRetention");
+
+                    b.HasIndex("Status", "FailedAt", "Id")
+                        .HasDatabaseName("IX_AccountSecurityNotifications_FailedRetention");
+
+                    b.HasIndex("Status", "LeaseExpiresAt", "Id")
+                        .HasDatabaseName("IX_AccountSecurityNotifications_ExpiredLease");
+
+                    b.HasIndex("Status", "NextAttemptAt", "CreatedAt", "Id")
+                        .HasDatabaseName("IX_AccountSecurityNotifications_DeliveryQueue");
+
+                    b.ToTable("AccountSecurityNotifications", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_AccountSecurityNotifications_AttemptCount", "\"AttemptCount\" >= 0");
+
+                            t.HasCheckConstraint("CK_AccountSecurityNotifications_DeliveredAt", "(\r\n    \"Status\" = 'Delivered'\r\n    AND \"DeliveredAt\" IS NOT NULL\r\n)\r\nOR\r\n(\r\n    \"Status\" <> 'Delivered'\r\n    AND \"DeliveredAt\" IS NULL\r\n)");
+
+                            t.HasCheckConstraint("CK_AccountSecurityNotifications_FailedAt", "(\r\n    \"Status\" = 'Failed'\r\n    AND \"FailedAt\" IS NOT NULL\r\n)\r\nOR\r\n(\r\n    \"Status\" <> 'Failed'\r\n    AND \"FailedAt\" IS NULL\r\n)");
+
+                            t.HasCheckConstraint("CK_AccountSecurityNotifications_Lease", "(\r\n    \"Status\" = 'Processing'\r\n    AND \"LeaseId\" IS NOT NULL\r\n    AND \"LeaseExpiresAt\" IS NOT NULL\r\n)\r\nOR\r\n(\r\n    \"Status\" <> 'Processing'\r\n    AND \"LeaseId\" IS NULL\r\n    AND \"LeaseExpiresAt\" IS NULL\r\n)");
+
+                            t.HasCheckConstraint("CK_AccountSecurityNotifications_NextAttempt", "\"NextAttemptAt\" >= \"CreatedAt\"");
+
+                            t.HasCheckConstraint("CK_AccountSecurityNotifications_Status", "\"Status\" IN ('Pending', 'Processing', 'Delivered', 'Failed')");
+
+                            t.HasCheckConstraint("CK_AccountSecurityNotifications_Type", "\"Type\" IN ('EmailChanged')");
+                        });
+                });
+
             modelBuilder.Entity("NexaFlow.API.Models.ApplicationUser", b =>
                 {
                     b.Property<string>("Id")

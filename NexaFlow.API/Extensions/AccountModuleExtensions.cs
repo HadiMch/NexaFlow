@@ -40,6 +40,30 @@ public static class AccountModuleExtensions
         services.AddScoped<EmailChangeIdentityUpdater>();
         services.AddScoped<EmailChangeConfirmationService>();
 
+        services.AddSingleton<
+            AccountSecurityNotificationMessageFactory>();
+
+        services.AddScoped<
+            AccountSecurityNotificationOutboxWriter>();
+
+        services.AddScoped<AccountSecurityNotificationClaimService>();
+
+        services.AddScoped<AccountSecurityNotificationLeaseService>();
+
+        services.AddScoped<AccountSecurityNotificationCompletionService>();
+
+        services.AddScoped<AccountSecurityNotificationRetryDelayCalculator>();
+
+        services.AddScoped<AccountSecurityNotificationFailureService>();
+
+        services.AddScoped<AccountSecurityNotificationRecoveryService>();
+
+        services.AddScoped<AccountSecurityNotificationProcessor>();
+
+        services.AddScoped<AccountSecurityNotificationRetentionService>();
+
+        services.AddScoped<AccountSecurityNotificationReconciliationService>();
+
         return services;
     }
 }
