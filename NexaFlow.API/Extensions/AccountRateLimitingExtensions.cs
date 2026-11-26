@@ -15,11 +15,31 @@ public static class AccountRateLimitingExtensions
     public const string EmailChangeConfirmationPolicy =
         "account-email-change-confirmation";
 
+    public const string PasswordResetRequestPolicy =
+        "account-password-reset-request";
+
+    public const string PasswordResetConfirmationPolicy =
+        "account-password-reset-confirmation";
+
     public static IServiceCollection AddAccountRateLimiting(
         this IServiceCollection services)
     {
         services.AddRateLimiter(options =>
         {
+            options.AddPolicy(
+                PasswordResetRequestPolicy,
+                context => CreateIpPartition(
+                    context,
+                    permitLimit: 5,
+                    window: TimeSpan.FromMinutes(15)));
+
+            options.AddPolicy(
+                PasswordResetConfirmationPolicy,
+                context => CreateIpPartition(
+                    context,
+                    permitLimit: 10,
+                    window: TimeSpan.FromMinutes(15)));
+
             options.AddPolicy(
                 PasswordChangePolicy,
                 context => CreatePartition(
@@ -43,6 +63,33 @@ public static class AccountRateLimitingExtensions
         });
 
         return services;
+    }
+
+    private static RateLimitPartition<string> CreateIpPartition(
+        HttpContext context,
+        int permitLimit,
+        TimeSpan window)
+    {
+        var address = context.Connection.RemoteIpAddress;
+
+        if (address?.IsIPv4MappedToIPv6 == true)
+        {
+            address = address.MapToIPv4();
+        }
+
+        var partitionKey = address is null
+            ? "ip:unknown"
+            : $"ip:{address}";
+
+        return RateLimitPartition.GetFixedWindowLimiter(
+            partitionKey,
+            _ => new FixedWindowRateLimiterOptions
+            {
+                PermitLimit = permitLimit,
+                Window = window,
+                QueueLimit = 0,
+                AutoReplenishment = true
+            });
     }
 
     private static RateLimitPartition<string> CreatePartition(

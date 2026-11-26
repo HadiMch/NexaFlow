@@ -26,6 +26,8 @@ public class AppDbContext : IdentityDbContext<ApplicationUser>
 
     public DbSet<PendingEmailChange> PendingEmailChanges { get; set; } = null!;
 
+    public DbSet<PendingPasswordReset> PendingPasswordResets { get; set; } = null!;
+
     public DbSet<AccountSecurityNotification> AccountSecurityNotifications
         { get; set; } = null!;
 
@@ -41,6 +43,10 @@ public class AppDbContext : IdentityDbContext<ApplicationUser>
         // Account email change requests.
         modelBuilder.ApplyConfiguration(
             new PendingEmailChangeConfiguration());
+
+        // Account password reset requests.
+        modelBuilder.ApplyConfiguration(
+            new PendingPasswordResetConfiguration());
 
         // Account security notification outbox.
         modelBuilder.ApplyConfiguration(

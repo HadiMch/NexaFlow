@@ -31,6 +31,23 @@ public static class AccountModuleExtensions
         services.AddScoped<AccountEmailMessageFactory>();
 
         services.AddScoped<AccountPasswordVerificationService>();
+        services.AddScoped<PendingPasswordResetFactory>();
+        services.AddScoped<PasswordResetTokenService>();
+        services.AddScoped<PendingPasswordResetStore>();
+        services.AddScoped<PasswordResetCancellationService>();
+        services.AddScoped<PasswordResetEligibilityService>();
+        services.AddScoped<PasswordResetAccountStateService>();
+        services.AddSingleton<PasswordResetRequestQueue>();
+        services.AddScoped<PasswordResetRequestProcessor>();
+
+        services.AddScoped<IPasswordResetRequestProcessor>(
+            provider => provider.GetRequiredService<
+                PasswordResetRequestProcessor>());
+
+        services.AddHostedService<PasswordResetRequestWorker>();
+        services.AddScoped<PasswordResetSubmissionService>();
+        services.AddScoped<PasswordResetEmailMessageFactory>();
+
         services.AddScoped<PendingEmailChangeFactory>();
         services.AddScoped<PendingEmailChangeStore>();
         services.AddScoped<EmailChangeRequestService>();

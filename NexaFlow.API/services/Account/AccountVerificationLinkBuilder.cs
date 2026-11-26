@@ -1,4 +1,4 @@
-using System.Text;
+﻿using System.Text;
 using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.Extensions.Options;
 using NexaFlow.API.Options;
@@ -12,6 +12,27 @@ public sealed class AccountVerificationLinkBuilder(
         securityOptions.Value;
 
     public string BuildEmailChangeLink(
+        Guid requestId,
+        string token)
+    {
+        return BuildLink(
+            "/account/confirm-email-change",
+            requestId,
+            token);
+    }
+
+    public string BuildPasswordResetLink(
+        Guid requestId,
+        string token)
+    {
+        return BuildLink(
+            "/account/reset-password",
+            requestId,
+            token);
+    }
+
+    private string BuildLink(
+        string path,
         Guid requestId,
         string token)
     {
@@ -47,9 +68,7 @@ public sealed class AccountVerificationLinkBuilder(
             options.FrontendBaseUrl,
             UriKind.Absolute);
 
-        var verificationUrl = new Uri(
-            origin,
-            "/account/confirm-email-change");
+        var verificationUrl = new Uri(origin, path);
 
         var fragment = QueryHelpers.AddQueryString(
             string.Empty,

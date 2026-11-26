@@ -108,10 +108,10 @@ public sealed class AccountEmailChangeHttpSessionTests
 
         var cookies = response.Headers.GetValues("Set-Cookie");
 
-        var cookie = Assert.Single(cookies.Where(value =>
+        var cookie = Assert.Single(cookies, value =>
             value.StartsWith(
                 "__Host-NexaFlow.Auth=",
-                StringComparison.Ordinal)));
+                StringComparison.Ordinal));
 
         return cookie.Split(';', 2)[0];
     }

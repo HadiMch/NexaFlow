@@ -15,10 +15,11 @@ using Npgsql;
 
 namespace NexaFlow.API.Tests.Integration.Infrastructure;
 
-public class NexaFlowWebApplicationFactory
+public partial class NexaFlowWebApplicationFactory
     : WebApplicationFactory<Program>
 {
     private readonly bool _enableTestAuthentication;
+    private readonly bool _enablePasswordResetSubmission;
 
     public QueryCountingInterceptor QueryCounter { get; } =
         new();
@@ -32,13 +33,19 @@ public class NexaFlowWebApplicationFactory
     public TestEmailSender EmailSender { get; } =
         new();
 
+    public PasswordResetConcurrencyInterceptor
+        PasswordResetConcurrency { get; } = new();
+
     public string TestConnectionString { get; }
 
     public NexaFlowWebApplicationFactory(
-        bool enableTestAuthentication = false)
+        bool enableTestAuthentication = false,
+        bool enablePasswordResetSubmission = false)
     {
         _enableTestAuthentication =
             enableTestAuthentication;
+
+        _enablePasswordResetSubmission = enablePasswordResetSubmission;
 
         var configuration = new ConfigurationBuilder()
             .AddUserSecrets<NexaFlowWebApplicationFactory>(
@@ -102,55 +109,14 @@ public class NexaFlowWebApplicationFactory
                         ["AccountSecurityNotifications:Enabled"] =
                             "false",
 
+                        ["AccountSecurity:PasswordResetEnabled"] =
+                            _enablePasswordResetSubmission ? "true" : "false",
+
                         ["AccountSecurity:FrontendBaseUrl"] =
                             "https://localhost:5173"
                     });
             });
 
-        builder.ConfigureTestServices(services =>
-        {
-            services.RemoveAll<
-                DbContextOptions<AppDbContext>>();
-
-            services.AddDbContext<AppDbContext>(
-                options =>
-                {
-                    options.UseNpgsql(
-                        TestConnectionString);
-
-                    options.AddInterceptors(
-                        QueryCounter,
-                        EmailChangeConcurrency,
-                        NotificationConcurrency);
-                });
-
-            services.RemoveAll<IEmailSender>();
-
-            services.AddSingleton<IEmailSender>(
-                EmailSender);
-
-            if (_enableTestAuthentication)
-            {
-                services.AddAuthentication(options =>
-                {
-                    options.DefaultAuthenticateScheme =
-                        TestAuthenticationHandler
-                            .SchemeName;
-
-                    options.DefaultChallengeScheme =
-                        TestAuthenticationHandler
-                            .SchemeName;
-
-                    options.DefaultForbidScheme =
-                        TestAuthenticationHandler
-                            .SchemeName;
-                })
-                .AddScheme<
-                    AuthenticationSchemeOptions,
-                    TestAuthenticationHandler>(
-                    TestAuthenticationHandler.SchemeName,
-                    _ => { });
-            }
-        });
+        ConfigureTestDependencies(builder);
     }
 }

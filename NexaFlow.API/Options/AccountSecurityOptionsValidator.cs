@@ -24,6 +24,20 @@ public sealed class AccountSecurityOptionsValidator
                 "5 and 60 minutes.");
         }
 
+        if (options.PasswordResetExpirationMinutes is < 5 or > 30)
+        {
+            errors.Add(
+                "Password reset expiration must be between " +
+                "5 and 30 minutes.");
+        }
+
+        if (options.PasswordResetCooldownMinutes is < 1 or > 5)
+        {
+            errors.Add(
+                "Password reset cooldown must be between " +
+                "1 and 5 minutes.");
+        }
+
         return errors.Count == 0
             ? ValidateOptionsResult.Success
             : ValidateOptionsResult.Fail(errors);

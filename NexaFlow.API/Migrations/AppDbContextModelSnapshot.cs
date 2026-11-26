@@ -506,6 +506,71 @@ namespace NexaFlow.API.Migrations
                     b.ToTable("PendingEmailChanges", (string)null);
                 });
 
+            modelBuilder.Entity("NexaFlow.API.Models.PendingPasswordReset", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime?>("CancelledAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("ConcurrencyStamp")
+                        .IsConcurrencyToken()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime?>("ConsumedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime>("ExpiresAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("OriginalEmail")
+                        .IsRequired()
+                        .HasMaxLength(254)
+                        .HasColumnType("character varying(254)");
+
+                    b.Property<string>("TokenHash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<string>("UserId")
+                        .IsRequired()
+                        .HasMaxLength(450)
+                        .HasColumnType("character varying(450)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ExpiresAt");
+
+                    b.HasIndex("UserId")
+                        .HasDatabaseName("IX_PendingPasswordResets_UserId");
+
+                    b.HasIndex(new[] { "UserId" }, "ActivePasswordReset")
+                        .IsUnique()
+                        .HasDatabaseName("UX_PendingPasswordResets_ActiveUser")
+                        .HasFilter("\"ConsumedAt\" IS NULL AND \"CancelledAt\" IS NULL");
+
+                    b.ToTable("PendingPasswordResets", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_PendingPasswordResets_CancelledAt", "\"CancelledAt\" IS NULL OR\n\"CancelledAt\" >= \"CreatedAt\"");
+
+                            t.HasCheckConstraint("CK_PendingPasswordResets_ConsumedAt", "\"ConsumedAt\" IS NULL OR\n(\n    \"ConsumedAt\" >= \"CreatedAt\"\n    AND \"ConsumedAt\" < \"ExpiresAt\"\n)");
+
+                            t.HasCheckConstraint("CK_PendingPasswordResets_Expiration", "\"ExpiresAt\" > \"CreatedAt\"");
+
+                            t.HasCheckConstraint("CK_PendingPasswordResets_Identifiers", "\"Id\" <> '00000000-0000-0000-0000-000000000000'\nAND\n\"ConcurrencyStamp\" <> '00000000-0000-0000-0000-000000000000'");
+
+                            t.HasCheckConstraint("CK_PendingPasswordResets_TerminalState", "\"ConsumedAt\" IS NULL OR \"CancelledAt\" IS NULL");
+
+                            t.HasCheckConstraint("CK_PendingPasswordResets_TokenHash", "\"TokenHash\" ~ '^[0-9A-F]{64}$'");
+                        });
+                });
+
             modelBuilder.Entity("NexaFlow.API.Models.Product", b =>
                 {
                     b.Property<int>("Id")
@@ -668,6 +733,17 @@ namespace NexaFlow.API.Migrations
                 });
 
             modelBuilder.Entity("NexaFlow.API.Models.PendingEmailChange", b =>
+                {
+                    b.HasOne("NexaFlow.API.Models.ApplicationUser", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("User");
+                });
+
+            modelBuilder.Entity("NexaFlow.API.Models.PendingPasswordReset", b =>
                 {
                     b.HasOne("NexaFlow.API.Models.ApplicationUser", "User")
                         .WithMany()

@@ -45,6 +45,9 @@ public static class AiRateLimitingExtensions
                 context.HttpContext.Response.StatusCode =
                     StatusCodes.Status429TooManyRequests;
 
+                context.HttpContext.Response.Headers.CacheControl =
+                    "no-store";
+
                 await context.HttpContext.Response.WriteAsJsonAsync(
                     new
                     {

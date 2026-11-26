@@ -7,4 +7,10 @@ public sealed class AccountSecurityOptions
     public string FrontendBaseUrl { get; set; } = string.Empty;
 
     public int EmailChangeExpirationMinutes { get; set; } = 30;
+
+    public int PasswordResetExpirationMinutes { get; set; } = 15;
+
+    public int PasswordResetCooldownMinutes { get; set; } = 2;
+
+    public bool PasswordResetEnabled { get; set; } = false;
 }
