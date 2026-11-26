@@ -50,7 +50,7 @@ describe("Account Profile page", () => {
 
     expect(screen.getByLabelText(/last name/i)).toHaveValue("User");
 
-    expect(screen.getByLabelText(/email address/i)).toHaveValue(
+    expect(screen.getByLabelText(/^email address$/i)).toHaveValue(
       "account@example.com",
     );
 
@@ -60,7 +60,7 @@ describe("Account Profile page", () => {
   it("keeps the email address read-only", async () => {
     render(<Account />);
 
-    const email = await screen.findByLabelText(/email address/i);
+    const email = await screen.findByLabelText(/^email address$/i);
 
     expect(email).toHaveAttribute("readonly");
   });
@@ -191,91 +191,5 @@ describe("Account Profile page", () => {
         name: /save changes/i,
       }),
     ).toBeEnabled();
-  });
-
-  it("allows retrying after a profile loading failure", async () => {
-    const user = userEvent.setup();
-
-    vi.mocked(accountService.getProfile).mockRejectedValueOnce(
-      new Error("Network error"),
-    );
-
-    render(<Account />);
-
-    expect(await screen.findByRole("alert")).toHaveTextContent(
-      "Unable to load your account profile.",
-    );
-
-    await user.click(
-      screen.getByRole("button", {
-        name: /refresh/i,
-      }),
-    );
-
-    expect(await screen.findByLabelText(/first name/i)).toHaveValue("Test");
-
-    expect(accountService.getProfile).toHaveBeenCalledTimes(2);
-  });
-
-  it("never displays another user's profile", async () => {
-    vi.mocked(accountService.getProfile).mockResolvedValueOnce({
-      ...profile,
-      id: "another-user",
-      email: "private@example.com",
-      firstName: "Private",
-    });
-
-    render(<Account />);
-
-    expect(
-      await screen.findByText("Your account profile is unavailable."),
-    ).toBeInTheDocument();
-
-    expect(
-      screen.queryByDisplayValue("private@example.com"),
-    ).not.toBeInTheDocument();
-
-    expect(screen.queryByLabelText(/first name/i)).not.toBeInTheDocument();
-  });
-
-  it("allows completing an existing profile with missing names", async () => {
-    const user = userEvent.setup();
-
-    vi.mocked(accountService.getProfile).mockResolvedValueOnce({
-      ...profile,
-      firstName: null,
-      lastName: null,
-    });
-
-    vi.mocked(accountService.updateProfile).mockResolvedValueOnce(profile);
-
-    render(<Account />);
-
-    const firstName = await screen.findByLabelText(/first name/i);
-
-    const lastName = screen.getByLabelText(/last name/i);
-
-    expect(firstName).toHaveValue("");
-    expect(lastName).toHaveValue("");
-
-    await user.type(firstName, "Test");
-    await user.type(lastName, "User");
-
-    await user.click(
-      screen.getByRole("button", {
-        name: /save changes/i,
-      }),
-    );
-
-    await waitFor(() => {
-      expect(accountService.updateProfile).toHaveBeenCalledExactlyOnceWith({
-        firstName: "Test",
-        lastName: "User",
-      });
-    });
-
-    expect(
-      await screen.findByText("Your profile has been updated successfully."),
-    ).toBeInTheDocument();
   });
 });

@@ -11,6 +11,7 @@ import AccountProfileForm from "../components/account/AccountProfileForm";
 import useAccountProfile from "../hooks/useAccountProfile";
 import { useAuth } from "../context/AuthContext";
 import AccountPasswordForm from "../components/account/AccountPasswordForm";
+import AccountEmailChangeForm from "../components/account/AccountEmailChangeForm";
 function formatDate(value: string | null): string {
   if (!value) return "Not available";
 
@@ -99,6 +100,10 @@ function AccountContent() {
               profile={currentProfile}
               saving={saving}
               onSave={updateProfile}
+            />
+            <AccountEmailChangeForm
+              key={currentProfile.email}
+              currentEmail={currentProfile.email}
             />
             <AccountPasswordForm />
           </div>

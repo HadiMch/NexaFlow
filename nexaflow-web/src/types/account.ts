@@ -18,3 +18,23 @@ export interface ChangePasswordRequest {
   newPassword: string;
   confirmNewPassword: string;
 }
+
+export interface RequestEmailChangeRequest {
+  newEmail: string;
+  currentPassword: string;
+}
+
+export interface RequestEmailChangeResponse {
+  message: string;
+  expiresAt: string;
+}
+
+export interface ConfirmEmailChangeRequest {
+  requestId: string;
+  token: string;
+}
+
+export interface ConfirmEmailChangeResponse {
+  message: string;
+  requiresReauthentication: boolean;
+}

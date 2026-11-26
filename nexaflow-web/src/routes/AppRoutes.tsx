@@ -13,6 +13,9 @@ const Analytics = lazy(() => import("../pages/Analytics"));
 const AiAssistant = lazy(() => import("../pages/AiAssistant"));
 const Workspaces = lazy(() => import("../pages/Workspaces"));
 const Account = lazy(() => import("../pages/Account"));
+const ConfirmEmailChange = lazy(
+  () => import("../pages/ConfirmEmailChange"),
+);
 
 function LazyPage({ children }: { children: React.ReactNode }) {
   return <Suspense fallback={<PageLoader />}>{children}</Suspense>;
@@ -22,6 +25,15 @@ export default function AppRoutes() {
   return (
     <Routes>
       <Route path="/login" element={<LoginRoute />} />
+
+      <Route
+        path="/account/confirm-email-change"
+        element={
+          <LazyPage>
+            <ConfirmEmailChange />
+          </LazyPage>
+        }
+      />
 
       <Route element={<ProtectedRoute />}>
         <Route element={<AppLayout />}>
