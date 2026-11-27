@@ -28,6 +28,7 @@ public static class AccountModuleExtensions
 
         services.AddScoped<AccountVerificationLinkBuilder>();
         services.AddScoped<AccountVerificationTokenService>();
+        services.AddScoped<AccountVerificationInvalidationService>();
         services.AddScoped<AccountEmailMessageFactory>();
 
         services.AddScoped<AccountPasswordVerificationService>();
@@ -35,6 +36,10 @@ public static class AccountModuleExtensions
         services.AddScoped<PasswordResetTokenService>();
         services.AddScoped<PendingPasswordResetStore>();
         services.AddScoped<PasswordResetCancellationService>();
+        services.AddScoped<PasswordResetConfirmationValidator>();
+        services.AddScoped<PasswordResetRequestConsumer>();
+        services.AddScoped<PasswordResetIdentityUpdater>();
+        services.AddScoped<PasswordResetConfirmationService>();
         services.AddScoped<PasswordResetEligibilityService>();
         services.AddScoped<PasswordResetAccountStateService>();
         services.AddSingleton<PasswordResetRequestQueue>();
@@ -50,6 +55,8 @@ public static class AccountModuleExtensions
 
         services.AddScoped<PendingEmailChangeFactory>();
         services.AddScoped<PendingEmailChangeStore>();
+        services.AddScoped<AccountVerificationStateValidator>();
+        services.AddScoped<AccountVerificationDeliveryValidator>();
         services.AddScoped<EmailChangeRequestService>();
         services.AddScoped<EmailChangeConfirmationValidator>();
 

@@ -34,7 +34,11 @@ public partial class NexaFlowWebApplicationFactory
                         QueryCounter,
                         EmailChangeConcurrency,
                         NotificationConcurrency,
-                        PasswordResetConcurrency);
+                        PasswordResetConcurrency,
+                        NotificationFailure,
+                        PasswordConcurrency,
+                        VerificationIssuanceConcurrency,
+                        VerificationDeliveryConcurrency);
                 });
 
             if (_enablePasswordResetSubmission)

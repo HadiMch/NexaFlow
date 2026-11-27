@@ -1,4 +1,4 @@
-using NexaFlow.API.Data;
+﻿using NexaFlow.API.Data;
 using NexaFlow.API.Models;
 using NexaFlow.API.Services.Email;
 
@@ -14,6 +14,49 @@ public sealed class AccountSecurityNotificationOutboxWriter(
     {
         ArgumentNullException.ThrowIfNull(request);
 
+        return await EnqueueAsync(
+            AccountSecurityNotificationType.EmailChanged,
+            request.Id,
+            request.UserId,
+            request.OriginalEmail,
+            cancellationToken);
+    }
+
+    public async Task<Guid> EnqueuePasswordResetAsync(
+        PendingPasswordReset request,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+
+        return await EnqueueAsync(
+            AccountSecurityNotificationType.PasswordReset,
+            request.Id,
+            request.UserId,
+            request.OriginalEmail,
+            cancellationToken);
+    }
+
+    public Task<Guid> EnqueuePasswordChangedAsync(
+        Guid eventId,
+        string userId,
+        string recipientEmail,
+        CancellationToken cancellationToken = default)
+    {
+        return EnqueueAsync(
+            AccountSecurityNotificationType.PasswordChanged,
+            eventId,
+            userId,
+            recipientEmail,
+            cancellationToken);
+    }
+
+    private async Task<Guid> EnqueueAsync(
+        AccountSecurityNotificationType type,
+        Guid eventId,
+        string userId,
+        string recipientEmail,
+        CancellationToken cancellationToken)
+    {
         cancellationToken.ThrowIfCancellationRequested();
 
         if (db.Database.CurrentTransaction is null)
@@ -22,56 +65,45 @@ public sealed class AccountSecurityNotificationOutboxWriter(
                 "An active database transaction is required.");
         }
 
-        if (request.Id == Guid.Empty)
+        if (eventId == Guid.Empty)
         {
             throw new ArgumentException(
                 "A valid security event identifier is required.",
-                nameof(request));
+                nameof(eventId));
         }
 
-        if (string.IsNullOrWhiteSpace(request.UserId) ||
-            request.UserId.Length > 450)
+        if (string.IsNullOrWhiteSpace(userId) ||
+            userId.Length > 450)
         {
             throw new ArgumentException(
                 "A valid account identifier is required.",
-                nameof(request));
+                nameof(userId));
         }
 
-        if (!EmailAddressValidator.IsValid(
-                request.OriginalEmail))
+        if (!EmailAddressValidator.IsValid(recipientEmail))
         {
             throw new ArgumentException(
-                "A valid original email address is required.",
-                nameof(request));
+                "A valid recipient email address is required.",
+                nameof(recipientEmail));
         }
 
         var now = timeProvider.GetUtcNow().UtcDateTime;
 
         var notification = new AccountSecurityNotification
         {
-            UserId = request.UserId,
-
-            Type =
-                AccountSecurityNotificationType.EmailChanged,
-
-            EventId = request.Id,
-
-            RecipientEmail = request.OriginalEmail,
-
-            Status =
-                AccountSecurityNotificationStatus.Pending,
-
+            UserId = userId,
+            Type = type,
+            EventId = eventId,
+            RecipientEmail = recipientEmail,
+            Status = AccountSecurityNotificationStatus.Pending,
             CreatedAt = now,
-
             NextAttemptAt = now,
-
             AttemptCount = 0
         };
 
         db.AccountSecurityNotifications.Add(notification);
 
-        await db.SaveChangesAsync(
-            cancellationToken);
+        await db.SaveChangesAsync(cancellationToken);
 
         return notification.Id;
     }

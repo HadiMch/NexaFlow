@@ -9,7 +9,7 @@ public sealed class PendingPasswordResetStore(
     AppDbContext db,
     TimeProvider timeProvider)
 {
-    public Task<bool> ReplaceAsync(
+    internal Task<bool> ReplaceAsync(
         PendingPasswordReset request,
         CancellationToken cancellationToken = default)
     {
@@ -20,7 +20,7 @@ public sealed class PendingPasswordResetStore(
             cancellationToken);
     }
 
-    public Task<bool> TryCreateAsync(
+    internal Task<bool> TryCreateAsync(
         PendingPasswordReset request,
         TimeSpan cooldown,
         CancellationToken cancellationToken = default)
@@ -62,10 +62,12 @@ public sealed class PendingPasswordResetStore(
 
         cancellationToken.ThrowIfCancellationRequested();
 
-        if (db.Database.CurrentTransaction is not null)
+        if (db.Database.CurrentTransaction is not null ||
+            db.ChangeTracker.HasChanges())
         {
             throw new InvalidOperationException(
-                "Recovery request replacement requires its own transaction.");
+                "Recovery request replacement requires an independent " +
+                "transaction without pending database changes.");
         }
 
         if (request.Id == Guid.Empty ||

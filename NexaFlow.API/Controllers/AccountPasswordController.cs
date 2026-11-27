@@ -24,7 +24,8 @@ public sealed class AccountPasswordController(
     [EnableRateLimiting(
         AccountRateLimitingExtensions.PasswordChangePolicy)]
     public async Task<IActionResult> ChangePassword(
-        [FromBody] ChangePasswordDto request)
+        [FromBody] ChangePasswordDto request,
+        CancellationToken cancellationToken)
     {
         var user = await userManager.GetUserAsync(User);
 
@@ -35,10 +36,18 @@ public sealed class AccountPasswordController(
 
         var result = await passwordService.ChangePasswordAsync(
             user,
-            request);
+            request,
+            cancellationToken);
 
         if (!result.Succeeded)
         {
+
+            if (result.Errors.Any(error =>
+                error.Code == "InactiveAccount"))
+            {
+                return Unauthorized();
+            }
+
             if (result.Errors.Any(error =>
                 error.Code == "ConcurrencyFailure"))
             {

@@ -10,6 +10,7 @@ public sealed class EmailChangeRequestService(
     AccountPasswordVerificationService passwordVerification,
     PendingEmailChangeFactory requestFactory,
     PendingEmailChangeStore requestStore,
+    AccountVerificationDeliveryValidator deliveryValidator,
     AccountEmailMessageFactory messageFactory,
     IEmailSender emailSender,
     ILogger<EmailChangeRequestService> logger)
@@ -43,6 +44,15 @@ public sealed class EmailChangeRequestService(
         {
             return new(
                 EmailChangeRequestStatus.InvalidEmail);
+        }
+
+        var expectedSecurityStamp = user.SecurityStamp;
+
+        if (string.IsNullOrWhiteSpace(expectedSecurityStamp) ||
+            !user.EmailConfirmed)
+        {
+            return new(
+                EmailChangeRequestStatus.InactiveAccount);
         }
 
         var passwordResult =
@@ -99,8 +109,9 @@ public sealed class EmailChangeRequestService(
                 pendingRequest.Id,
                 token);
 
-        var stored = await requestStore.ReplaceAsync(
+        var stored = await requestStore.ReplaceForAccountAsync(
             pendingRequest,
+            expectedSecurityStamp,
             cancellationToken);
 
         if (!stored)
@@ -111,6 +122,17 @@ public sealed class EmailChangeRequestService(
 
         try
         {
+            if (!await deliveryValidator.CanDeliverEmailChangeAsync(
+                    pendingRequest,
+                    expectedSecurityStamp,
+                    cancellationToken))
+            {
+                await CancelFailedDeliveryAsync(pendingRequest);
+
+                return new(
+                    EmailChangeRequestStatus.ConcurrentModification);
+            }
+
             await emailSender.SendAsync(
                 message,
                 cancellationToken);

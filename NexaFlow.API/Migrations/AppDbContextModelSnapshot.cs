@@ -245,7 +245,7 @@ namespace NexaFlow.API.Migrations
 
                             t.HasCheckConstraint("CK_AccountSecurityNotifications_Status", "\"Status\" IN ('Pending', 'Processing', 'Delivered', 'Failed')");
 
-                            t.HasCheckConstraint("CK_AccountSecurityNotifications_Type", "\"Type\" IN ('EmailChanged')");
+                            t.HasCheckConstraint("CK_AccountSecurityNotifications_Type", "\"Type\" IN ('EmailChanged', 'PasswordChanged', 'PasswordReset')");
                         });
                 });
 
@@ -557,13 +557,13 @@ namespace NexaFlow.API.Migrations
 
                     b.ToTable("PendingPasswordResets", null, t =>
                         {
-                            t.HasCheckConstraint("CK_PendingPasswordResets_CancelledAt", "\"CancelledAt\" IS NULL OR\n\"CancelledAt\" >= \"CreatedAt\"");
+                            t.HasCheckConstraint("CK_PendingPasswordResets_CancelledAt", "\"CancelledAt\" IS NULL OR\r\n\"CancelledAt\" >= \"CreatedAt\"");
 
-                            t.HasCheckConstraint("CK_PendingPasswordResets_ConsumedAt", "\"ConsumedAt\" IS NULL OR\n(\n    \"ConsumedAt\" >= \"CreatedAt\"\n    AND \"ConsumedAt\" < \"ExpiresAt\"\n)");
+                            t.HasCheckConstraint("CK_PendingPasswordResets_ConsumedAt", "\"ConsumedAt\" IS NULL OR\r\n(\r\n    \"ConsumedAt\" >= \"CreatedAt\"\r\n    AND \"ConsumedAt\" < \"ExpiresAt\"\r\n)");
 
                             t.HasCheckConstraint("CK_PendingPasswordResets_Expiration", "\"ExpiresAt\" > \"CreatedAt\"");
 
-                            t.HasCheckConstraint("CK_PendingPasswordResets_Identifiers", "\"Id\" <> '00000000-0000-0000-0000-000000000000'\nAND\n\"ConcurrencyStamp\" <> '00000000-0000-0000-0000-000000000000'");
+                            t.HasCheckConstraint("CK_PendingPasswordResets_Identifiers", "\"Id\" <> '00000000-0000-0000-0000-000000000000'\r\nAND\r\n\"ConcurrencyStamp\" <> '00000000-0000-0000-0000-000000000000'");
 
                             t.HasCheckConstraint("CK_PendingPasswordResets_TerminalState", "\"ConsumedAt\" IS NULL OR \"CancelledAt\" IS NULL");
 

@@ -33,12 +33,18 @@ internal static class EmailChangeConfirmationServiceTestHelper
                 fixture.Db,
                 clock);
 
+        var invalidation =
+            new AccountVerificationInvalidationService(
+                fixture.Db,
+                clock);
+
         return new EmailChangeConfirmationService(
             fixture.Db,
             validator,
             consumer,
             updater,
-            outboxWriter);
+            outboxWriter,
+            invalidation);
     }
 
     internal static ConfirmEmailChangeDto CreateConfirmation(

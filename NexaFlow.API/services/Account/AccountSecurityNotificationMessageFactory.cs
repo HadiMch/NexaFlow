@@ -24,6 +24,16 @@ public sealed class AccountSecurityNotificationMessageFactory
                 CreateEmailChanged(
                     notification.RecipientEmail),
 
+            AccountSecurityNotificationType.PasswordChanged =>
+                PasswordSecurityNotificationTemplates
+                    .CreatePasswordChanged(
+                        notification.RecipientEmail),
+
+            AccountSecurityNotificationType.PasswordReset =>
+                PasswordSecurityNotificationTemplates
+                    .CreatePasswordReset(
+                        notification.RecipientEmail),
+
             _ => throw new ArgumentOutOfRangeException(
                 nameof(notification),
                 "Unsupported account security notification type.")

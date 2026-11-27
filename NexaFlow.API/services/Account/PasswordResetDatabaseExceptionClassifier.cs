@@ -1,4 +1,4 @@
-﻿using Npgsql;
+using Npgsql;
 
 namespace NexaFlow.API.Services.Account;
 
@@ -14,6 +14,24 @@ internal static class PasswordResetDatabaseExceptionClassifier
             if (current is PostgresException postgres)
             {
                 return IsPostgresConflict(postgres);
+            }
+        }
+
+        return false;
+    }
+
+    internal static bool IsConcurrencyConflict(
+        Exception exception)
+    {
+        for (Exception? current = exception;
+             current is not null;
+             current = current.InnerException)
+        {
+            if (current is PostgresException postgres)
+            {
+                return postgres.SqlState is
+                    PostgresErrorCodes.SerializationFailure or
+                    PostgresErrorCodes.DeadlockDetected;
             }
         }
 

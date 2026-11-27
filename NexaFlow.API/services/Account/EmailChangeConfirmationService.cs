@@ -10,7 +10,8 @@ public sealed class EmailChangeConfirmationService(
     EmailChangeConfirmationValidator validator,
     EmailChangeRequestConsumer requestConsumer,
     EmailChangeIdentityUpdater identityUpdater,
-    AccountSecurityNotificationOutboxWriter outboxWriter)
+    AccountSecurityNotificationOutboxWriter outboxWriter,
+    AccountVerificationInvalidationService invalidation)
 {
     public async Task<EmailChangeConfirmationResult> ConfirmAsync(
         string userId,
@@ -116,6 +117,10 @@ public sealed class EmailChangeConfirmationService(
 
             // Persist the security notification within the same
             // transaction as the account identity update.
+            await invalidation.InvalidateAsync(
+                user.Id,
+                cancellationToken);
+
             await outboxWriter.EnqueueEmailChangedAsync(
                 pendingRequest,
                 cancellationToken);

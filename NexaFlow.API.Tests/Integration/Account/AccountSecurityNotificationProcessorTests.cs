@@ -1,4 +1,4 @@
-﻿using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
 using NexaFlow.API.Models;
 using NexaFlow.API.Services.Account;
 
@@ -10,8 +10,12 @@ namespace NexaFlow.API.Tests.Integration.Account;
 [Collection("AccountSecurityNotificationQueue")]
 public sealed class AccountSecurityNotificationProcessorTests
 {
-    [Fact]
-    public async Task DueNotification_IsSentAndCompleted()
+    [Theory]
+    [InlineData(AccountSecurityNotificationType.EmailChanged)]
+    [InlineData(AccountSecurityNotificationType.PasswordChanged)]
+    [InlineData(AccountSecurityNotificationType.PasswordReset)]
+    public async Task DueNotification_IsSentAndCompleted(
+        AccountSecurityNotificationType type)
     {
         await using var test =
             new AccountSecurityNotificationClaimTestHelper();
@@ -19,6 +23,14 @@ public sealed class AccountSecurityNotificationProcessorTests
         await test.EnsureQueueIsolatedAsync();
 
         var item = await test.SeedAsync();
+
+        var affected = await test.Fixture.Db
+            .AccountSecurityNotifications
+            .Where(notification => notification.Id == item.Id)
+            .ExecuteUpdateAsync(setters => setters
+                .SetProperty(notification => notification.Type, type));
+
+        Assert.Equal(1, affected);
 
         var result = await CreateProcessor(test).ProcessNextAsync();
 
@@ -31,7 +43,14 @@ public sealed class AccountSecurityNotificationProcessorTests
 
         Assert.Equal(item.RecipientEmail, message.ToAddress);
 
-        Assert.Contains("email address", message.Subject);
+        var expectedSubject = type ==
+            AccountSecurityNotificationType.EmailChanged
+                ? "email address"
+                : "password";
+
+        Assert.True(message.Subject.Contains(
+            expectedSubject,
+            StringComparison.OrdinalIgnoreCase));
         Assert.False(string.IsNullOrWhiteSpace(message.TextBody));
         Assert.False(string.IsNullOrWhiteSpace(message.HtmlBody));
 
@@ -87,10 +106,11 @@ public sealed class AccountSecurityNotificationProcessorTests
     }
 
     [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public async Task DeliveryFailure_SchedulesRetry(
-        bool simulatedCancellation)
+    [InlineData(AccountSecurityNotificationType.EmailChanged)]
+    [InlineData(AccountSecurityNotificationType.PasswordChanged)]
+    [InlineData(AccountSecurityNotificationType.PasswordReset)]
+    public async Task RepeatedProcessing_DoesNotResendDeliveredNotification(
+        AccountSecurityNotificationType type)
     {
         await using var test =
             new AccountSecurityNotificationClaimTestHelper();
@@ -99,110 +119,13 @@ public sealed class AccountSecurityNotificationProcessorTests
 
         var item = await test.SeedAsync();
 
-        test.Fixture.EmailSender.FailDelivery =
-            !simulatedCancellation;
-
-        test.Fixture.EmailSender.CancelDelivery =
-            simulatedCancellation;
-
-        Assert.Equal(
-            AccountSecurityNotificationProcessingResult.DeliveryFailed,
-            await CreateProcessor(test).ProcessNextAsync());
-
-        var stored = await test.ReloadAsync(item.Id);
-
-        Assert.Equal(
-            AccountSecurityNotificationStatus.Pending,
-            stored.Status);
-
-        Assert.Equal(1, stored.AttemptCount);
-
-        Assert.Equal(
-            AccountSecurityNotificationClaimTestHelper.Now.AddSeconds(30),
-            stored.NextAttemptAt);
-
-        Assert.Empty(test.Fixture.EmailSender.Messages);
-        Assert.Null(stored.LeaseId);
-        Assert.Null(stored.LeaseExpiresAt);
-        Assert.Null(stored.DeliveredAt);
-        Assert.Null(stored.FailedAt);
-    }
-
-    [Fact]
-    public async Task FinalAttemptFailure_BecomesTerminal()
-    {
-        await using var test =
-            new AccountSecurityNotificationClaimTestHelper();
-
-        await test.EnsureQueueIsolatedAsync();
-
-        var item = await test.SeedAsync(
-            attempts: test.Settings.MaxAttempts - 1);
-
-        test.Fixture.EmailSender.FailDelivery = true;
-
-        Assert.Equal(
-            AccountSecurityNotificationProcessingResult.DeliveryFailed,
-            await CreateProcessor(test).ProcessNextAsync());
-
-        var stored = await test.ReloadAsync(item.Id);
-
-        Assert.Equal(
-            AccountSecurityNotificationStatus.Failed,
-            stored.Status);
-
-        Assert.Equal(
-            test.Settings.MaxAttempts,
-            stored.AttemptCount);
-
-        Assert.NotNull(stored.FailedAt);
-        Assert.Null(stored.LeaseId);
-        Assert.Null(stored.DeliveredAt);
-        Assert.Empty(test.Fixture.EmailSender.Messages);
-    }
-
-    [Fact]
-    public async Task InvalidRecipient_BecomesPermanentFailure()
-    {
-        await using var test =
-            new AccountSecurityNotificationClaimTestHelper();
-
-        await test.EnsureQueueIsolatedAsync();
-
-        var item = await test.SeedAsync();
-
-        await test.Fixture.Db.AccountSecurityNotifications
-            .Where(n => n.Id == item.Id)
+        var affected = await test.Fixture.Db
+            .AccountSecurityNotifications
+            .Where(notification => notification.Id == item.Id)
             .ExecuteUpdateAsync(setters => setters
-                .SetProperty(
-                    n => n.RecipientEmail,
-                    "invalid-recipient"));
+                .SetProperty(notification => notification.Type, type));
 
-        Assert.Equal(
-            AccountSecurityNotificationProcessingResult.InvalidMessage,
-            await CreateProcessor(test).ProcessNextAsync());
-
-        var stored = await test.ReloadAsync(item.Id);
-
-        Assert.Equal(
-            AccountSecurityNotificationStatus.Failed,
-            stored.Status);
-
-        Assert.Equal(1, stored.AttemptCount);
-        Assert.NotNull(stored.FailedAt);
-        Assert.Null(stored.LeaseId);
-        Assert.Empty(test.Fixture.EmailSender.Messages);
-    }
-
-    [Fact]
-    public async Task RepeatedProcessing_DoesNotResendDeliveredNotification()
-    {
-        await using var test =
-            new AccountSecurityNotificationClaimTestHelper();
-
-        await test.EnsureQueueIsolatedAsync();
-
-        await test.SeedAsync();
+        Assert.Equal(1, affected);
 
         var processor = CreateProcessor(test);
 

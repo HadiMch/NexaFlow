@@ -20,7 +20,7 @@ public sealed class AccountSecurityNotificationConfiguration
 
                 table.HasCheckConstraint(
                     "CK_AccountSecurityNotifications_Type",
-                    "\"Type\" IN ('EmailChanged')");
+                    "\"Type\" IN ('EmailChanged', 'PasswordChanged', 'PasswordReset')");
 
                 table.HasCheckConstraint(
                     "CK_AccountSecurityNotifications_Status",

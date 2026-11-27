@@ -6,7 +6,7 @@ namespace NexaFlow.API.Services.Account;
 
 public sealed class PasswordResetRequestProcessor(
     PasswordResetEligibilityService eligibility,
-    PasswordResetAccountStateService accountState,
+    AccountVerificationDeliveryValidator deliveryValidator,
     PasswordResetTokenService tokens,
     PendingPasswordResetFactory requestFactory,
     PendingPasswordResetStore store,
@@ -78,7 +78,7 @@ public sealed class PasswordResetRequestProcessor(
 
         try
         {
-            if (!await accountState.IsCurrentAsync(
+            if (!await deliveryValidator.CanDeliverPasswordResetAsync(
                     request,
                     expectedSecurityStamp,
                     cancellationToken))
