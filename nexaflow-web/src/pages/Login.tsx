@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from "react";
-import { useLocation, useNavigate } from "react-router";
+import { Link, useLocation, useNavigate } from "react-router";
 import { LockKeyhole, LoaderCircle, ShieldCheck } from "lucide-react";
 import axios from "axios";
 
@@ -189,6 +189,15 @@ export default function Login() {
               )}
             </button>
           </form>
+
+          <div className="mt-5 text-center">
+            <Link
+              to="/forgot-password"
+              className="nf-focusable text-sm font-semibold text-indigo-500"
+            >
+              Forgot your password?
+            </Link>
+          </div>
         </div>
 
         <p className="nf-text-muted mt-6 flex items-center justify-center gap-2 text-center text-xs">

@@ -25,6 +25,15 @@ function isAccountEndpoint(url?: string): boolean {
 }
 
 
+function isPasswordRecoveryEndpoint(url?: string): boolean {
+  const path = url?.split(/[?#]/, 1)[0];
+
+  return (
+    path === "/account/password-reset/request" ||
+    path === "/account/password-reset/confirm"
+  );
+}
+
 export function registerApiInterceptors(api: AxiosInstance): void {
   const requestGenerations = new WeakMap<object, number>();
 
@@ -125,7 +134,10 @@ export function registerApiInterceptors(api: AxiosInstance): void {
         if (status === 401) {
           clearCsrfToken();
 
-          if (!isAuthenticationEndpoint(config?.url)) {
+          if (
+            !isAuthenticationEndpoint(config?.url) &&
+            !isPasswordRecoveryEndpoint(config?.url)
+          ) {
             notifySessionExpired();
           }
         }

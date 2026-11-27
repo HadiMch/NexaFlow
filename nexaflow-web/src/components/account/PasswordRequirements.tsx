@@ -9,7 +9,7 @@ import {
 interface PasswordRequirementsProps {
   meetsLengthRequirement: boolean;
   meetsUniqueCharacterRequirement: boolean;
-  passwordIsDifferent: boolean;
+  passwordIsDifferent?: boolean;
   passwordsMatch: boolean;
 }
 
@@ -43,10 +43,12 @@ export default function PasswordRequirements({
         }
       />
 
-      <Requirement
-        met={passwordIsDifferent}
-        text="Different from your current password"
-      />
+      {passwordIsDifferent !== undefined && (
+        <Requirement
+          met={passwordIsDifferent}
+          text="Different from your current password"
+        />
+      )}
 
       <Requirement met={passwordsMatch} text="Passwords match" />
     </div>

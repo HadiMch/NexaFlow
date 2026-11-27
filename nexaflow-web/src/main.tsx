@@ -8,7 +8,12 @@ import {
   captureEmailChangeVerification,
 } from "./services/emailChangeVerificationSession";
 
+import {
+  capturePasswordResetVerification,
+} from "./services/passwordResetVerificationSession";
+
 captureEmailChangeVerification();
+capturePasswordResetVerification();
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
