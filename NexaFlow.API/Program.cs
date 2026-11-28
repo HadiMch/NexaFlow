@@ -5,6 +5,7 @@ using NexaFlow.API.Data;
 using NexaFlow.API.Extensions;
 using NexaFlow.API.Services;
 using NexaFlow.API.Services.Security;
+using NexaFlow.API.Services.Sessions;
 using NexaFlow.API.Development;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -39,6 +40,12 @@ builder.Services.AddHttpClient<GroqService>(client =>{
 // ==================================================
 
 builder.Services.AddIdentitySecurity();
+
+if (!builder.Environment.IsEnvironment("Testing"))
+{
+    builder.Services.AddHostedService<
+        AccountSessionRetentionWorker>();
+}
 builder.Services.AddAccountModule(builder.Configuration);
 builder.Services.AddEmailModule(builder.Configuration);
 builder.Services.AddAccountSecurityNotificationModule(

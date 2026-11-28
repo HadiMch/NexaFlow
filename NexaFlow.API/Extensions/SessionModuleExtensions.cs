@@ -12,6 +12,7 @@ public static class SessionModuleExtensions
             TimeProvider.System);
 
         services.AddScoped<AccountSessionCreationService>();
+        services.AddScoped<AccountSessionRetentionService>();
         services.AddScoped<AccountSessionActivityService>();
         services.AddScoped<AccountSessionReadService>();
         services.AddScoped<AccountSessionSignInService>();
