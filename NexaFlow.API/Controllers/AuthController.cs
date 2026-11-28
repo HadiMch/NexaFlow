@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Antiforgery;
+using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
@@ -6,6 +7,7 @@ using Microsoft.EntityFrameworkCore;
 using NexaFlow.API.Data;
 using NexaFlow.API.DTOs.Auth;
 using NexaFlow.API.Models;
+using NexaFlow.API.Services.Sessions;
 
 namespace NexaFlow.API.Controllers;
 
@@ -15,7 +17,9 @@ public sealed class AuthController(
     UserManager<ApplicationUser> userManager,
     SignInManager<ApplicationUser> signInManager,
     AppDbContext db,
-    IAntiforgery antiforgery) : ControllerBase
+    IAntiforgery antiforgery,
+    AccountSessionSignInService sessionSignIn,
+    AccountSessionRevocationService sessionRevocation) : ControllerBase
 {
     /// <summary>
     /// Obtains an antiforgery request token.
@@ -63,13 +67,20 @@ public sealed class AuthController(
                 message = "Invalid email or password."
             });
 
-        var result = await signInManager.PasswordSignInAsync(
+        var result = await signInManager.CheckPasswordSignInAsync(
             user,
             request.Password,
-            isPersistent: false,
             lockoutOnFailure: true);
 
         if (!result.Succeeded)
+        {
+            return Unauthorized(new
+            {
+                message = "Unable to sign in with these credentials."
+            });
+        }
+
+        if (await userManager.GetTwoFactorEnabledAsync(user))
         {
             return Unauthorized(new
             {
@@ -91,7 +102,22 @@ public sealed class AuthController(
             });
         }
 
-        return Ok(await BuildUserResponseAsync(user, ct));
+        var response = await BuildUserResponseAsync(user, ct);
+
+        var signedIn = await sessionSignIn.SignInAsync(
+            user,
+            Request.Headers.UserAgent.ToString(),
+            ct);
+
+        if (!signedIn)
+        {
+            return Unauthorized(new
+            {
+                message = "Unable to sign in with these credentials."
+            });
+        }
+
+        return Ok(response);
     }
 
     /// <summary>
@@ -135,16 +161,22 @@ public sealed class AuthController(
             return Unauthorized();
         }
 
-        // Invalidate previously issued cookies for this account.
-        var result = await userManager.UpdateSecurityStampAsync(user);
+        var authentication = await HttpContext.AuthenticateAsync(
+            IdentityConstants.ApplicationScheme);
 
-        if (!result.Succeeded)
+        if (!authentication.Succeeded ||
+            !AccountSessionAuthentication.TryGetSessionId(
+                authentication.Properties,
+                out var sessionId))
         {
-            return StatusCode(500, new
-            {
-                message = "Unable to revoke authentication sessions."
-            });
+            return Unauthorized();
         }
+
+        await sessionRevocation.RevokeAsync(
+            user.Id,
+            sessionId,
+            AccountSessionRevocationReasons.Logout,
+            HttpContext.RequestAborted);
 
         await signInManager.SignOutAsync();
 

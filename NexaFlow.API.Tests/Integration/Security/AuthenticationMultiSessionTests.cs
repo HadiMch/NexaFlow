@@ -6,7 +6,7 @@ namespace NexaFlow.API.Tests.Integration.Security;
 public sealed class AuthenticationMultiSessionTests
 {
     [Fact]
-    public async Task Logout_RevokesAllPreviouslyIssuedAccountCookies()
+    public async Task Logout_RevokesCurrentCookieAndPreservesOtherSessions()
     {
         await using var fixture = new AuthenticationTestFixture();
 
@@ -47,7 +47,7 @@ public sealed class AuthenticationMultiSessionTests
             HttpStatusCode.OK,
             await ReplayAsync(replayClient, secondCookie));
 
-        // Logout revokes the account's security stamp.
+        // Logout revokes only the current authentication session.
         var logoutCsrf = await fixture.GetCsrfAsync();
 
         using var logout = await fixture.PostWithCsrfAsync(
@@ -56,9 +56,9 @@ public sealed class AuthenticationMultiSessionTests
 
         Assert.Equal(HttpStatusCode.NoContent, logout.StatusCode);
 
-        // Both old cookies must now be rejected.
+        // The independent session must remain authenticated.
         Assert.Equal(
-            HttpStatusCode.Unauthorized,
+            HttpStatusCode.OK,
             await ReplayAsync(replayClient, firstCookie));
 
         Assert.Equal(

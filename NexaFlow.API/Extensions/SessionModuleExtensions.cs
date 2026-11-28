@@ -1,0 +1,23 @@
+using Microsoft.Extensions.DependencyInjection.Extensions;
+using NexaFlow.API.Services.Sessions;
+
+namespace NexaFlow.API.Extensions;
+
+public static class SessionModuleExtensions
+{
+    public static IServiceCollection AddSessionModule(
+        this IServiceCollection services)
+    {
+        services.TryAddSingleton<TimeProvider>(
+            TimeProvider.System);
+
+        services.AddScoped<AccountSessionCreationService>();
+        services.AddScoped<AccountSessionActivityService>();
+        services.AddScoped<AccountSessionReadService>();
+        services.AddScoped<AccountSessionSignInService>();
+        services.AddScoped<AccountSessionValidationService>();
+        services.AddScoped<AccountSessionRevocationService>();
+
+        return services;
+    }
+}

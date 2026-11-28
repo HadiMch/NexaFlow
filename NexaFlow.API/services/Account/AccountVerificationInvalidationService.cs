@@ -1,5 +1,6 @@
-﻿using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
 using NexaFlow.API.Data;
+using NexaFlow.API.Services.Sessions;
 
 namespace NexaFlow.API.Services.Account;
 
@@ -29,6 +30,25 @@ public sealed class AccountVerificationInvalidationService(
         }
 
         var now = timeProvider.GetUtcNow().UtcDateTime;
+
+        // Revoke persisted sessions within the same transaction
+        // as the sensitive account security change.
+        await db.AccountSessions
+            .Where(session =>
+                session.UserId == userId &&
+                session.RevokedAt == null)
+            .ExecuteUpdateAsync(
+                setters => setters
+                    .SetProperty(
+                        session => session.RevokedAt,
+                        session => (DateTime?)(
+                            now < session.CreatedAt
+                                ? session.CreatedAt
+                                : now))
+                    .SetProperty(
+                        session => session.RevocationReason,
+                        AccountSessionRevocationReasons.SecurityChange),
+                cancellationToken);
 
         var emailChangeStamp = Guid.NewGuid();
         var passwordResetStamp = Guid.NewGuid();

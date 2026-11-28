@@ -7,7 +7,7 @@ namespace NexaFlow.API.Tests.Integration.Security;
 public sealed class AuthenticationQueryCountTests(
     ITestOutputHelper output)
 {
-    private const long MaximumAuthenticatedReaderCommands = 4;
+    private const long MaximumAuthenticatedReaderCommands = 5;
 
     [Fact]
     public async Task AuthenticatedRequests_StayWithinDatabaseQueryBudget()
@@ -83,6 +83,8 @@ public sealed class AuthenticationQueryCountTests(
             Assert.Equal(count, (long)categories.Count);
 
             Assert.DoesNotContain("Other query", categories);
+
+            Assert.Single(categories, category => category == "Account sessions");
         }
 
         output.WriteLine(

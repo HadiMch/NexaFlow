@@ -38,6 +38,8 @@ public sealed class QueryCountingInterceptor : DbCommandInterceptor
                         ? "Identity user"
                         : sql.Contains("\"WorkspaceMemberships\"", StringComparison.Ordinal)
                             ? "Workspace memberships"
+                            : sql.Contains("\"AccountSessions\"", StringComparison.Ordinal)
+                                ? "Account sessions"
                             : "Other query";
 
         _commands.Enqueue(category);

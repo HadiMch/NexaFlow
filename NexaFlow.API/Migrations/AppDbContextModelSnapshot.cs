@@ -249,6 +249,55 @@ namespace NexaFlow.API.Migrations
                         });
                 });
 
+            modelBuilder.Entity("NexaFlow.API.Models.AccountSession", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime>("ExpiresAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime>("LastSeenAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("RevocationReason")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<DateTime?>("RevokedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("UserAgent")
+                        .HasMaxLength(512)
+                        .HasColumnType("character varying(512)");
+
+                    b.Property<string>("UserId")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ExpiresAt");
+
+                    b.HasIndex("UserId", "RevokedAt", "ExpiresAt");
+
+                    b.ToTable("AccountSessions", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_AccountSessions_Expiration", "\"ExpiresAt\" > \"CreatedAt\"");
+
+                            t.HasCheckConstraint("CK_AccountSessions_Identifier", "\"Id\" <> '00000000-0000-0000-0000-000000000000'");
+
+                            t.HasCheckConstraint("CK_AccountSessions_LastSeen", "\"LastSeenAt\" >= \"CreatedAt\" AND \"LastSeenAt\" < \"ExpiresAt\"");
+
+                            t.HasCheckConstraint("CK_AccountSessions_Revocation", "(\"RevokedAt\" IS NULL AND \"RevocationReason\" IS NULL) OR (\"RevokedAt\" IS NOT NULL AND \"RevocationReason\" IS NOT NULL AND \"RevokedAt\" >= \"CreatedAt\")");
+
+                            t.HasCheckConstraint("CK_AccountSessions_RevocationReason", "\"RevocationReason\" IS NULL OR length(btrim(\"RevocationReason\")) > 0");
+                        });
+                });
+
             modelBuilder.Entity("NexaFlow.API.Models.ApplicationUser", b =>
                 {
                     b.Property<string>("Id")
@@ -699,6 +748,17 @@ namespace NexaFlow.API.Migrations
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("NexaFlow.API.Models.AccountSession", b =>
+                {
+                    b.HasOne("NexaFlow.API.Models.ApplicationUser", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("User");
                 });
 
             modelBuilder.Entity("NexaFlow.API.Models.BusinessTask", b =>

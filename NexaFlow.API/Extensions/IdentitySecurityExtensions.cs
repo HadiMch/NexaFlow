@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Identity;
 using NexaFlow.API.Data;
 using NexaFlow.API.Models;
 using NexaFlow.API.Services.Security;
+using NexaFlow.API.Services.Sessions;
 using NexaFlow.API.Services.Workspaces;
 
 namespace NexaFlow.API.Extensions;
@@ -45,8 +46,11 @@ public static class IdentitySecurityExtensions
             options.Cookie.SameSite = SameSiteMode.Lax;
             options.Cookie.Path = "/";
 
-            options.ExpireTimeSpan = TimeSpan.FromHours(8);
+            options.ExpireTimeSpan = AccountSessionAuthentication.Lifetime;
             options.SlidingExpiration = false;
+
+            options.Events.OnValidatePrincipal =
+                AccountSessionCookieValidator.ValidateAsync;
 
             options.Events.OnRedirectToLogin = context =>
             {
@@ -98,6 +102,8 @@ public static class IdentitySecurityExtensions
         services.AddScoped<WorkspaceMembershipService>();
         services.AddScoped<WorkspaceMemberAdditionService>();
         services.AddScoped<WorkspaceService>();
+
+        services.AddSessionModule();
 
         return services;
     }
