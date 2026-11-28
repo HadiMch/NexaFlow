@@ -193,3 +193,7 @@ describe("Account Profile page", () => {
     ).toBeEnabled();
   });
 });
+
+vi.mock("../../components/account/AccountSessionsPanel", () => ({
+  default: () => null,
+}));

@@ -1,3 +1,4 @@
+import AccountSessionsPanel from "../components/account/AccountSessionsPanel";
 import {
   CalendarDays,
   Clock,
@@ -106,6 +107,7 @@ function AccountContent() {
               currentEmail={currentProfile.email}
             />
             <AccountPasswordForm />
+            <AccountSessionsPanel />
           </div>
 
           <section className="nf-surface space-y-6 p-5 sm:p-6">

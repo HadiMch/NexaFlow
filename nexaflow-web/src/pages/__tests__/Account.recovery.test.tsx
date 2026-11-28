@@ -129,3 +129,7 @@ describe("Account profile recovery and isolation", () => {
     ).toBeInTheDocument();
   });
 });
+
+vi.mock("../../components/account/AccountSessionsPanel", () => ({
+  default: () => null,
+}));

@@ -92,3 +92,7 @@ describe("Account email change integration", () => {
     })).toBeInTheDocument();
   });
 });
+
+vi.mock("../../components/account/AccountSessionsPanel", () => ({
+  default: () => null,
+}));
