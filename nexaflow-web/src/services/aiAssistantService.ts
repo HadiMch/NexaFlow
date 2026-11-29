@@ -1,5 +1,4 @@
-
-import api from './api'
+﻿import api from './api'
 
 import type {
   AiChatRequest,
@@ -10,7 +9,8 @@ import type {
 export const aiAssistantService = {
   sendMessage: async (
     message: string,
-    history: ChatHistoryMessage[] = []
+    history: ChatHistoryMessage[] = [],
+    signal?: AbortSignal
   ): Promise<AiChatResponse> => {
     const request: AiChatRequest = {
       message,
@@ -19,7 +19,8 @@ export const aiAssistantService = {
 
     const response = await api.post<AiChatResponse>(
       '/ai-assistant/chat',
-      request
+      request,
+      { signal }
     )
 
     return response.data

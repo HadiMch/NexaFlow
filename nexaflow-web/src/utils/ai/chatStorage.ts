@@ -1,7 +1,4 @@
-
-import type { ChatMessage } from '../../types/aiAssistant'
-
-const STORAGE_KEY = 'nexaflow-ai-chat-v1'
+﻿import type { ChatMessage } from '../../types/aiAssistant'
 
 export function createWelcomeMessage(): ChatMessage {
   return {
@@ -15,52 +12,10 @@ export function createWelcomeMessage(): ChatMessage {
   }
 }
 
-function isChatMessage(value: unknown): value is ChatMessage {
-  if (value === null || typeof value !== 'object') {
-    return false
-  }
-
-  return (
-    'id' in value &&
-    typeof value.id === 'string' &&
-    'role' in value &&
-    (value.role === 'user' || value.role === 'assistant') &&
-    'content' in value &&
-    typeof value.content === 'string' &&
-    'timestamp' in value &&
-    typeof value.timestamp === 'string'
-  )
-}
-
-export function loadChatMessages(): ChatMessage[] {
+export function removeLegacyChatStorage(): void {
   try {
-    const saved = localStorage.getItem(STORAGE_KEY)
-
-    if (!saved) return [createWelcomeMessage()]
-
-    const parsed: unknown = JSON.parse(saved)
-
-    if (Array.isArray(parsed) && parsed.every(isChatMessage)) {
-      return parsed.length > 0
-        ? parsed
-        : [createWelcomeMessage()]
-    }
+    localStorage.removeItem('nexaflow-ai-chat-v1')
   } catch {
-    // Start a fresh chat when saved data is unavailable.
-  }
-
-  return [createWelcomeMessage()]
-}
-
-export function saveChatMessages(
-  messages: ChatMessage[]
-): void {
-  try {
-    localStorage.setItem(
-      STORAGE_KEY,
-      JSON.stringify(messages)
-    )
-  } catch {
-    // Keep the chat working without browser storage.
+    // Browser storage may be unavailable.
   }
 }

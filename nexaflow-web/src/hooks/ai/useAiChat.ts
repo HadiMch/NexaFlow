@@ -1,24 +1,48 @@
-
-import { useCallback, useEffect, useRef, useState } from 'react'
+﻿import { useCallback, useEffect, useRef, useState } from 'react'
 import { aiAssistantService } from '../../services/aiAssistantService'
 import { getAiChatErrorMessage } from '../../utils/ai/chatErrors'
-import {createWelcomeMessage,loadChatMessages,saveChatMessages,} from '../../utils/ai/chatStorage'
-import {buildChatHistory,createUserMessage,createAssistantMessage,} from '../../utils/ai/chatHistory'
+import {
+  createWelcomeMessage,
+  removeLegacyChatStorage,
+} from '../../utils/ai/chatStorage'
+import {
+  buildChatHistory,
+  createUserMessage,
+  createAssistantMessage,
+} from '../../utils/ai/chatHistory'
+import {
+  captureSessionGeneration,
+  isCurrentSessionGeneration,
+} from '../../services/apiSecurity/sessionEvents'
+import {
+  getWorkspaceRevision,
+} from '../../services/workspaceSelection'
 import type { ChatMessage } from '../../types/aiAssistant'
 
 export function useAiChat() {
   const [messages, setMessages] = useState<ChatMessage[]>(
-    loadChatMessages
+    () => [createWelcomeMessage()]
   )
 
   const [sending, setSending] = useState(false)
   const [error, setError] = useState('')
+
   const requestVersion = useRef(0)
   const sendingRef = useRef(false)
+  const activeRequest = useRef<AbortController | null>(null)
+
+  const cancelPendingRequest = useCallback(() => {
+    ++requestVersion.current
+    activeRequest.current?.abort()
+    activeRequest.current = null
+    sendingRef.current = false
+  }, [])
 
   useEffect(() => {
-    saveChatMessages(messages)
-  }, [messages])
+    removeLegacyChatStorage()
+
+    return cancelPendingRequest
+  }, [cancelPendingRequest])
 
   const sendMessage = useCallback(
     async (value: string) => {
@@ -29,6 +53,18 @@ export function useAiChat() {
       sendingRef.current = true
 
       const version = ++requestVersion.current
+      const sessionGeneration = captureSessionGeneration()
+      const workspaceRevision = getWorkspaceRevision()
+      const controller = new AbortController()
+
+      activeRequest.current = controller
+
+      const isCurrentRequest = () =>
+        version === requestVersion.current &&
+        !controller.signal.aborted &&
+        isCurrentSessionGeneration(sessionGeneration) &&
+        getWorkspaceRevision() === workspaceRevision
+
       const history = buildChatHistory(messages)
 
       setMessages((previous) => [
@@ -42,10 +78,11 @@ export function useAiChat() {
       try {
         const response = await aiAssistantService.sendMessage(
           question,
-          history
+          history,
+          controller.signal
         )
 
-        if (version !== requestVersion.current) return
+        if (!isCurrentRequest()) return
 
         setMessages((previous) => [
           ...previous,
@@ -55,11 +92,12 @@ export function useAiChat() {
           ),
         ])
       } catch (err) {
-        if (version === requestVersion.current) {
+        if (isCurrentRequest()) {
           setError(getAiChatErrorMessage(err))
         }
       } finally {
         if (version === requestVersion.current) {
+          activeRequest.current = null
           sendingRef.current = false
           setSending(false)
         }
@@ -69,14 +107,12 @@ export function useAiChat() {
   )
 
   const clearChat = useCallback(() => {
-    ++requestVersion.current
-
-    sendingRef.current = false
+    cancelPendingRequest()
 
     setMessages([createWelcomeMessage()])
     setSending(false)
     setError('')
-  }, [])
+  }, [cancelPendingRequest])
 
   return {
     messages,
