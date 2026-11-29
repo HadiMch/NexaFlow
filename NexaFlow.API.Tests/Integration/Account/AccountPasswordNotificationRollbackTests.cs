@@ -1,4 +1,4 @@
-﻿using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
 using NexaFlow.API.Models;
 using NexaFlow.API.Tests.Integration.Security;
 
@@ -40,6 +40,13 @@ public sealed class AccountPasswordNotificationRollbackTests
 
         AssertPersistenceFailure(exception);
 
+        Assert.False(await fixture.Db.AccountSecurityEvents
+            .AsNoTracking()
+            .AnyAsync(item =>
+                item.UserId == userId &&
+                item.Type == AccountSecurityEventType.PasswordChanged));
+
+
         Assert.Null(fixture.Db.Database.CurrentTransaction);
         Assert.Empty(fixture.Db.ChangeTracker.Entries());
 
@@ -77,6 +84,13 @@ public sealed class AccountPasswordNotificationRollbackTests
             CreateRequest());
 
         Assert.True(retry.Succeeded);
+
+        Assert.Equal(1, await fixture.Db.AccountSecurityEvents
+            .AsNoTracking()
+            .CountAsync(item =>
+                item.UserId == userId &&
+                item.Type == AccountSecurityEventType.PasswordChanged));
+
 
         var notification = Assert.Single(
             await fixture.Db.AccountSecurityNotifications

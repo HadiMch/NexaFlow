@@ -1,5 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using NexaFlow.API.Data;
+using NexaFlow.API.Models;
+using NexaFlow.API.Services.SecurityActivity;
 using NexaFlow.API.Services.Sessions;
 
 namespace NexaFlow.API.Services.Account;
@@ -10,7 +12,8 @@ public sealed class AccountVerificationInvalidationService(
 {
     public async Task InvalidateAsync(
         string userId,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default,
+        AccountSecurityEventType? eventType = null)
     {
         cancellationToken.ThrowIfCancellationRequested();
 
@@ -27,6 +30,15 @@ public sealed class AccountVerificationInvalidationService(
             throw new InvalidOperationException(
                 "Verification request invalidation requires " +
                 "an active database transaction.");
+        }
+
+        if (eventType.HasValue &&
+            eventType.Value is not (
+                AccountSecurityEventType.PasswordChanged or
+                AccountSecurityEventType.PasswordResetCompleted or
+                AccountSecurityEventType.EmailChanged))
+        {
+            throw new ArgumentOutOfRangeException(nameof(eventType));
         }
 
         var now = timeProvider.GetUtcNow().UtcDateTime;
@@ -88,5 +100,16 @@ public sealed class AccountVerificationInvalidationService(
                         item => item.ConcurrencyStamp,
                         passwordResetStamp),
                 cancellationToken);
+
+        if (eventType.HasValue)
+        {
+            var eventWriter = new AccountSecurityEventWriter(
+                db,
+                timeProvider);
+
+            eventWriter.Add(userId, eventType.Value);
+
+            await db.SaveChangesAsync(cancellationToken);
+        }
     }
 }

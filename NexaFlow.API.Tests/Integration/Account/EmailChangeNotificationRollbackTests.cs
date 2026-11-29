@@ -98,6 +98,12 @@ public sealed class EmailChangeNotificationRollbackTests
             "UX_AccountSecurityNotifications_Type_EventId",
             postgresException.ConstraintName);
 
+        Assert.False(await fixture.Db.AccountSecurityEvents
+            .AsNoTracking()
+            .AnyAsync(item =>
+                item.UserId == user.Id &&
+                item.Type == AccountSecurityEventType.EmailChanged));
+
         var storedUser = await fixture.Db.Users
             .AsNoTracking()
             .SingleAsync(item =>
@@ -186,6 +192,13 @@ public sealed class EmailChangeNotificationRollbackTests
             confirmation);
 
         Assert.True(retryResult.Succeeded);
+
+        Assert.Equal(1, await fixture.Db.AccountSecurityEvents
+            .AsNoTracking()
+            .CountAsync(item =>
+                item.UserId == user.Id &&
+                item.Type == AccountSecurityEventType.EmailChanged));
+
 
         var finalUser = await fixture.Db.Users
             .AsNoTracking()

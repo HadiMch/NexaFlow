@@ -133,3 +133,7 @@ describe("Account profile recovery and isolation", () => {
 vi.mock("../../components/account/AccountSessionsPanel", () => ({
   default: () => null,
 }));
+
+vi.mock("../../components/account/AccountSecurityActivityPanel", () => ({
+  default: () => null,
+}));

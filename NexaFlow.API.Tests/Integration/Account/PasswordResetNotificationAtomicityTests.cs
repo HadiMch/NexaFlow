@@ -1,4 +1,4 @@
-﻿using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using NexaFlow.API.Data;
 using NexaFlow.API.Models;
@@ -55,6 +55,13 @@ public sealed class PasswordResetNotificationAtomicityTests
 
         AssertPersistenceFailure(exception);
 
+        Assert.False(await fixture.Db.AccountSecurityEvents
+            .AsNoTracking()
+            .AnyAsync(item =>
+                item.UserId == userId &&
+                item.Type == AccountSecurityEventType.PasswordResetCompleted));
+
+
         Assert.Null(db.Database.CurrentTransaction);
         Assert.Empty(db.ChangeTracker.Entries());
 
@@ -90,6 +97,13 @@ public sealed class PasswordResetNotificationAtomicityTests
         var retry = await service.ConfirmAsync(dto);
 
         Assert.True(retry.Succeeded);
+
+        Assert.Equal(1, await fixture.Db.AccountSecurityEvents
+            .AsNoTracking()
+            .CountAsync(item =>
+                item.UserId == userId &&
+                item.Type == AccountSecurityEventType.PasswordResetCompleted));
+
 
         storedEmail = await fixture.Db.PendingEmailChanges
             .AsNoTracking()

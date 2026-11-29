@@ -120,7 +120,8 @@ public sealed class AccountPasswordService(
 
             await invalidation.InvalidateAsync(
                 account.Id,
-                cancellationToken);
+                cancellationToken,
+                AccountSecurityEventType.PasswordChanged);
 
             cancellationToken.ThrowIfCancellationRequested();
 

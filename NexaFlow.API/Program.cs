@@ -40,6 +40,13 @@ builder.Services.AddHttpClient<GroqService>(client =>{
 // ==================================================
 
 builder.Services.AddIdentitySecurity();
+builder.Services.AddSecurityActivityModule();
+
+if (!builder.Environment.IsEnvironment("Testing"))
+{
+    builder.Services.AddHostedService<
+        NexaFlow.API.Services.SecurityActivity.AccountSecurityEventRetentionWorker>();
+}
 
 if (!builder.Environment.IsEnvironment("Testing"))
 {

@@ -96,3 +96,7 @@ describe("Account email change integration", () => {
 vi.mock("../../components/account/AccountSessionsPanel", () => ({
   default: () => null,
 }));
+
+vi.mock("../../components/account/AccountSecurityActivityPanel", () => ({
+  default: () => null,
+}));

@@ -1,6 +1,7 @@
 using System.Data;
 using Microsoft.EntityFrameworkCore;
 using NexaFlow.API.Data;
+using NexaFlow.API.Models;
 using NexaFlow.API.DTOs.Account;
 
 namespace NexaFlow.API.Services.Account;
@@ -119,7 +120,8 @@ public sealed class EmailChangeConfirmationService(
             // transaction as the account identity update.
             await invalidation.InvalidateAsync(
                 user.Id,
-                cancellationToken);
+                cancellationToken,
+                AccountSecurityEventType.EmailChanged);
 
             await outboxWriter.EnqueueEmailChangedAsync(
                 pendingRequest,

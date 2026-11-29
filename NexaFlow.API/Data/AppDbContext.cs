@@ -33,12 +33,18 @@ public class AppDbContext : IdentityDbContext<ApplicationUser>
 
     public DbSet<AccountSession> AccountSessions { get; set; } = null!;
 
+    public DbSet<AccountSecurityEvent> AccountSecurityEvents
+        { get; set; } = null!;
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);
 
         modelBuilder.ApplyConfiguration(
             new AccountSessionConfiguration());
+
+        modelBuilder.ApplyConfiguration(
+            new AccountSecurityEventConfiguration());
 
         // Enforce account email uniqueness at the database level.
         modelBuilder.Entity<ApplicationUser>()

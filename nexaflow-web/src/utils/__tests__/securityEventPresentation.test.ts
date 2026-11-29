@@ -1,0 +1,41 @@
+﻿import { describe, expect, it } from "vitest";
+
+import {
+  describeSecurityEvent,
+} from "../securityEventPresentation";
+
+describe("Security event presentation", () => {
+  it.each([
+    ["SignInSucceeded", "Successful sign-in", false],
+    ["SignInFailed", "Unsuccessful sign-in", true],
+    ["SignedOut", "Signed out", false],
+    ["SessionRevoked", "Session revoked", false],
+    ["OtherSessionsRevoked", "Other sessions revoked", false],
+    ["PasswordChanged", "Password changed", false],
+    ["PasswordResetCompleted", "Password reset completed", false],
+    ["EmailChanged", "Email address changed", false],
+    ["AccountLocked", "Account temporarily locked", true],
+  ])(
+    "describes %s correctly",
+    (type, label, warning) => {
+      const result = describeSecurityEvent(type);
+
+      expect(result.label).toBe(label);
+      expect(result.warning).toBe(warning);
+      expect(result.description.length).toBeGreaterThan(0);
+    },
+  );
+
+  it.each([
+    "unknown",
+    "__proto__",
+    "constructor",
+    "toString",
+    "<script>alert(1)</script>",
+  ])("uses a safe fallback for %s", (type) => {
+    const result = describeSecurityEvent(type);
+
+    expect(result.label).toBe("Security activity");
+    expect(result.warning).toBe(false);
+  });
+});

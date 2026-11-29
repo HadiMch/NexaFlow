@@ -60,9 +60,46 @@ public sealed class AuthenticationAccountSecurityTests
                 user.Email!,
                 "IncorrectPassword!2026");
 
-            Assert.Equal(
-                HttpStatusCode.Unauthorized,
-                response.StatusCode);
+            if (attempt < 5)
+            {
+                Assert.Equal(
+                    HttpStatusCode.Unauthorized,
+                    response.StatusCode);
+            }
+            else
+            {
+                Assert.Equal(
+                    HttpStatusCode.TooManyRequests,
+                    response.StatusCode);
+
+                var body = await response.Content.ReadAsStringAsync();
+
+                using var document =
+                    System.Text.Json.JsonDocument.Parse(body);
+
+                var root = document.RootElement;
+
+                Assert.Equal(
+                    "account_locked",
+                    root.GetProperty("code").GetString());
+
+                var retrySeconds =
+                    root.GetProperty("retryAfterSeconds").GetInt32();
+
+                Assert.True(retrySeconds > 0);
+
+                Assert.True(
+                    response.Headers.TryGetValues(
+                        "Retry-After",
+                        out var retryHeaders));
+
+                Assert.True(
+                    int.TryParse(
+                        retryHeaders!.Single(),
+                        out var headerSeconds));
+
+                Assert.Equal(retrySeconds, headerSeconds);
+            }
 
             var currentUser =
                 await fixture.ReloadUserAsync(user.Id);
@@ -97,7 +134,7 @@ public sealed class AuthenticationAccountSecurityTests
             user.Email!);
 
         Assert.Equal(
-            HttpStatusCode.Unauthorized,
+            HttpStatusCode.TooManyRequests,
             lockedLogin.StatusCode);
 
         using var me = await fixture.Client.GetAsync(

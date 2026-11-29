@@ -197,3 +197,7 @@ describe("Account Profile page", () => {
 vi.mock("../../components/account/AccountSessionsPanel", () => ({
   default: () => null,
 }));
+
+vi.mock("../../components/account/AccountSecurityActivityPanel", () => ({
+  default: () => null,
+}));

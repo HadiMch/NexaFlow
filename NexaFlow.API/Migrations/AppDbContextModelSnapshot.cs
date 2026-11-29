@@ -154,6 +154,59 @@ namespace NexaFlow.API.Migrations
                     b.ToTable("AspNetUserTokens", (string)null);
                 });
 
+            modelBuilder.Entity("NexaFlow.API.Models.AccountSecurityEvent", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<int?>("AffectedSessionCount")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTimeOffset?>("LockoutEnd")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime>("OccurredAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("SessionId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("Type")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("UserAgent")
+                        .HasMaxLength(512)
+                        .HasColumnType("character varying(512)");
+
+                    b.Property<string>("UserId")
+                        .IsRequired()
+                        .HasMaxLength(450)
+                        .HasColumnType("character varying(450)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("OccurredAt");
+
+                    b.HasIndex("UserId", "LockoutEnd")
+                        .IsUnique()
+                        .HasFilter("\"Type\" = 9 AND \"LockoutEnd\" IS NOT NULL");
+
+                    b.HasIndex("UserId", "OccurredAt", "Id");
+
+                    b.ToTable("AccountSecurityEvents", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_AccountSecurityEvents_AffectedSessionCount", "(\"Type\" = 5 AND \"AffectedSessionCount\" IS NOT NULL AND \"AffectedSessionCount\" >= 0) OR (\"Type\" <> 5 AND \"AffectedSessionCount\" IS NULL)");
+
+                            t.HasCheckConstraint("CK_AccountSecurityEvents_Identifier", "\"Id\" <> '00000000-0000-0000-0000-000000000000'");
+
+                            t.HasCheckConstraint("CK_AccountSecurityEvents_LockoutEnd", "(\"Type\" = 9 AND \"LockoutEnd\" IS NOT NULL) OR (\"Type\" <> 9 AND \"LockoutEnd\" IS NULL)");
+
+                            t.HasCheckConstraint("CK_AccountSecurityEvents_SessionIdentifier", "\"SessionId\" IS NULL OR \"SessionId\" <> '00000000-0000-0000-0000-000000000000'");
+
+                            t.HasCheckConstraint("CK_AccountSecurityEvents_Type", "\"Type\" IN (1, 2, 3, 4, 5, 6, 7, 8, 9)");
+                        });
+                });
+
             modelBuilder.Entity("NexaFlow.API.Models.AccountSecurityNotification", b =>
                 {
                     b.Property<Guid>("Id")
@@ -748,6 +801,17 @@ namespace NexaFlow.API.Migrations
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("NexaFlow.API.Models.AccountSecurityEvent", b =>
+                {
+                    b.HasOne("NexaFlow.API.Models.ApplicationUser", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("User");
                 });
 
             modelBuilder.Entity("NexaFlow.API.Models.AccountSession", b =>

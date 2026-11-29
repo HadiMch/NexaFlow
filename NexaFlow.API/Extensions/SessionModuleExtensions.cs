@@ -18,6 +18,7 @@ public static class SessionModuleExtensions
         services.AddScoped<AccountSessionSignInService>();
         services.AddScoped<AccountSessionValidationService>();
         services.AddScoped<AccountSessionRevocationService>();
+        services.AddScoped<AccountSessionAuditedRevocationService>();
 
         return services;
     }

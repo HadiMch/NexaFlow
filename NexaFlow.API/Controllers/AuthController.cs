@@ -8,6 +8,7 @@ using NexaFlow.API.Data;
 using NexaFlow.API.DTOs.Auth;
 using NexaFlow.API.Models;
 using NexaFlow.API.Services.Sessions;
+using NexaFlow.API.Services.SecurityActivity;
 
 namespace NexaFlow.API.Controllers;
 
@@ -19,7 +20,10 @@ public sealed class AuthController(
     AppDbContext db,
     IAntiforgery antiforgery,
     AccountSessionSignInService sessionSignIn,
-    AccountSessionRevocationService sessionRevocation) : ControllerBase
+    AccountSessionAuditedRevocationService sessionRevocation,
+    AccountFailedSignInEventService failedSignInEvents,
+    AccountLockoutEventService lockoutEvents,
+    ILogger<AuthController> logger) : ControllerBase
 {
     /// <summary>
     /// Obtains an antiforgery request token.
@@ -64,6 +68,7 @@ public sealed class AuthController(
         if (user is null || !user.IsActive)
             return Unauthorized(new
             {
+                code = "invalid_credentials",
                 message = "Invalid email or password."
             });
 
@@ -74,9 +79,81 @@ public sealed class AuthController(
 
         if (!result.Succeeded)
         {
+            try
+            {
+                await failedSignInEvents.RecordAsync(
+                    user.Id,
+                    Request.Headers.UserAgent.ToString(),
+                    ct);
+            }
+            catch (OperationCanceledException)
+                when (ct.IsCancellationRequested)
+            {
+                throw;
+            }
+            catch (Exception)
+            {
+                logger.LogWarning(
+                    "Unable to record failed sign-in activity.");
+            }
+
+            var isLockedOut =
+                result.IsLockedOut ||
+                await userManager.IsLockedOutAsync(user);
+
+            if (isLockedOut)
+            {
+                var lockoutEnd =
+                    await userManager.GetLockoutEndDateAsync(user);
+
+                if (lockoutEnd.HasValue)
+                {
+                    try
+                    {
+                        await lockoutEvents.RecordAsync(
+                            user.Id,
+                            lockoutEnd.Value,
+                            Request.Headers.UserAgent.ToString(),
+                            ct);
+                    }
+                    catch (OperationCanceledException)
+                        when (ct.IsCancellationRequested)
+                    {
+                        throw;
+                    }
+                    catch (Exception)
+                    {
+                        logger.LogWarning(
+                            "Unable to record account lockout activity.");
+                    }
+                }
+
+                var remainingSeconds = lockoutEnd.HasValue
+                    ? Math.Max(
+                        1,
+                        (int)Math.Ceiling(
+                            (lockoutEnd.Value - DateTimeOffset.UtcNow)
+                            .TotalSeconds))
+                    : 900;
+
+                Response.Headers.RetryAfter =
+                    remainingSeconds.ToString(
+                        System.Globalization.CultureInfo.InvariantCulture);
+
+                return StatusCode(
+                    StatusCodes.Status429TooManyRequests,
+                    new
+                    {
+                        code = "account_locked",
+                        message = "Too many unsuccessful sign-in attempts. Please wait before trying again.",
+                        retryAfterSeconds = remainingSeconds
+                    });
+            }
+
             return Unauthorized(new
             {
-                message = "Unable to sign in with these credentials."
+                code = "invalid_credentials",
+                message = "Invalid email or password."
             });
         }
 
@@ -84,7 +161,8 @@ public sealed class AuthController(
         {
             return Unauthorized(new
             {
-                message = "Unable to sign in with these credentials."
+                code = "invalid_credentials",
+                message = "Invalid email or password."
             });
         }
 
@@ -113,7 +191,8 @@ public sealed class AuthController(
         {
             return Unauthorized(new
             {
-                message = "Unable to sign in with these credentials."
+                code = "invalid_credentials",
+                message = "Invalid email or password."
             });
         }
 

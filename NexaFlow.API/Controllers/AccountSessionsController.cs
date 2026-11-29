@@ -1,4 +1,4 @@
-﻿using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
@@ -15,7 +15,7 @@ public sealed class AccountSessionsController(
     UserManager<ApplicationUser> userManager,
     SignInManager<ApplicationUser> signInManager,
     AccountSessionReadService sessionRead,
-    AccountSessionRevocationService sessionRevocation)
+    AccountSessionAuditedRevocationService sessionRevocation)
     : ControllerBase
 {
     [HttpGet]
@@ -86,10 +86,9 @@ public sealed class AccountSessionsController(
             return Unauthorized();
         }
 
-        await sessionRevocation.RevokeAllAsync(
+        await sessionRevocation.RevokeOthersAsync(
             userId,
-            AccountSessionRevocationReasons.RevokeOthers,
-            currentSessionId,
+            currentSessionId.Value,
             ct);
 
         return NoContent();

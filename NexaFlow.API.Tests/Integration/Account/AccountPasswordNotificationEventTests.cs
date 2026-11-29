@@ -1,4 +1,4 @@
-﻿using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using NexaFlow.API.Data;
 using NexaFlow.API.Models;
@@ -38,6 +38,12 @@ public sealed class AccountPasswordNotificationEventTests
                 newPassword: secondPassword));
 
         Assert.True(second.Succeeded);
+
+        Assert.Equal(2, await fixture.Db.AccountSecurityEvents
+            .AsNoTracking()
+            .CountAsync(item =>
+                item.UserId == userId &&
+                item.Type == AccountSecurityEventType.PasswordChanged));
 
         var notifications = await fixture.Db
             .AccountSecurityNotifications
@@ -101,6 +107,12 @@ public sealed class AccountPasswordNotificationEventTests
             CreateRequest());
 
         Assert.False(rejected.Succeeded);
+
+        Assert.Equal(1, await fixture.Db.AccountSecurityEvents
+            .AsNoTracking()
+            .CountAsync(item =>
+                item.UserId == user.Id &&
+                item.Type == AccountSecurityEventType.PasswordChanged));
 
         Assert.Contains(
             rejected.Errors,

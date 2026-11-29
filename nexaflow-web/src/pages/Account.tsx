@@ -1,4 +1,5 @@
 import AccountSessionsPanel from "../components/account/AccountSessionsPanel";
+import AccountSecurityActivityPanel from "../components/account/AccountSecurityActivityPanel";
 import {
   CalendarDays,
   Clock,
@@ -11,6 +12,7 @@ import Button from "../components/ui/Button";
 import AccountProfileForm from "../components/account/AccountProfileForm";
 import useAccountProfile from "../hooks/useAccountProfile";
 import { useAuth } from "../context/AuthContext";
+import useSessionGeneration from "../hooks/useSessionGeneration";
 import AccountPasswordForm from "../components/account/AccountPasswordForm";
 import AccountEmailChangeForm from "../components/account/AccountEmailChangeForm";
 function formatDate(value: string | null): string {
@@ -108,6 +110,7 @@ function AccountContent() {
             />
             <AccountPasswordForm />
             <AccountSessionsPanel />
+            <AccountSecurityActivityPanel />
           </div>
 
           <section className="nf-surface space-y-6 p-5 sm:p-6">
@@ -173,8 +176,13 @@ function AccountContent() {
 
 export default function Account() {
   const { user } = useAuth();
+  const generation = useSessionGeneration();
 
   if (!user) return null;
 
-  return <AccountContent key={user.id} />;
+  return (
+    <AccountContent
+      key={`${user.id}:${generation}`}
+    />
+  );
 }

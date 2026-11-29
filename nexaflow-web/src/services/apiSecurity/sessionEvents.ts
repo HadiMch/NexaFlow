@@ -5,6 +5,26 @@ const sessionExpiredListeners = new Set<SessionExpiredListener>();
 let sessionExpired = false;
 let sessionGeneration = 0;
 
+const sessionGenerationListeners = new Set<() => void>();
+
+export function subscribeToSessionGeneration(
+  listener: () => void,
+): () => void {
+  sessionGenerationListeners.add(listener);
+
+  return () => {
+    sessionGenerationListeners.delete(listener);
+  };
+}
+
+function advanceSessionGeneration(): void {
+  sessionGeneration += 1;
+
+  for (const listener of sessionGenerationListeners) {
+    listener();
+  }
+}
+
 export function onSessionExpired(listener: SessionExpiredListener): () => void {
   sessionExpiredListeners.add(listener);
 
@@ -27,12 +47,12 @@ export function notifySessionExpired(): void {
 
 export function resetSessionExpiration(): void {
   sessionExpired = false;
-  sessionGeneration += 1;
+  advanceSessionGeneration();
 }
 
 export function invalidateSessionGeneration(): void {
   sessionExpired = true;
-  sessionGeneration += 1;
+  advanceSessionGeneration();
 }
 
 export function captureSessionGeneration(): number {

@@ -1,9 +1,9 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { Link, useLocation, useNavigate } from "react-router";
 import { LockKeyhole, LoaderCircle, ShieldCheck } from "lucide-react";
-import axios from "axios";
 
 import { useAuth } from "../context/AuthContext";
+import useLoginLockout from "../hooks/useLoginLockout";
 
 interface LoginLocationState {
   from?: string;
@@ -18,6 +18,7 @@ export default function Login() {
   const [password, setPassword] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
+  const { remainingSeconds, isLockedOut, startLockout } = useLoginLockout();
 
   const locationState = location.state as LoginLocationState | null;
   const requestedPath = locationState?.from;
@@ -41,7 +42,7 @@ export default function Login() {
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
 
-    if (submitting || status === "loading") {
+    if (submitting || status === "loading" || isLockedOut) {
       return;
     }
 
@@ -56,13 +57,36 @@ export default function Login() {
 
       // Navigation is handled by the authenticated-status effect.
     } catch (requestError) {
-      if (
-        axios.isAxiosError(requestError) &&
-        requestError.response?.status === 401
-      ) {
-        setError(
-          "Unable to sign in. Check your credentials and account status.",
+      const response =
+        typeof requestError === "object" &&
+        requestError !== null &&
+        "response" in requestError
+          ? (requestError as {
+              response?: {
+                status?: number;
+                data?: { retryAfterSeconds?: number };
+                headers?: Record<string, unknown>;
+              };
+            }).response
+          : undefined;
+
+      if (response?.status === 429) {
+        const bodySeconds = response.data?.retryAfterSeconds;
+        const headerSeconds = Number(
+          response.headers?.["retry-after"],
         );
+
+        startLockout(
+          typeof bodySeconds === "number"
+            ? bodySeconds
+            : headerSeconds,
+        );
+
+        setError(
+          "Too many unsuccessful sign-in attempts. Please wait before trying again.",
+        );
+      } else if (response?.status === 401) {
+        setError("Invalid email or password.");
       } else {
         setError(
           "Authentication is temporarily unavailable. Please try again.",
@@ -124,7 +148,7 @@ export default function Login() {
                 maxLength={255}
                 value={email}
                 onChange={(event) => setEmail(event.target.value)}
-                disabled={submitting}
+                disabled={submitting || isLockedOut}
                 className="nf-focusable w-full rounded-xl border px-4 py-3 text-sm"
                 style={{
                   background: "var(--nf-background)",
@@ -150,7 +174,7 @@ export default function Login() {
                 required
                 value={password}
                 onChange={(event) => setPassword(event.target.value)}
-                disabled={submitting}
+                disabled={submitting || isLockedOut}
                 className="nf-focusable w-full rounded-xl border px-4 py-3 text-sm"
                 style={{
                   background: "var(--nf-background)",
@@ -172,7 +196,7 @@ export default function Login() {
 
             <button
               type="submit"
-              disabled={submitting || status === "loading"}
+              disabled={submitting || status === "loading" || isLockedOut}
               className="nf-button-primary nf-focusable flex w-full items-center justify-center gap-2 rounded-xl px-5 py-3 text-sm font-semibold disabled:cursor-not-allowed disabled:opacity-60"
             >
               {submitting ? (
@@ -188,6 +212,19 @@ export default function Login() {
                 "Sign in"
               )}
             </button>
+            {isLockedOut && (
+              <p
+                role="status"
+                aria-live="polite"
+                className="nf-text-muted text-center text-sm"
+              >
+                Try again in{" "}
+                <span>
+                  {String(Math.floor(remainingSeconds / 60)).padStart(2, "0")}:
+                  {String(remainingSeconds % 60).padStart(2, "0")}
+                </span>
+              </p>
+            )}
           </form>
 
           <div className="mt-5 text-center">

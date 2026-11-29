@@ -1,8 +1,9 @@
-﻿using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using NexaFlow.API.Data;
 using NexaFlow.API.Models;
+using NexaFlow.API.Services.SecurityActivity;
 
 namespace NexaFlow.API.Services.Sessions;
 
@@ -10,7 +11,8 @@ public sealed class AccountSessionSignInService(
     AppDbContext db,
     SignInManager<ApplicationUser> signInManager,
     AccountSessionCreationService sessionCreation,
-    AccountSessionRevocationService sessionRevocation)
+    AccountSessionRevocationService sessionRevocation,
+    AccountSecurityEventWriter eventWriter)
 {
     public async Task<bool> SignInAsync(
         ApplicationUser user,
@@ -54,6 +56,14 @@ public sealed class AccountSessionSignInService(
             user.Id,
             userAgent,
             ct);
+
+        eventWriter.Add(
+            user.Id,
+            AccountSecurityEventType.SignInSucceeded,
+            session.Id,
+            session.UserAgent);
+
+        await db.SaveChangesAsync(ct);
 
         await transaction.CommitAsync(CancellationToken.None);
 
