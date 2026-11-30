@@ -1,3 +1,8 @@
+import {
+  ACCOUNT_SESSION_HEADER,
+  captureAccountSessionRevision,
+  getSelectedAccountSession,
+} from "./accountSessionSelection";
 import axios from "axios";
 import type { AxiosInstance } from "axios";
 
@@ -36,10 +41,22 @@ function isPasswordRecoveryEndpoint(url?: string): boolean {
 
 export function registerApiInterceptors(api: AxiosInstance): void {
   const requestGenerations = new WeakMap<object, number>();
+  const requestSessionRevisions = new WeakMap<object, number>();
 
   api.interceptors.request.use(async (config) => {
     // Capture the generation before any asynchronous work.
     requestGenerations.set(config, captureSessionGeneration());
+
+    const selectedSession = getSelectedAccountSession();
+    const sessionRevision = captureAccountSessionRevision();
+
+    requestSessionRevisions.set(config, sessionRevision);
+
+    if (selectedSession) {
+      config.headers.set(ACCOUNT_SESSION_HEADER, selectedSession);
+    } else {
+      config.headers.delete(ACCOUNT_SESSION_HEADER);
+    }
 
     const method = (config.method ?? "get").toLowerCase();
 
@@ -65,7 +82,8 @@ export function registerApiInterceptors(api: AxiosInstance): void {
 
       if (
         requestGeneration === undefined ||
-        !isCurrentSessionGeneration(requestGeneration)
+        !isCurrentSessionGeneration(requestGeneration) ||
+        captureAccountSessionRevision() !== sessionRevision
       ) {
         throw new axios.CanceledError(
           "Authentication session changed while preparing the request.",
@@ -87,6 +105,20 @@ export function registerApiInterceptors(api: AxiosInstance): void {
 
   api.interceptors.response.use(
     (response) => {
+      const revision = requestSessionRevisions.get(response.config);
+
+      if (
+        revision !== undefined &&
+        revision !== captureAccountSessionRevision()
+      ) {
+        return Promise.reject(
+          new axios.CanceledError(
+            "Response belongs to an outdated account session.",
+            response.config,
+          ),
+        );
+      }
+
       if (hasWorkspaceChanged(response.config)) {
         return Promise.reject(new StaleWorkspaceRequestError());
       }
@@ -111,6 +143,17 @@ export function registerApiInterceptors(api: AxiosInstance): void {
     (error: unknown) => {
       if (axios.isAxiosError(error)) {
         const config = error.config;
+
+        const revision = config
+          ? requestSessionRevisions.get(config)
+          : undefined;
+
+        if (
+          revision !== undefined &&
+          revision !== captureAccountSessionRevision()
+        ) {
+          return Promise.reject(error);
+        }
 
         if (config && hasWorkspaceChanged(config)) {
           return Promise.reject(new StaleWorkspaceRequestError());

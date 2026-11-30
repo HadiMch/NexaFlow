@@ -25,7 +25,7 @@ function createAuth(
     status: userId ? "authenticated" : "anonymous",
     user: userId
       ? {
-          id: userId,
+          sessionId: "1234567890abcdef1234567890abcdef", id: userId,
           email: `${userId}@example.com`,
           workspaces: [],
         }

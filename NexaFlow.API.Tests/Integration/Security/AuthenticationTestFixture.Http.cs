@@ -47,7 +47,7 @@ public sealed partial class AuthenticationTestFixture
         string email,
         string password = Password)
     {
-        return await PostWithCsrfAsync(
+        var response = await PostWithCsrfAsync(
             "/api/auth/login",
             csrfToken,
             new
@@ -55,6 +55,24 @@ public sealed partial class AuthenticationTestFixture
                 Email = email,
                 Password = password
             });
+
+        if (response.IsSuccessStatusCode)
+        {
+            var responseBody = await response.Content
+                .ReadAsStringAsync();
+
+            var authenticatedUser = System.Text.Json.JsonSerializer
+                .Deserialize<NexaFlow.API.DTOs.Auth.AuthenticatedUserDto>(
+                    responseBody,
+                    new System.Text.Json.JsonSerializerOptions(
+                        System.Text.Json.JsonSerializerDefaults.Web));
+
+            Assert.NotNull(authenticatedUser);
+
+            SelectSession(authenticatedUser.SessionId);
+        }
+
+        return response;
     }
 
     public async Task<HttpResponseMessage> PostWithCsrfAsync(

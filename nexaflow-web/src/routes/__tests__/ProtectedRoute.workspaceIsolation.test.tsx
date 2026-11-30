@@ -19,7 +19,7 @@ const workspaceA = "11111111-1111-4111-8111-111111111111";
 const workspaceB = "22222222-2222-4222-8222-222222222222";
 
 const initialUser: AuthenticatedUser = {
-  id: "workspace-isolation-user",
+  sessionId: "1234567890abcdef1234567890abcdef", id: "workspace-isolation-user",
   email: "isolation@example.com",
   workspaces: [
     {

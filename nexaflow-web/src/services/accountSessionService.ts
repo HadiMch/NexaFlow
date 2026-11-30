@@ -6,6 +6,8 @@ import {
   notifySessionExpired,
 } from "./apiSecurity/sessionEvents";
 
+import { broadcastSessionEnd } from "./sessionBroadcast";
+
 import type { AccountSession } from "../types/accountSession";
 
 const ENDPOINT = "/account/sessions";
@@ -26,15 +28,24 @@ export const accountSessionService = {
       `${ENDPOINT}/${encodeURIComponent(session.id)}`,
     );
 
-    if (
-      session.isCurrent &&
-      isCurrentSessionGeneration(generation)
-    ) {
+    if (!isCurrentSessionGeneration(generation)) {
+      return;
+    }
+
+    if (session.isCurrent) {
       notifySessionExpired();
+    } else {
+      broadcastSessionEnd();
     }
   },
 
   async revokeOthers(): Promise<void> {
+    const generation = captureSessionGeneration();
+
     await api.post<void>(`${ENDPOINT}/revoke-others`);
+
+    if (isCurrentSessionGeneration(generation)) {
+      broadcastSessionEnd();
+    }
   },
 };

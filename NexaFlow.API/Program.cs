@@ -40,6 +40,7 @@ builder.Services.AddHttpClient<GroqService>(client =>{
 // ==================================================
 
 builder.Services.AddIdentitySecurity();
+builder.Services.AddMultiAccountAuthentication();
 builder.Services.AddSecurityActivityModule();
 
 if (!builder.Environment.IsEnvironment("Testing"))
@@ -147,6 +148,9 @@ app.UseCors("ReactDevelopment");
 
 // Authentication must run before authorization.
 app.UseAuthentication();
+
+// Remove cookies belonging to expired or revoked account sessions.
+app.UseAccountSessionCookieCleanup();
 
 // Validate CSRF for state-changing requests
 // authenticated with the Identity application cookie.

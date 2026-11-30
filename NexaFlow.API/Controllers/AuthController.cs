@@ -3,8 +3,6 @@ using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
-using NexaFlow.API.Data;
 using NexaFlow.API.DTOs.Auth;
 using NexaFlow.API.Models;
 using NexaFlow.API.Services.Sessions;
@@ -17,7 +15,7 @@ namespace NexaFlow.API.Controllers;
 public sealed class AuthController(
     UserManager<ApplicationUser> userManager,
     SignInManager<ApplicationUser> signInManager,
-    AppDbContext db,
+    AuthenticatedUserResponseService userResponse,
     IAntiforgery antiforgery,
     AccountSessionSignInService sessionSignIn,
     AccountSessionAuditedRevocationService sessionRevocation,
@@ -172,20 +170,31 @@ public sealed class AuthController(
 
         if (!updateResult.Succeeded)
         {
-            await signInManager.SignOutAsync();
-
             return StatusCode(500, new
             {
                 message = "Unable to complete sign-in."
             });
         }
 
-        var response = await BuildUserResponseAsync(user, ct);
+        var response = await userResponse.BuildAsync(user, ct);
 
-        var signedIn = await sessionSignIn.SignInAsync(
-            user,
-            Request.Headers.UserAgent.ToString(),
-            ct);
+        bool signedIn;
+
+        try
+        {
+            signedIn = await sessionSignIn.SignInAsync(
+                user,
+                Request.Headers.UserAgent.ToString(),
+                ct);
+        }
+        catch (AccountSessionCookieBudgetException)
+        {
+            return Conflict(new
+            {
+                code = "session_capacity_reached",
+                message = "The browser session limit has been reached. Sign out of an existing session before continuing."
+            });
+        }
 
         if (!signedIn)
         {
@@ -195,6 +204,16 @@ public sealed class AuthController(
                 message = "Invalid email or password."
             });
         }
+
+        if (!AccountSessionCookieIssuance.TryGetSessionId(
+                HttpContext,
+                out var sessionId))
+        {
+            throw new InvalidOperationException(
+                "Successful sign-in requires a session identifier.");
+        }
+
+        response.SessionId = sessionId.ToString("N");
 
         return Ok(response);
     }
@@ -213,7 +232,18 @@ public sealed class AuthController(
         if (user is null || !user.IsActive)
             return Unauthorized();
 
-        return Ok(await BuildUserResponseAsync(user, ct));
+        if (!AccountSessionAuthenticatedContext.TryGetSessionId(
+                HttpContext,
+                out var sessionId))
+        {
+            return Unauthorized();
+        }
+
+        var response = await userResponse.BuildAsync(user, ct);
+
+        response.SessionId = sessionId.ToString("N");
+
+        return Ok(response);
     }
 
     /// <summary>
@@ -262,35 +292,4 @@ public sealed class AuthController(
         return NoContent();
     }
 
-    private async Task<AuthenticatedUserDto> BuildUserResponseAsync(
-        ApplicationUser user,
-        CancellationToken ct)
-    {
-        var memberships = await db.WorkspaceMemberships
-            .AsNoTracking()
-            .Where(membership =>
-                membership.UserId == user.Id)
-            .Select(membership => new
-            {
-                membership.WorkspaceId,
-                membership.Workspace.Name,
-                membership.Role
-            })
-            .OrderBy(membership => membership.Name)
-            .ToListAsync(ct);
-
-        return new AuthenticatedUserDto
-        {
-            Id = user.Id,
-            Email = user.Email ?? string.Empty,
-            Workspaces = memberships
-                .Select(membership => new UserWorkspaceDto
-                {
-                    Id = membership.WorkspaceId,
-                    Name = membership.Name,
-                    Role = membership.Role.ToString()
-                })
-                .ToList()
-        };
-    }
 }

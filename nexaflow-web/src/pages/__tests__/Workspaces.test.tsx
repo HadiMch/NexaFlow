@@ -37,7 +37,7 @@ describe("Workspace Management page", () => {
     vi.mocked(useAuth).mockReturnValue({
       status: "authenticated",
       user: {
-        id: "test-user",
+        sessionId: "1234567890abcdef1234567890abcdef", id: "test-user",
         email: "owner@example.com",
         workspaces: [ownerWorkspace],
       },

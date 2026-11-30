@@ -1,3 +1,7 @@
+import {
+  getSelectedAccountSession,
+  isValidAccountSessionId,
+} from "./apiSecurity/accountSessionSelection";
 import api, { clearCsrfToken } from "./api";
 
 export interface UserWorkspace {
@@ -7,6 +11,7 @@ export interface UserWorkspace {
 }
 
 export interface AuthenticatedUser {
+  sessionId: string;
   id: string;
   email: string;
   workspaces: UserWorkspace[];
@@ -24,7 +29,11 @@ export const authService = {
       credentials,
     );
 
-    // Do not reuse the anonymous CSRF token after login.
+    if (!isValidAccountSessionId(response.data.sessionId)) {
+      throw new Error("The server returned an invalid session identifier.");
+    }
+
+    // Do not reuse the previous CSRF token after login.
     clearCsrfToken();
 
     return response.data;
@@ -32,6 +41,13 @@ export const authService = {
 
   async getCurrentUser(): Promise<AuthenticatedUser> {
     const response = await api.get<AuthenticatedUser>("/auth/me");
+
+    if (
+      !isValidAccountSessionId(response.data.sessionId) ||
+      response.data.sessionId !== getSelectedAccountSession()
+    ) {
+      throw new Error("The server returned an unexpected account session.");
+    }
 
     return response.data;
   },

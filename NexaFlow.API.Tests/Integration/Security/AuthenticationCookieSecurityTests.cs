@@ -22,7 +22,7 @@ public sealed class AuthenticationCookieSecurityTests
         var cookie = Assert.Single(
             login.Headers.GetValues("Set-Cookie"),
             value => value.StartsWith(
-                "__Host-NexaFlow.Auth=",
+                "__Host-NexaFlow.Auth.",
                 StringComparison.Ordinal));
 
         AssertCookieAttribute(cookie, "HttpOnly");

@@ -60,11 +60,13 @@ public sealed partial class AuthenticationTestFixture : IAsyncDisposable
         _factory.PasswordResetConcurrency;
 
     public AuthenticationTestFixture(
-        bool enablePasswordResetSubmission = false)
+        bool enablePasswordResetSubmission = false,
+        bool enableMultiAccountAuthentication = false)
     {
         _factory = new NexaFlowWebApplicationFactory(
             enableTestAuthentication: false,
-            enablePasswordResetSubmission: enablePasswordResetSubmission);
+            enablePasswordResetSubmission: enablePasswordResetSubmission,
+            enableMultiAccountAuthentication: enableMultiAccountAuthentication);
 
         _scope = _factory.Services.CreateScope();
 

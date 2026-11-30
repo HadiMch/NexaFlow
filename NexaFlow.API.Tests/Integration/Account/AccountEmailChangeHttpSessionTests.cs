@@ -1,4 +1,4 @@
-﻿using System.Net;
+using System.Net;
 using NexaFlow.API.Tests.Integration.Security;
 
 using static NexaFlow.API.Tests.Integration.Account
@@ -110,7 +110,7 @@ public sealed class AccountEmailChangeHttpSessionTests
 
         var cookie = Assert.Single(cookies, value =>
             value.StartsWith(
-                "__Host-NexaFlow.Auth=",
+                "__Host-NexaFlow.Auth.",
                 StringComparison.Ordinal));
 
         return cookie.Split(';', 2)[0];
@@ -124,8 +124,7 @@ public sealed class AccountEmailChangeHttpSessionTests
         using var request = new HttpRequestMessage(
             HttpMethod.Get, "/api/auth/me");
 
-        request.Headers.TryAddWithoutValidation(
-            "Cookie", cookie);
+        AuthenticationCookieReplayHelper.Attach(request.Headers, cookie);
 
         using var response =
             await client.SendAsync(request);

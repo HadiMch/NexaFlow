@@ -20,6 +20,7 @@ public partial class NexaFlowWebApplicationFactory
 {
     private readonly bool _enableTestAuthentication;
     private readonly bool _enablePasswordResetSubmission;
+    private readonly bool _enableMultiAccountAuthentication;
 
     public QueryCountingInterceptor QueryCounter { get; } =
         new();
@@ -40,12 +41,23 @@ public partial class NexaFlowWebApplicationFactory
 
     public NexaFlowWebApplicationFactory(
         bool enableTestAuthentication = false,
-        bool enablePasswordResetSubmission = false)
+        bool enablePasswordResetSubmission = false,
+        bool enableMultiAccountAuthentication = false)
     {
         _enableTestAuthentication =
             enableTestAuthentication;
 
         _enablePasswordResetSubmission = enablePasswordResetSubmission;
+
+        _enableMultiAccountAuthentication =
+            enableMultiAccountAuthentication;
+
+        if (enableTestAuthentication &&
+            enableMultiAccountAuthentication)
+        {
+            throw new ArgumentException(
+                "Multi-account authentication requires real Identity authentication.");
+        }
 
         var configuration = new ConfigurationBuilder()
             .AddUserSecrets<NexaFlowWebApplicationFactory>(

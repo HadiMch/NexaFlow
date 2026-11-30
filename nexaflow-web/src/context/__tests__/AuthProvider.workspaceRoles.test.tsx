@@ -33,7 +33,7 @@ function makeUser(
   includeFirstWorkspace = true,
 ): AuthenticatedUser {
   return {
-    id: "role-refresh-user",
+    sessionId: "1234567890abcdef1234567890abcdef", id: "role-refresh-user",
     email: "roles@example.com",
     workspaces: [
       ...(includeFirstWorkspace

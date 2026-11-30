@@ -8,7 +8,7 @@ import {getWorkspaceId, selectWorkspace,} from "../../../services/workspaceSelec
 vi.mock("../../../services/workspaceSelection", () => ({getWorkspaceId: vi.fn(), selectWorkspace: vi.fn(),}));
 
 const user = {
-  id: "test-user",
+  sessionId: "1234567890abcdef1234567890abcdef", id: "test-user",
   email: "test@example.com",
   workspaces: [{
       id: "11111111-1111-4111-8111-111111111111",

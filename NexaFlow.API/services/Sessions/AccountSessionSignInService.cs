@@ -81,6 +81,14 @@ public sealed class AccountSessionSignInService(
 
         try
         {
+            AccountSessionCookieIssuance.SetSessionId(
+                signInManager.Context,
+                session.Id);
+
+            AccountSessionCookieIssuance.SetExpiration(
+                signInManager.Context,
+                new DateTimeOffset(session.ExpiresAt));
+
             await signInManager.SignInAsync(user, properties);
 
             return true;

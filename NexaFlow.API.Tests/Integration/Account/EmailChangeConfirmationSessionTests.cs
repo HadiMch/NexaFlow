@@ -38,10 +38,7 @@ public sealed class EmailChangeConfirmationSessionTests
             fixture.CreateCookieReplayClient();
 
         Assert.True(
-            replayClient.DefaultRequestHeaders
-                .TryAddWithoutValidation(
-                    "Cookie",
-                    originalCookie));
+            AuthenticationCookieReplayHelper.Attach(replayClient.DefaultRequestHeaders, originalCookie));
 
         using var before =
             await replayClient.GetAsync(
@@ -205,10 +202,7 @@ public sealed class EmailChangeConfirmationSessionTests
             fixture.CreateCookieReplayClient();
 
         Assert.True(
-            replayClient.DefaultRequestHeaders
-                .TryAddWithoutValidation(
-                    "Cookie",
-                    originalCookie));
+            AuthenticationCookieReplayHelper.Attach(replayClient.DefaultRequestHeaders, originalCookie));
 
         using var replayResponse =
             await replayClient.GetAsync(
@@ -230,7 +224,7 @@ public sealed class EmailChangeConfirmationSessionTests
         var cookie = Assert.Single(
             cookies!,
             item => item.StartsWith(
-                AuthCookieName + "=",
+                AuthCookieName + ".",
                 StringComparison.Ordinal));
 
         return cookie.Split(';', 2)[0];

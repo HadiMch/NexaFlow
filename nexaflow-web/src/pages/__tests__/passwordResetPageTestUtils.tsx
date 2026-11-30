@@ -37,7 +37,7 @@ export function createAuth(
     status,
     user: status === "authenticated"
       ? {
-          id: "unrelated-account",
+          sessionId: "1234567890abcdef1234567890abcdef", id: "unrelated-account",
           email: "unrelated@example.com",
           workspaces: [],
         }

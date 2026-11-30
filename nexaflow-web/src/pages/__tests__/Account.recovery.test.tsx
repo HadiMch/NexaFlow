@@ -19,7 +19,7 @@ vi.mock("../../context/AuthContext", () => ({
   useAuth: () => ({
     status: "authenticated",
     user: {
-      id: "account-user",
+      sessionId: "1234567890abcdef1234567890abcdef", id: "account-user",
       email: "account@example.com",
       workspaces: [],
     },

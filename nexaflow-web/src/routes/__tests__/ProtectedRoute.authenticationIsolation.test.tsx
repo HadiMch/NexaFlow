@@ -1,4 +1,4 @@
-﻿import { act, fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { useState } from "react";
 import { MemoryRouter, Route, Routes } from "react-router";
@@ -16,7 +16,7 @@ import {
 import ProtectedRoute from "../ProtectedRoute";
 
 const accountA: AuthenticatedUser = {
-  id: "account-a",
+  sessionId: "1234567890abcdef1234567890abcdef", id: "account-a",
   email: "account-a@example.com",
   workspaces: [
     {
@@ -29,6 +29,7 @@ const accountA: AuthenticatedUser = {
 
 const accountB: AuthenticatedUser = {
   ...accountA,
+  sessionId: "abcdef1234567890abcdef1234567890",
   id: "account-b",
   email: "account-b@example.com",
 };

@@ -1,4 +1,4 @@
-﻿using System.Net;
+using System.Net;
 using Microsoft.EntityFrameworkCore;
 using NexaFlow.API.Tests.Integration.Security;
 
@@ -38,7 +38,7 @@ public sealed class AccountSessionTwoFactorSecurityTests
             Assert.DoesNotContain(
                 cookies,
                 cookie => cookie.StartsWith(
-                    "__Host-NexaFlow.Auth=",
+                    "__Host-NexaFlow.Auth.",
                     StringComparison.Ordinal));
         }
 

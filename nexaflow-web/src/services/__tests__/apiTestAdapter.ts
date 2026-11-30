@@ -1,3 +1,4 @@
+import { clearAccountSession } from "../apiSecurity/accountSessionSelection";
 import type { AxiosAdapter } from "axios";
 import api, { clearCsrfToken } from "../api";
 
@@ -24,11 +25,13 @@ export function createApiTestHarness(): ApiTestHarness {
   const requests: RecordedApiRequest[] = [];
   let csrfRequests = 0;
 
+  clearAccountSession();
   clearCsrfToken();
   clearWorkspace();
 
   initializeWorkspace({
     id: "test-user",
+        sessionId: "1234567890abcdef1234567890abcdef",
     email: "test@example.com",
     workspaces: [
       {
@@ -62,6 +65,7 @@ export function createApiTestHarness(): ApiTestHarness {
     if (url === "/auth/login" || url === "/auth/me") {
       data = {
         id: "test-user",
+        sessionId: "1234567890abcdef1234567890abcdef",
         email: "test@example.com",
         workspaces: [],
       };
@@ -88,6 +92,7 @@ export function createApiTestHarness(): ApiTestHarness {
 
     restore() {
       api.defaults.adapter = originalAdapter;
+      clearAccountSession();
       clearCsrfToken();
       clearWorkspace();
     },

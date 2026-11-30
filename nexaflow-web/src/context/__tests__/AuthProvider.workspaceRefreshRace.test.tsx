@@ -30,7 +30,7 @@ function makeUser(
   workspaceId: string,
 ): AuthenticatedUser {
   return {
-    id,
+    sessionId: "1234567890abcdef1234567890abcdef", id,
     email: `${id}@example.com`,
     workspaces: [
       {

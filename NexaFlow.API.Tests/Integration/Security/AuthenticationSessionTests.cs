@@ -44,7 +44,7 @@ public sealed class AuthenticationSessionTests
         Assert.Contains(
             login.Headers.GetValues("Set-Cookie"),
             cookie => cookie.Contains(
-                "__Host-NexaFlow.Auth="));
+                "__Host-NexaFlow.Auth."));
 
         var loginUser = await login.Content
             .ReadFromJsonAsync<AuthenticatedUserDto>();

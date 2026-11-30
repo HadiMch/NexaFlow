@@ -71,7 +71,7 @@ describe('AI chat session isolation', () => {
     const pending = createPendingResponse()
 
     initializeWorkspace({
-      id: 'account-a',
+      sessionId: "1234567890abcdef1234567890abcdef", id: 'account-a',
       email: 'account-a@example.com',
       workspaces: [
         { id: 'workspace-a', name: 'Workspace A', role: 'Owner' },
@@ -87,7 +87,7 @@ describe('AI chat session isolation', () => {
     })
 
     initializeWorkspace({
-      id: 'account-b',
+      sessionId: "abcdef1234567890abcdef1234567890", id: 'account-b',
       email: 'account-b@example.com',
       workspaces: [
         { id: 'workspace-b', name: 'Workspace B', role: 'Owner' },

@@ -6,7 +6,7 @@ import {
 } from "../workspacePermissions";
 
 const user: AuthenticatedUser = {
-  id: "test-user",
+  sessionId: "1234567890abcdef1234567890abcdef", id: "test-user",
   email: "test@example.com",
   workspaces: [
     {

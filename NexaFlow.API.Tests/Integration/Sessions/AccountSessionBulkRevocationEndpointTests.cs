@@ -1,4 +1,4 @@
-﻿using System.Net;
+using System.Net;
 using System.Net.Http.Json;
 using NexaFlow.API.DTOs.Sessions;
 using NexaFlow.API.Tests.Integration.Security;
@@ -28,7 +28,7 @@ public sealed class AccountSessionBulkRevocationEndpointTests
 
             cookies.Add(login.Headers.GetValues("Set-Cookie")
                 .Single(cookie => cookie.StartsWith(
-                    "__Host-NexaFlow.Auth=",
+                    "__Host-NexaFlow.Auth.",
                     StringComparison.Ordinal))
                 .Split(';', 2)[0]);
         }
@@ -56,8 +56,7 @@ public sealed class AccountSessionBulkRevocationEndpointTests
                 HttpMethod.Get,
                 "/api/auth/me");
 
-            request.Headers.TryAddWithoutValidation(
-                "Cookie", cookies[i]);
+            Assert.True(AuthenticationCookieReplayHelper.Attach(request.Headers, cookies[i]));
 
             using var replay = await replayClient.SendAsync(request);
 

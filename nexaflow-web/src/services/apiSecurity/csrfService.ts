@@ -1,4 +1,8 @@
 import type { AxiosInstance } from "axios";
+import {
+  getSelectedAccountSession,
+  captureAccountSessionRevision,
+} from "./accountSessionSelection";
 
 interface CsrfResponse {
   token: string;
@@ -7,14 +11,31 @@ interface CsrfResponse {
 let csrfToken: string | null = null;
 let csrfRequest: Promise<string> | null = null;
 let csrfGeneration = 0;
+let csrfSession: string | null = null;
+let csrfRevision = -1;
 
 export function clearCsrfToken(): void {
   csrfGeneration += 1;
   csrfToken = null;
   csrfRequest = null;
+  csrfSession = null;
+  csrfRevision = -1;
 }
 
 export async function getCsrfToken(api: AxiosInstance): Promise<string> {
+  const selectedSession = getSelectedAccountSession();
+
+  const revision = captureAccountSessionRevision();
+
+  if (
+    csrfSession !== selectedSession ||
+    csrfRevision !== revision
+  ) {
+    clearCsrfToken();
+    csrfSession = selectedSession;
+    csrfRevision = revision;
+  }
+
   if (csrfToken !== null) {
     return csrfToken;
   }
@@ -32,7 +53,10 @@ export async function getCsrfToken(api: AxiosInstance): Promise<string> {
       throw new Error("The server returned an invalid CSRF token.");
     }
 
-    if (csrfGeneration !== generation) {
+    if (
+      csrfGeneration !== generation ||
+      captureAccountSessionRevision() !== revision
+    ) {
       throw new Error("The authentication session changed.");
     }
 

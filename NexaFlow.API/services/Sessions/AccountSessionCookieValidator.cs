@@ -48,6 +48,11 @@ public static class AccountSessionCookieValidator
         if (!valid)
         {
             context.RejectPrincipal();
+            return;
         }
+
+        AccountSessionAuthenticatedContext.SetSessionId(
+            context.HttpContext,
+            sessionId);
     }
 }

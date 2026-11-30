@@ -3,6 +3,7 @@ import AuthProvider from "../AuthProvider";
 import AuthTestConsumer from "./AuthTestConsumer";
 
 export const mockUser = {
+  sessionId: "1234567890abcdef1234567890abcdef",
   id: "user-123",
   email: "test@example.com",
   workspaces: [{

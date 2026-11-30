@@ -28,7 +28,7 @@ const workspaceId = "11111111-1111-4111-8111-111111111111";
 
 function makeUser(role: string): AuthenticatedUser {
   return {
-    id: "workspace-refresh-user",
+    sessionId: "1234567890abcdef1234567890abcdef", id: "workspace-refresh-user",
     email: "refresh@example.com",
     workspaces: [
       {

@@ -1,4 +1,4 @@
-﻿using System.Net;
+using System.Net;
 using System.Text.Json;
 using NexaFlow.API.Tests.Integration.Security;
 
@@ -95,7 +95,7 @@ public sealed class AccountLoginLockoutTests
             lockedResponse.Headers.Contains("Set-Cookie") &&
             lockedResponse.Headers.GetValues("Set-Cookie")
                 .Any(value => value.StartsWith(
-                    "__Host-NexaFlow.Auth=",
+                    "__Host-NexaFlow.Auth.",
                     StringComparison.Ordinal)));
     }
 

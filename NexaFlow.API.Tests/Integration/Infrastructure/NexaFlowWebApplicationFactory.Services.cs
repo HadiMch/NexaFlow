@@ -8,6 +8,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Hosting;
 using NexaFlow.API.Data;
+using NexaFlow.API.Extensions;
 using NexaFlow.API.Services.Email;
 using NexaFlow.API.Tests.Helpers;
 using NexaFlow.API.Tests.Helpers.Email;
@@ -60,6 +61,11 @@ public partial class NexaFlowWebApplicationFactory
 
             services.AddSingleton<IEmailSender>(
                 EmailSender);
+
+            if (_enableMultiAccountAuthentication)
+            {
+                services.AddMultiAccountAuthentication();
+            }
 
             if (_enableTestAuthentication)
             {

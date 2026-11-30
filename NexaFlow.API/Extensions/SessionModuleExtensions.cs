@@ -16,7 +16,9 @@ public static class SessionModuleExtensions
         services.AddScoped<AccountSessionActivityService>();
         services.AddScoped<AccountSessionReadService>();
         services.AddScoped<AccountSessionSignInService>();
+        services.AddScoped<AuthenticatedUserResponseService>();
         services.AddScoped<AccountSessionValidationService>();
+        services.AddScoped<AccountSessionStaleCookieService>();
         services.AddScoped<AccountSessionRevocationService>();
         services.AddScoped<AccountSessionAuditedRevocationService>();
 

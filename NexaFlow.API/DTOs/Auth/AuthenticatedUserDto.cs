@@ -6,6 +6,8 @@ public sealed class AuthenticatedUserDto
 
     public string Email { get; set; } = string.Empty;
 
+    public string SessionId { get; set; } = string.Empty;
+
     public IReadOnlyList<UserWorkspaceDto> Workspaces { get; set; }
         = [];
 }

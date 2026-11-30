@@ -93,7 +93,7 @@ describe("API workspace request isolation", () => {
     clearWorkspace();
 
     initializeWorkspace({
-      id: "user-without-workspaces",
+      sessionId: "1234567890abcdef1234567890abcdef", id: "user-without-workspaces",
       email: "empty@example.com",
       workspaces: [],
     });
@@ -106,7 +106,7 @@ it("blocks a mutation if the workspace changes while fetching CSRF", async () =>
   const secondWorkspaceId = "22222222-2222-4222-8222-222222222222";
 
   const user = {
-    id: "test-user",
+    sessionId: "1234567890abcdef1234567890abcdef", id: "test-user",
     email: "test@example.com",
     workspaces: [
       {
@@ -167,7 +167,7 @@ it("blocks a mutation if the workspace changes while fetching CSRF", async () =>
     const secondWorkspaceId = "22222222-2222-4222-8222-222222222222";
 
     const user = {
-        id: "test-user",
+        sessionId: "1234567890abcdef1234567890abcdef", id: "test-user",
         email: "test@example.com",
         workspaces: [
         {

@@ -11,7 +11,7 @@ vi.mock("../../context/AuthContext", () => ({
 }));
 
 const emptyUser = {
-  id: "test-user",
+  sessionId: "1234567890abcdef1234567890abcdef", id: "test-user",
   email: "member@example.com",
   workspaces: [],
 };

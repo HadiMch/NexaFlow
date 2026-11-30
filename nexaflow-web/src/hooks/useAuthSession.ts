@@ -1,3 +1,7 @@
+import {
+  selectAccountSession,
+  clearAccountSession,
+} from "../services/apiSecurity/accountSessionSelection";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import axios from "axios";
 
@@ -46,6 +50,7 @@ export default function useAuthSession(): AuthContextValue {
     // Block responses from the previous authentication session.
     invalidateSessionGeneration();
 
+    clearAccountSession();
     clearCsrfToken();
     clearWorkspace();
 
@@ -113,6 +118,7 @@ export default function useAuthSession(): AuthContextValue {
 
         if (isUnauthorized(error)) {
           // Anonymous startup must not broadcast logout.
+          clearAccountSession();
           clearCsrfToken();
           clearWorkspace();
           setUser(null);
@@ -160,6 +166,7 @@ export default function useAuthSession(): AuthContextValue {
         if (wasAuthenticated) {
           endSessionAcrossTabs();
         } else {
+          clearAccountSession();
           clearCsrfToken();
           clearWorkspace();
           setUser(null);
@@ -182,6 +189,8 @@ export default function useAuthSession(): AuthContextValue {
       }
 
       resetSessionExpiration();
+      selectAccountSession(authenticatedUser.sessionId);
+      clearCsrfToken();
       initializeWorkspace(authenticatedUser);
       setUser(authenticatedUser);
       setStatus("authenticated");

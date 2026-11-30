@@ -72,7 +72,7 @@ public sealed class AuthenticationMultiSessionTests
         return response.Headers
             .GetValues("Set-Cookie")
             .Single(cookie => cookie.StartsWith(
-                "__Host-NexaFlow.Auth=",
+                "__Host-NexaFlow.Auth.",
                 StringComparison.Ordinal))
             .Split(';', 2)[0];
     }
@@ -85,9 +85,7 @@ public sealed class AuthenticationMultiSessionTests
             HttpMethod.Get,
             "/api/auth/me");
 
-        request.Headers.TryAddWithoutValidation(
-            "Cookie",
-            cookie);
+        AuthenticationCookieReplayHelper.Attach(request.Headers, cookie);
 
         using var response = await client.SendAsync(request);
 

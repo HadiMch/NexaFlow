@@ -1,4 +1,4 @@
-﻿using System.Net;
+using System.Net;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -98,7 +98,7 @@ public sealed class AccountSessionDeterministicConcurrencyTests
             Assert.DoesNotContain(
                 cookies,
                 cookie => cookie.StartsWith(
-                    "__Host-NexaFlow.Auth=",
+                    "__Host-NexaFlow.Auth.",
                     StringComparison.Ordinal));
         }
 

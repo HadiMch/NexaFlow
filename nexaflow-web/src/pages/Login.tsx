@@ -4,6 +4,7 @@ import { LockKeyhole, LoaderCircle, ShieldCheck } from "lucide-react";
 
 import { useAuth } from "../context/AuthContext";
 import useLoginLockout from "../hooks/useLoginLockout";
+import { getLoginError } from "../utils/loginErrors";
 
 interface LoginLocationState {
   from?: string;
@@ -57,41 +58,13 @@ export default function Login() {
 
       // Navigation is handled by the authenticated-status effect.
     } catch (requestError) {
-      const response =
-        typeof requestError === "object" &&
-        requestError !== null &&
-        "response" in requestError
-          ? (requestError as {
-              response?: {
-                status?: number;
-                data?: { retryAfterSeconds?: number };
-                headers?: Record<string, unknown>;
-              };
-            }).response
-          : undefined;
+      const result = getLoginError(requestError);
 
-      if (response?.status === 429) {
-        const bodySeconds = response.data?.retryAfterSeconds;
-        const headerSeconds = Number(
-          response.headers?.["retry-after"],
-        );
-
-        startLockout(
-          typeof bodySeconds === "number"
-            ? bodySeconds
-            : headerSeconds,
-        );
-
-        setError(
-          "Too many unsuccessful sign-in attempts. Please wait before trying again.",
-        );
-      } else if (response?.status === 401) {
-        setError("Invalid email or password.");
-      } else {
-        setError(
-          "Authentication is temporarily unavailable. Please try again.",
-        );
+      if (result.lockoutSeconds !== undefined) {
+        startLockout(result.lockoutSeconds);
       }
+
+      setError(result.message);
     } finally {
       setSubmitting(false);
     }

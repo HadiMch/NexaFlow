@@ -27,7 +27,7 @@ public sealed class AuthenticationAccountDeactivationTests
             .GetValues("Set-Cookie")
             .Single(cookie =>
                 cookie.StartsWith(
-                    "__Host-NexaFlow.Auth=",
+                    "__Host-NexaFlow.Auth.",
                     StringComparison.Ordinal))
             .Split(';', 2)[0];
 
@@ -39,9 +39,7 @@ public sealed class AuthenticationAccountDeactivationTests
                 HttpMethod.Get,
                 "/api/auth/me");
 
-            request.Headers.TryAddWithoutValidation(
-                "Cookie",
-                authCookie);
+            AuthenticationCookieReplayHelper.Attach(request.Headers, authCookie);
 
             using var response = await replayClient.SendAsync(request);
 

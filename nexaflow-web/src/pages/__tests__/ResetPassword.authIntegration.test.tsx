@@ -41,7 +41,7 @@ vi.mock("../../services/sessionBroadcast", () => ({
 }));
 
 const authenticatedUser = {
-  id: "test-user",
+  sessionId: "1234567890abcdef1234567890abcdef", id: "test-user",
   email: "test@example.com",
   workspaces: [],
 };

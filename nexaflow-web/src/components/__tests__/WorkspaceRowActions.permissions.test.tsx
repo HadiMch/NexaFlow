@@ -21,7 +21,7 @@ vi.mock("../../services/workspaceSelection", () => ({
 }));
 
 const user = {
-  id: "user-123",
+  sessionId: "1234567890abcdef1234567890abcdef", id: "user-123",
   email: "test@example.com",
   workspaces: [
     {
