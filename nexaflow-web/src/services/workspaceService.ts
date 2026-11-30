@@ -1,4 +1,4 @@
-﻿import api from "./api";
+import api from "./api";
 import type { WorkspaceRole } from "./workspacePermissions";
 
 export interface Workspace {
@@ -69,6 +69,18 @@ export const workspaceService = {
     const response = await api.post<WorkspaceMember>(
       `${workspacePath(workspaceId)}/members`,
       { userId: userId.trim() },
+    );
+
+    return response.data;
+  },
+
+  async addMemberByEmail(
+    workspaceId: string,
+    email: string,
+  ): Promise<WorkspaceMember> {
+    const response = await api.post<WorkspaceMember>(
+      `${workspacePath(workspaceId)}/members/by-email`,
+      { email: email.trim() },
     );
 
     return response.data;

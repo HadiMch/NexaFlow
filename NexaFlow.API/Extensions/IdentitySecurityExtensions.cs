@@ -101,6 +101,7 @@ public static class IdentitySecurityExtensions
         services.AddScoped<WorkspaceRequestContext>();
         services.AddScoped<WorkspaceMembershipService>();
         services.AddScoped<WorkspaceMemberAdditionService>();
+        services.AddScoped<WorkspaceMemberEmailAdditionService>();
         services.AddScoped<WorkspaceService>();
 
         services.AddSessionModule();
