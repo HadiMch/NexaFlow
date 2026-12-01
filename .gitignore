@@ -28,3 +28,12 @@
 
 # Logs
 *.log
+
+# Cryptographic key material
+*.pfx
+*.p12
+*.pem
+*.key
+**/key-*.xml
+**/invitation-keys/
+**/data-protection-keys/

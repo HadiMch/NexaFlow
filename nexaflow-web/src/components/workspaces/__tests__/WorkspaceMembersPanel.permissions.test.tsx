@@ -1,14 +1,12 @@
+import { workspaceInvitationService } from "../../../services/workspaceInvitationService";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
 
 import WorkspaceMembersPanel from "../WorkspaceMembersPanel";
 import { workspaceService } from "../../../services/workspaceService";
-import type { WorkspaceMember } from "../../../services/workspaceService";
 vi.mock("../../../services/workspaceService", () => ({
   workspaceService: {
     getMembers: vi.fn(),
-    addMember: vi.fn(),
     updateMemberRole: vi.fn(),
     removeMember: vi.fn(),
   },
@@ -23,9 +21,10 @@ import {
 describe("WorkspaceMembersPanel - permissions", () => {
   beforeEach(() => {
     vi.resetAllMocks();
+    vi.mocked(workspaceInvitationService.getAll).mockResolvedValue([]);
   });
 
-it("shows Add Member controls to Owners", async () => {
+it("shows invitation controls to Owners", async () => {
     vi.mocked(workspaceService.getMembers).mockResolvedValue([member]);
 
     render(
@@ -39,10 +38,10 @@ it("shows Add Member controls to Owners", async () => {
     expect(await screen.findByText(member.email)).toBeInTheDocument();
 
     expect(
-      screen.getByRole("textbox", { name: /User ID/i }),
+      screen.getByRole("textbox", { name: /Recipient email/i }),
     ).toBeInTheDocument();
 
-    expect(screen.getByRole("button", { name: "Add Member" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Send Invitation" })).toBeDisabled();
   });
 
 it("keeps member listing read-only for Admins", async () => {
@@ -59,58 +58,16 @@ it("keeps member listing read-only for Admins", async () => {
     expect(await screen.findByText(member.email)).toBeInTheDocument();
 
     expect(
-      screen.queryByRole("button", { name: "Add Member" }),
+      screen.queryByRole("button", { name: "Send Invitation" }),
     ).not.toBeInTheDocument();
 
     expect(
-      screen.queryByRole("textbox", { name: /User ID/i }),
+      screen.queryByRole("textbox", { name: /Recipient email/i }),
     ).not.toBeInTheDocument();
 
     expect(
       screen.queryByRole("button", { name: "Remove" }),
     ).not.toBeInTheDocument();
-  });
-
-it("refreshes the member list after an Owner adds a user", async () => {
-    const user = userEvent.setup();
-
-    const newMember: WorkspaceMember = {
-      ...member,
-      userId: "new-member-456",
-      email: "new.member@example.com",
-    };
-
-    vi.mocked(workspaceService.getMembers)
-      .mockResolvedValueOnce([member])
-      .mockResolvedValueOnce([member, newMember]);
-
-    vi.mocked(workspaceService.addMember).mockResolvedValue(newMember);
-
-    render(
-      <WorkspaceMembersPanel
-        workspaceId={workspaceA}
-        currentUserId="owner-123"
-        isOwner={true}
-      />,
-    );
-
-    await screen.findByText(member.email);
-
-    await user.type(
-      screen.getByRole("textbox", { name: /User ID/i }),
-      newMember.userId,
-    );
-
-    await user.click(screen.getByRole("button", { name: "Add Member" }));
-
-    expect(await screen.findByText(newMember.email)).toBeInTheDocument();
-
-    expect(workspaceService.addMember).toHaveBeenCalledWith(
-      workspaceA,
-      newMember.userId,
-    );
-
-    expect(workspaceService.getMembers).toHaveBeenCalledTimes(2);
   });
 
 it("allows Owners to remove ordinary Members", async () => {
@@ -172,3 +129,12 @@ it("does not allow Owners to remove themselves or another Owner", async () => {
     ).not.toBeInTheDocument();
   });
 });
+
+
+vi.mock("../../../services/workspaceInvitationService", () => ({
+  workspaceInvitationService: {
+    getAll: vi.fn().mockResolvedValue([]),
+    issue: vi.fn(),
+    revoke: vi.fn(),
+  },
+}));

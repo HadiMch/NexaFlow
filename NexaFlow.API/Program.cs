@@ -55,6 +55,7 @@ if (!builder.Environment.IsEnvironment("Testing"))
         AccountSessionRetentionWorker>();
 }
 builder.Services.AddAccountModule(builder.Configuration);
+builder.Services.AddWorkspaceInvitationModule(builder.Configuration);
 builder.Services.AddEmailModule(builder.Configuration);
 builder.Services.AddAccountSecurityNotificationModule(
     builder.Configuration);
@@ -110,6 +111,7 @@ builder.Services.AddCors(options =>{
 
 builder.Services.AddAiRateLimiting();
 builder.Services.AddAccountRateLimiting();
+builder.Services.AddWorkspaceInvitationRateLimiting();
 
 // ==================================================
 // 9. BUILD APPLICATION

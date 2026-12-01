@@ -24,6 +24,10 @@ public class AppDbContext : IdentityDbContext<ApplicationUser>
 
     public DbSet<WorkspaceMembership> WorkspaceMemberships { get; set; } = null!;
 
+    public DbSet<WorkspaceInvitation> WorkspaceInvitations { get; set; } = null!;
+
+    public DbSet<WorkspaceInvitationDelivery> WorkspaceInvitationDeliveries { get; set; } = null!;
+
     public DbSet<PendingEmailChange> PendingEmailChanges { get; set; } = null!;
 
     public DbSet<PendingPasswordReset> PendingPasswordResets { get; set; } = null!;
@@ -39,6 +43,12 @@ public class AppDbContext : IdentityDbContext<ApplicationUser>
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);
+
+        modelBuilder.ApplyConfiguration(
+            new WorkspaceInvitationConfiguration());
+
+        modelBuilder.ApplyConfiguration(
+            new WorkspaceInvitationDeliveryConfiguration());
 
         modelBuilder.ApplyConfiguration(
             new AccountSessionConfiguration());

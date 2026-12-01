@@ -1,4 +1,4 @@
-﻿import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { AxiosError } from "axios";
 
 import api from "../api";
@@ -92,21 +92,6 @@ describe("workspaceService", () => {
     );
   });
 
-  it("adds a member without assigning privileged roles", async () => {
-    vi.mocked(api.post).mockResolvedValueOnce({
-      data: member,
-    });
-
-    await workspaceService.addMember(
-      workspaceId,
-      ` ${userId} `,
-    );
-
-    expect(api.post).toHaveBeenCalledWith(
-      `/workspaces/${workspaceId}/members`,
-      { userId },
-    );
-  });
 
   it("updates a member role through its own endpoint", async () => {
     vi.mocked(api.patch).mockResolvedValueOnce({

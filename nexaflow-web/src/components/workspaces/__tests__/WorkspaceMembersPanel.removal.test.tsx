@@ -1,3 +1,4 @@
+import { workspaceInvitationService } from "../../../services/workspaceInvitationService";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -7,7 +8,6 @@ import { workspaceService } from "../../../services/workspaceService";
 vi.mock("../../../services/workspaceService", () => ({
   workspaceService: {
     getMembers: vi.fn(),
-    addMember: vi.fn(),
     updateMemberRole: vi.fn(),
     removeMember: vi.fn(),
   },
@@ -21,6 +21,7 @@ import {
 describe("WorkspaceMembersPanel - removal", () => {
   beforeEach(() => {
     vi.resetAllMocks();
+    vi.mocked(workspaceInvitationService.getAll).mockResolvedValue([]);
   });
 
 it("does not remove a member when confirmation is cancelled", async () => {
@@ -130,3 +131,12 @@ it("displays an error when member removal fails", async () => {
     expect(workspaceService.getMembers).toHaveBeenCalledTimes(1);
   });
 });
+
+
+vi.mock("../../../services/workspaceInvitationService", () => ({
+  workspaceInvitationService: {
+    getAll: vi.fn().mockResolvedValue([]),
+    issue: vi.fn(),
+    revoke: vi.fn(),
+  },
+}));

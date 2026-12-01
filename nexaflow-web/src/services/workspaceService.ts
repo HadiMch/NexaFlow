@@ -62,30 +62,6 @@ export const workspaceService = {
     return response.data;
   },
 
-  async addMember(
-    workspaceId: string,
-    userId: string,
-  ): Promise<WorkspaceMember> {
-    const response = await api.post<WorkspaceMember>(
-      `${workspacePath(workspaceId)}/members`,
-      { userId: userId.trim() },
-    );
-
-    return response.data;
-  },
-
-  async addMemberByEmail(
-    workspaceId: string,
-    email: string,
-  ): Promise<WorkspaceMember> {
-    const response = await api.post<WorkspaceMember>(
-      `${workspacePath(workspaceId)}/members/by-email`,
-      { email: email.trim() },
-    );
-
-    return response.data;
-  },
-
   async updateMemberRole(
     workspaceId: string,
     userId: string,

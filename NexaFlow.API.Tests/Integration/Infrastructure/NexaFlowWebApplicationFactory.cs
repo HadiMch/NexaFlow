@@ -21,6 +21,7 @@ public partial class NexaFlowWebApplicationFactory
     private readonly bool _enableTestAuthentication;
     private readonly bool _enablePasswordResetSubmission;
     private readonly bool _enableMultiAccountAuthentication;
+    private readonly bool _allowInvitationTestQueue;
 
     public QueryCountingInterceptor QueryCounter { get; } =
         new();
@@ -42,7 +43,8 @@ public partial class NexaFlowWebApplicationFactory
     public NexaFlowWebApplicationFactory(
         bool enableTestAuthentication = false,
         bool enablePasswordResetSubmission = false,
-        bool enableMultiAccountAuthentication = false)
+        bool enableMultiAccountAuthentication = false,
+        bool allowInvitationTestQueue = true)
     {
         _enableTestAuthentication =
             enableTestAuthentication;
@@ -51,6 +53,8 @@ public partial class NexaFlowWebApplicationFactory
 
         _enableMultiAccountAuthentication =
             enableMultiAccountAuthentication;
+
+        _allowInvitationTestQueue = allowInvitationTestQueue;
 
         if (enableTestAuthentication &&
             enableMultiAccountAuthentication)
@@ -117,6 +121,10 @@ public partial class NexaFlowWebApplicationFactory
                             TestConnectionString,
 
                         ["Email:Enabled"] = "false",
+
+                        ["WorkspaceInvitationDelivery:Enabled"] = "false",
+                        ["WorkspaceInvitations:AllowTestQueue"] =
+                            _allowInvitationTestQueue ? "true" : "false",
 
                         ["AccountSecurityNotifications:Enabled"] =
                             "false",

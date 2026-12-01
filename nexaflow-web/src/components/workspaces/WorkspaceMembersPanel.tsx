@@ -1,8 +1,7 @@
 import { RefreshCw, UsersRound } from "lucide-react";
 
 import Button from "../ui/Button";
-import WorkspaceMemberAddForm from "./WorkspaceMemberAddForm";
-import WorkspaceMemberEmailAddForm from "./WorkspaceMemberEmailAddForm";
+import WorkspaceInvitationsPanel from "./WorkspaceInvitationsPanel";
 import WorkspaceMemberList from "./WorkspaceMemberList";
 import WorkspaceMemberRemovalDialog from "./WorkspaceMemberRemovalDialog";
 import useWorkspaceMembers from "./useWorkspaceMembers";
@@ -56,19 +55,9 @@ export default function WorkspaceMembersPanel({
       </div>
 
       {isOwner && (
-        <WorkspaceMemberEmailAddForm
-          key={`email:${workspaceId}`}
+        <WorkspaceInvitationsPanel
+          key={`${currentUserId}:${workspaceId}`}
           workspaceId={workspaceId}
-          onAdded={refresh}
-        />
-      )}
-
-      {isOwner && (
-        <WorkspaceMemberAddForm
-          key={workspaceId}
-          workspaceId={workspaceId}
-          currentUserId={currentUserId}
-          onAdded={refresh}
         />
       )}
 

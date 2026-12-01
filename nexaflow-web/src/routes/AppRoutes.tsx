@@ -20,6 +20,10 @@ const ConfirmEmailChange = lazy(
 const ForgotPassword = lazy(() => import("../pages/ForgotPassword"));
 const ResetPassword = lazy(() => import("../pages/ResetPassword"));
 
+const WorkspaceInvitation = lazy(
+  () => import("../pages/WorkspaceInvitation"),
+);
+
 function LazyPage({ children }: { children: React.ReactNode }) {
   return <Suspense fallback={<PageLoader />}>{children}</Suspense>;
 }
@@ -52,6 +56,15 @@ export default function AppRoutes() {
         element={
           <LazyPage>
             <ConfirmEmailChange />
+          </LazyPage>
+        }
+      />
+
+      <Route
+        path="/workspaces/invitation"
+        element={
+          <LazyPage>
+            <WorkspaceInvitation />
           </LazyPage>
         }
       />

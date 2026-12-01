@@ -729,6 +729,185 @@ namespace NexaFlow.API.Migrations
                     b.ToTable("Workspaces");
                 });
 
+            modelBuilder.Entity("NexaFlow.API.Models.WorkspaceInvitation", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime?>("AcceptedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("AcceptedByUserId")
+                        .HasMaxLength(450)
+                        .HasColumnType("character varying(450)");
+
+                    b.Property<Guid>("ConcurrencyStamp")
+                        .IsConcurrencyToken()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime?>("DeclinedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime>("ExpiresAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("InvitedByUserId")
+                        .IsRequired()
+                        .HasMaxLength(450)
+                        .HasColumnType("character varying(450)");
+
+                    b.Property<string>("NormalizedRecipientEmail")
+                        .IsRequired()
+                        .HasMaxLength(256)
+                        .HasColumnType("character varying(256)");
+
+                    b.Property<string>("RecipientEmail")
+                        .IsRequired()
+                        .HasMaxLength(254)
+                        .HasColumnType("character varying(254)");
+
+                    b.Property<DateTime?>("RevokedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("TokenHash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<Guid>("WorkspaceId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AcceptedByUserId");
+
+                    b.HasIndex("ExpiresAt");
+
+                    b.HasIndex("InvitedByUserId");
+
+                    b.HasIndex("TokenHash")
+                        .IsUnique();
+
+                    b.HasIndex("WorkspaceId", "NormalizedRecipientEmail")
+                        .IsUnique()
+                        .HasDatabaseName("UX_WorkspaceInvitations_PendingRecipient")
+                        .HasFilter("\"AcceptedAt\" IS NULL AND\n\"DeclinedAt\" IS NULL AND\n\"RevokedAt\" IS NULL");
+
+                    b.ToTable("WorkspaceInvitations", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_WorkspaceInvitations_AcceptanceIdentity", "(\"AcceptedAt\" IS NULL AND \"AcceptedByUserId\" IS NULL)\nOR\n(\"AcceptedAt\" IS NOT NULL AND\n \"AcceptedByUserId\" IS NOT NULL AND\n length(btrim(\"AcceptedByUserId\")) > 0)");
+
+                            t.HasCheckConstraint("CK_WorkspaceInvitations_AcceptedAt", "\"AcceptedAt\" IS NULL OR\n(\n    \"AcceptedAt\" >= \"CreatedAt\" AND\n    \"AcceptedAt\" < \"ExpiresAt\"\n)");
+
+                            t.HasCheckConstraint("CK_WorkspaceInvitations_DeclinedAt", "\"DeclinedAt\" IS NULL OR\n(\n    \"DeclinedAt\" >= \"CreatedAt\" AND\n    \"DeclinedAt\" < \"ExpiresAt\"\n)");
+
+                            t.HasCheckConstraint("CK_WorkspaceInvitations_Expiration", "\"ExpiresAt\" > \"CreatedAt\"");
+
+                            t.HasCheckConstraint("CK_WorkspaceInvitations_Identifiers", "\"Id\" <> '00000000-0000-0000-0000-000000000000' AND\n\"WorkspaceId\" <> '00000000-0000-0000-0000-000000000000' AND\n\"ConcurrencyStamp\" <> '00000000-0000-0000-0000-000000000000'");
+
+                            t.HasCheckConstraint("CK_WorkspaceInvitations_RequiredValues", "length(btrim(\"InvitedByUserId\")) > 0 AND\nlength(btrim(\"RecipientEmail\")) > 0 AND\nlength(btrim(\"NormalizedRecipientEmail\")) > 0");
+
+                            t.HasCheckConstraint("CK_WorkspaceInvitations_RevokedAt", "\"RevokedAt\" IS NULL OR\n\"RevokedAt\" >= \"CreatedAt\"");
+
+                            t.HasCheckConstraint("CK_WorkspaceInvitations_TerminalState", "num_nonnulls(\n    \"AcceptedAt\",\n    \"DeclinedAt\",\n    \"RevokedAt\"\n) <= 1");
+
+                            t.HasCheckConstraint("CK_WorkspaceInvitations_TokenHash", "\"TokenHash\" ~ '^[0-9A-F]{64}$'");
+                        });
+                });
+
+            modelBuilder.Entity("NexaFlow.API.Models.WorkspaceInvitationDelivery", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("AttemptCount")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime?>("CancelledAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("ConcurrencyStamp")
+                        .IsConcurrencyToken()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime?>("DeliveredAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime?>("FailedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("InvitationId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime?>("LastAttemptAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime?>("LeaseExpiresAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("LeaseId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("NextAttemptAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("ProtectedToken")
+                        .HasMaxLength(2048)
+                        .HasColumnType("character varying(2048)");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CancelledAt");
+
+                    b.HasIndex("DeliveredAt");
+
+                    b.HasIndex("FailedAt");
+
+                    b.HasIndex("InvitationId")
+                        .IsUnique()
+                        .HasDatabaseName("UX_WorkspaceInvitationDeliveries_InvitationId");
+
+                    b.HasIndex("Status", "LeaseExpiresAt", "Id")
+                        .HasDatabaseName("IX_WorkspaceInvitationDeliveries_Lease");
+
+                    b.HasIndex("Status", "NextAttemptAt", "CreatedAt", "Id")
+                        .HasDatabaseName("IX_WorkspaceInvitationDeliveries_Queue");
+
+                    b.ToTable("WorkspaceInvitationDeliveries", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_WorkspaceInvitationDeliveries_Attempts", "\"AttemptCount\" >= 0");
+
+                            t.HasCheckConstraint("CK_WorkspaceInvitationDeliveries_CancelledAt", "(\n    \"Status\" = 'Cancelled' AND\n    \"CancelledAt\" IS NOT NULL AND\n    \"CancelledAt\" >= \"CreatedAt\"\n)\nOR\n(\n    \"Status\" <> 'Cancelled' AND\n    \"CancelledAt\" IS NULL\n)");
+
+                            t.HasCheckConstraint("CK_WorkspaceInvitationDeliveries_DeliveredAt", "(\n    \"Status\" = 'Delivered' AND\n    \"DeliveredAt\" IS NOT NULL AND\n    \"LastAttemptAt\" IS NOT NULL AND\n    \"DeliveredAt\" >= \"LastAttemptAt\"\n)\nOR\n(\n    \"Status\" <> 'Delivered' AND\n    \"DeliveredAt\" IS NULL\n)");
+
+                            t.HasCheckConstraint("CK_WorkspaceInvitationDeliveries_FailedAt", "(\n    \"Status\" = 'Failed' AND\n    \"FailedAt\" IS NOT NULL AND\n    \"FailedAt\" >= \"CreatedAt\"\n)\nOR\n(\n    \"Status\" <> 'Failed' AND\n    \"FailedAt\" IS NULL\n)");
+
+                            t.HasCheckConstraint("CK_WorkspaceInvitationDeliveries_Identifiers", "\"Id\" <> '00000000-0000-0000-0000-000000000000' AND\n\"InvitationId\" <> '00000000-0000-0000-0000-000000000000' AND\n\"ConcurrencyStamp\" <> '00000000-0000-0000-0000-000000000000'");
+
+                            t.HasCheckConstraint("CK_WorkspaceInvitationDeliveries_LastAttempt", "(\n    \"AttemptCount\" = 0 AND\n    \"LastAttemptAt\" IS NULL\n)\nOR\n(\n    \"AttemptCount\" > 0 AND\n    \"LastAttemptAt\" IS NOT NULL AND\n    \"LastAttemptAt\" >= \"CreatedAt\"\n)");
+
+                            t.HasCheckConstraint("CK_WorkspaceInvitationDeliveries_Lease", "(\n    \"Status\" = 'Processing' AND\n    \"LeaseId\" IS NOT NULL AND\n    \"LeaseId\" <> '00000000-0000-0000-0000-000000000000' AND\n    \"LeaseExpiresAt\" IS NOT NULL AND\n    \"LastAttemptAt\" IS NOT NULL AND\n    \"LeaseExpiresAt\" > \"LastAttemptAt\"\n)\nOR\n(\n    \"Status\" <> 'Processing' AND\n    \"LeaseId\" IS NULL AND\n    \"LeaseExpiresAt\" IS NULL\n)");
+
+                            t.HasCheckConstraint("CK_WorkspaceInvitationDeliveries_NextAttempt", "\"NextAttemptAt\" >= \"CreatedAt\"");
+
+                            t.HasCheckConstraint("CK_WorkspaceInvitationDeliveries_ProtectedToken", "(\n    \"Status\" IN ('Pending', 'Processing') AND\n    \"ProtectedToken\" IS NOT NULL AND\n    length(btrim(\"ProtectedToken\")) > 0\n)\nOR\n(\n    \"Status\" IN ('Delivered', 'Failed', 'Cancelled') AND\n    \"ProtectedToken\" IS NULL\n)");
+
+                            t.HasCheckConstraint("CK_WorkspaceInvitationDeliveries_Status", "\"Status\" IN\n('Pending', 'Processing', 'Delivered', 'Failed', 'Cancelled')");
+                        });
+                });
+
             modelBuilder.Entity("NexaFlow.API.Models.WorkspaceMembership", b =>
                 {
                     b.Property<Guid>("WorkspaceId")
@@ -886,6 +1065,28 @@ namespace NexaFlow.API.Migrations
                         .OnDelete(DeleteBehavior.Restrict);
 
                     b.Navigation("Workspace");
+                });
+
+            modelBuilder.Entity("NexaFlow.API.Models.WorkspaceInvitation", b =>
+                {
+                    b.HasOne("NexaFlow.API.Models.Workspace", "Workspace")
+                        .WithMany()
+                        .HasForeignKey("WorkspaceId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Workspace");
+                });
+
+            modelBuilder.Entity("NexaFlow.API.Models.WorkspaceInvitationDelivery", b =>
+                {
+                    b.HasOne("NexaFlow.API.Models.WorkspaceInvitation", "Invitation")
+                        .WithMany()
+                        .HasForeignKey("InvitationId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Invitation");
                 });
 
             modelBuilder.Entity("NexaFlow.API.Models.WorkspaceMembership", b =>

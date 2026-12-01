@@ -1,0 +1,56 @@
+﻿using Microsoft.EntityFrameworkCore;
+using NexaFlow.API.Data;
+using NexaFlow.API.Models;
+
+namespace NexaFlow.API.Services.Workspaces;
+
+public sealed class WorkspaceInvitationOwnerLockService(
+    AppDbContext db)
+{
+    public async Task<bool> AcquireAsync(
+        Guid workspaceId,
+        string ownerId,
+        CancellationToken ct)
+    {
+        ct.ThrowIfCancellationRequested();
+
+        if (db.Database.CurrentTransaction is null)
+        {
+            throw new InvalidOperationException(
+                "Owner authorization locking requires a transaction.");
+        }
+
+        var accounts = await db.Users
+            .FromSqlInterpolated(
+                $"""
+                SELECT *
+                FROM "AspNetUsers"
+                WHERE "Id" = {ownerId}
+                FOR UPDATE
+                """)
+            .AsNoTracking()
+            .ToListAsync(ct);
+
+        var account = accounts.SingleOrDefault();
+
+        if (account is null || !account.IsActive)
+        {
+            return false;
+        }
+
+        var memberships = await db.WorkspaceMemberships
+            .FromSqlInterpolated(
+                $"""
+                SELECT *
+                FROM "WorkspaceMemberships"
+                WHERE "WorkspaceId" = {workspaceId}
+                  AND "UserId" = {ownerId}
+                FOR UPDATE
+                """)
+            .AsNoTracking()
+            .ToListAsync(ct);
+
+        return memberships.SingleOrDefault()?.Role ==
+            WorkspaceRole.Owner;
+    }
+}

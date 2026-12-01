@@ -11,6 +11,11 @@ import {
   getEmailChangeVerification,
 } from "../services/emailChangeVerificationSession";
 
+import {
+  getWorkspaceInvitation,
+  WORKSPACE_INVITATION_PATH,
+} from "../services/workspaceInvitationVerificationSession";
+
 const Login = lazy(() => import("../pages/Login"));
 
 export default function LoginRoute() {
@@ -25,6 +30,14 @@ export default function LoginRoute() {
     const verificationRequested =
       location.state?.from === EMAIL_CHANGE_VERIFICATION_PATH &&
       getEmailChangeVerification() !== null;
+
+    const invitationRequested =
+      location.state?.from === WORKSPACE_INVITATION_PATH &&
+      getWorkspaceInvitation() !== null;
+
+    if (invitationRequested) {
+      return <Navigate to={WORKSPACE_INVITATION_PATH} replace />;
+    }
 
     return (
       <Navigate
