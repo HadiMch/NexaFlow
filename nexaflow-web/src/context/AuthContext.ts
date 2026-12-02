@@ -7,7 +7,9 @@ export interface AuthContextValue {
   status: AuthStatus;
   login: (credentials: LoginRequest) => Promise<void>;
   logout: () => Promise<void>;
-  refreshSession: () => Promise<void>;
+  refreshSession: (options?: {
+    preserveView?: boolean;
+  }) => Promise<void>;
 }
 
 export const AuthContext = createContext<AuthContextValue | undefined>(

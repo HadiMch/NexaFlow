@@ -1,11 +1,19 @@
-import { useEffect, useState } from "react";
+import { getWorkspaceMembershipRevision } from "../utils/workspaceMembershipRevision";
+import {
+  captureOwnershipTransferScope,
+  isOwnershipTransferScopeCurrent,
+} from "../utils/ownershipTransferSessionScope";
+import { useEffect, useRef, useState } from "react";
 
 import { useAuth } from "../context/AuthContext";
 import { workspaceService, type Workspace } from "../services/workspaceService";
 import { isValidWorkspaceName } from "../components/workspaces/workspaceName";
 
 export default function useWorkspaces() {
-  const { refreshSession } = useAuth();
+  const { user, refreshSession } = useAuth();
+
+  const listVersion = useRef(0);
+  const membershipRevision = getWorkspaceMembershipRevision(user);
 
   const [workspaces, setWorkspaces] = useState<Workspace[]>([]);
   const [loading, setLoading] = useState(true);
@@ -15,22 +23,32 @@ export default function useWorkspaces() {
 
   useEffect(() => {
     let active = true;
+    const version = ++listVersion.current;
+    const scope = captureOwnershipTransferScope();
 
-    workspaceService
-      .getAll()
+    function isCurrent() {
+      return (
+        active &&
+        version === listVersion.current &&
+        isOwnershipTransferScopeCurrent(scope)
+      );
+    }
+
+    workspaceService.getAll()
       .then((items) => {
-        if (active) {
+        if (isCurrent()) {
           setWorkspaces(items);
           setError("");
         }
       })
       .catch(() => {
-        if (active) {
+        if (isCurrent()) {
+          setWorkspaces([]);
           setError("Unable to load workspaces.");
         }
       })
       .finally(() => {
-        if (active) {
+        if (isCurrent()) {
           setLoading(false);
         }
       });
@@ -38,20 +56,39 @@ export default function useWorkspaces() {
     return () => {
       active = false;
     };
-  }, []);
+  }, [membershipRevision]);
 
   async function reloadWorkspaces(): Promise<boolean> {
+    const version = ++listVersion.current;
+    const scope = captureOwnershipTransferScope();
+
+    function isCurrent() {
+      return (
+        version === listVersion.current &&
+        isOwnershipTransferScopeCurrent(scope)
+      );
+    }
+
     setLoading(true);
     setError("");
 
     try {
-      setWorkspaces(await workspaceService.getAll());
+      const items = await workspaceService.getAll();
+
+      if (!isCurrent()) return false;
+
+      setWorkspaces(items);
       return true;
     } catch {
-      setError("Unable to load workspaces.");
+      if (isCurrent()) {
+        setError("Unable to load workspaces.");
+      }
+
       return false;
     } finally {
-      setLoading(false);
+      if (isCurrent()) {
+        setLoading(false);
+      }
     }
   }
 
@@ -156,6 +193,31 @@ export default function useWorkspaces() {
     }
   }
 
+  async function synchronizeOwnership(): Promise<void> {
+    const scope = captureOwnershipTransferScope();
+
+    await refreshSession({ preserveView: true });
+
+    if (!isOwnershipTransferScopeCurrent(scope)) {
+      throw new Error("Authentication changed during synchronization.");
+    }
+
+    const version = ++listVersion.current;
+    const items = await workspaceService.getAll();
+
+    if (!isOwnershipTransferScopeCurrent(scope)) {
+      throw new Error("Authentication changed during synchronization.");
+    }
+
+    if (version !== listVersion.current) {
+      throw new Error("Workspace synchronization was superseded.");
+    }
+
+    setWorkspaces(items);
+    setLoading(false);
+    setError("");
+  }
+
   function clearError() {
     setError("");
   }
@@ -167,6 +229,7 @@ export default function useWorkspaces() {
     error,
     success,
     reloadWorkspaces,
+    synchronizeOwnership,
     createWorkspace,
     renameWorkspace,
     clearError,

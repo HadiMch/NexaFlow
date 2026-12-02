@@ -1,4 +1,4 @@
-﻿using System.Net;
+using System.Net;
 using Microsoft.EntityFrameworkCore;
 using NexaFlow.API.Models;
 using NexaFlow.API.Tests.Integration.Security;
@@ -57,25 +57,29 @@ public sealed class WorkspaceMemberRemovalSecurityTests
     }
 
     [Fact]
-    public async Task Owner_CannotRemoveAnotherOwner()
+    public async Task Admin_CannotRemoveWorkspaceOwner()
     {
         await using var fixture = new AuthenticationTestFixture();
         await fixture.AssertDatabaseReadyAsync();
 
-        var owner = await fixture.CreateUserAsync("remove-owner-a");
-        var other = await fixture.CreateUserAsync("remove-owner-b");
+        var owner = await fixture.CreateUserAsync("remove-owner");
+        var admin = await fixture.CreateUserAsync("remove-admin");
 
         var workspace = await fixture.CreateWorkspaceAsync(owner);
         await SetOwnerAsync(fixture, workspace.Id, owner.Id);
-        await AddMemberAsync(fixture, workspace.Id, other.Id, WorkspaceRole.Owner);
 
-        var csrf = await LoginAsync(fixture, owner.Email!);
+        await AddMemberAsync(
+            fixture, workspace.Id, admin.Id, WorkspaceRole.Admin);
+
+        var csrf = await LoginAsync(fixture, admin.Email!);
 
         using var response = await DeleteAsync(
-            fixture, workspace.Id, other.Id, csrf);
+            fixture, workspace.Id, owner.Id, csrf);
 
         Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
-        Assert.True(await MemberExistsAsync(fixture, workspace.Id, other.Id));
+
+        Assert.True(await MemberExistsAsync(
+            fixture, workspace.Id, owner.Id));
     }
 
     [Fact]
@@ -213,7 +217,7 @@ public sealed class WorkspaceMemberRemovalSecurityTests
         await AddMemberAsync(
             fixture, workspace.Id, target.Id, WorkspaceRole.Member);
 
-        var service = new WorkspaceMembershipService(fixture.Db);
+        var service = new WorkspaceMembershipService(fixture.Db, TimeProvider.System);
 
         var removed = await service.RemoveMemberAsync(
             workspace.Id,

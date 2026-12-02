@@ -4,6 +4,7 @@ import { Pencil } from "lucide-react";
 import Button from "../ui/Button";
 import Input from "../ui/Input";
 import WorkspaceMembersPanel from "./WorkspaceMembersPanel";
+import WorkspaceOwnershipTransferSection from "./WorkspaceOwnershipTransferSection";
 import { isValidWorkspaceName } from "./workspaceName";
 
 import type { Workspace } from "../../services/workspaceService";
@@ -18,6 +19,7 @@ interface WorkspaceCardProps {
   onRename: (workspaceId: string, name: string) => Promise<boolean>;
   onStartEditing: () => void;
   onFinishEditing: () => void;
+  onOwnershipChanged?: () => Promise<void>;
 }
 
 export default function WorkspaceCard({
@@ -30,6 +32,7 @@ export default function WorkspaceCard({
   onRename,
   onStartEditing,
   onFinishEditing,
+  onOwnershipChanged,
 }: WorkspaceCardProps) {
   const [editingName, setEditingName] = useState("");
 
@@ -131,6 +134,15 @@ export default function WorkspaceCard({
             {membersExpanded ? "Hide members" : "View members"}
           </Button>
         </div>
+      )}
+
+      {!editing && onOwnershipChanged && (
+        <WorkspaceOwnershipTransferSection
+          workspace={workspace}
+          currentUserId={currentUserId}
+          disabled={saving}
+          onCompleted={onOwnershipChanged}
+        />
       )}
 
       {canManage && membersExpanded && (

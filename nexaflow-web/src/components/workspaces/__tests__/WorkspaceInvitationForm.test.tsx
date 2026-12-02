@@ -1,4 +1,4 @@
-﻿import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
@@ -99,6 +99,32 @@ describe("WorkspaceInvitationForm", () => {
     );
 
     expect(alert).not.toHaveTextContent("Internal details");
+    expect(onRequested).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    [503, "Workspace invitations are temporarily unavailable."],
+    [403, "You do not have permission to invite workspace members."],
+    [429, "Too many invitation requests. Please try again later."],
+    [409, "The invitation request conflicted with another change. Please retry."],
+  ])("handles HTTP %i safely", async (status, message) => {
+    vi.mocked(workspaceInvitationService.issue)
+      .mockRejectedValue({
+        isAxiosError: true,
+        response: {
+          status,
+          data: { message: "Sensitive internal details" },
+        },
+      });
+
+    renderForm();
+
+    await submit("member@example.com");
+
+    const alert = await screen.findByRole("alert");
+
+    expect(alert).toHaveTextContent(message);
+    expect(alert).not.toHaveTextContent("Sensitive internal details");
     expect(onRequested).not.toHaveBeenCalled();
   });
 

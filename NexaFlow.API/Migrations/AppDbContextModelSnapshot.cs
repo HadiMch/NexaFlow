@@ -928,7 +928,131 @@ namespace NexaFlow.API.Migrations
 
                     b.HasIndex("UserId");
 
+                    b.HasIndex("WorkspaceId")
+                        .IsUnique()
+                        .HasDatabaseName("UX_WorkspaceMemberships_SingleOwner")
+                        .HasFilter("\"Role\" = 'Owner'");
+
                     b.ToTable("WorkspaceMemberships");
+                });
+
+            modelBuilder.Entity("NexaFlow.API.Models.WorkspaceOwnershipTransfer", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime?>("AcceptedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime?>("CancelledAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("ConcurrencyStamp")
+                        .IsConcurrencyToken()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime?>("DeclinedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime>("ExpiresAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("RecipientUserId")
+                        .IsRequired()
+                        .HasMaxLength(450)
+                        .HasColumnType("character varying(450)");
+
+                    b.Property<string>("RequestedByUserId")
+                        .IsRequired()
+                        .HasMaxLength(450)
+                        .HasColumnType("character varying(450)");
+
+                    b.Property<Guid>("WorkspaceId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ExpiresAt");
+
+                    b.HasIndex("RecipientUserId");
+
+                    b.HasIndex("RequestedByUserId");
+
+                    b.HasIndex("WorkspaceId")
+                        .IsUnique()
+                        .HasDatabaseName("UX_WorkspaceOwnershipTransfers_PendingWorkspace")
+                        .HasFilter("\"AcceptedAt\" IS NULL AND\n\"DeclinedAt\" IS NULL AND\n\"CancelledAt\" IS NULL");
+
+                    b.ToTable("WorkspaceOwnershipTransfers", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_WorkspaceOwnershipTransfers_AcceptedAt", "\"AcceptedAt\" IS NULL OR\n(\n    \"AcceptedAt\" >= \"CreatedAt\" AND\n    \"AcceptedAt\" < \"ExpiresAt\"\n)");
+
+                            t.HasCheckConstraint("CK_WorkspaceOwnershipTransfers_CancelledAt", "\"CancelledAt\" IS NULL OR\n\"CancelledAt\" >= \"CreatedAt\"");
+
+                            t.HasCheckConstraint("CK_WorkspaceOwnershipTransfers_DeclinedAt", "\"DeclinedAt\" IS NULL OR\n(\n    \"DeclinedAt\" >= \"CreatedAt\" AND\n    \"DeclinedAt\" < \"ExpiresAt\"\n)");
+
+                            t.HasCheckConstraint("CK_WorkspaceOwnershipTransfers_Expiration", "\"ExpiresAt\" > \"CreatedAt\"");
+
+                            t.HasCheckConstraint("CK_WorkspaceOwnershipTransfers_Identifiers", "\"Id\" <> '00000000-0000-0000-0000-000000000000' AND\n\"WorkspaceId\" <> '00000000-0000-0000-0000-000000000000' AND\n\"ConcurrencyStamp\" <> '00000000-0000-0000-0000-000000000000'");
+
+                            t.HasCheckConstraint("CK_WorkspaceOwnershipTransfers_Participants", "length(btrim(\"RequestedByUserId\")) > 0 AND\nlength(btrim(\"RecipientUserId\")) > 0 AND\n\"RequestedByUserId\" <> \"RecipientUserId\"");
+
+                            t.HasCheckConstraint("CK_WorkspaceOwnershipTransfers_TerminalState", "num_nonnulls(\n    \"AcceptedAt\",\n    \"DeclinedAt\",\n    \"CancelledAt\"\n) <= 1");
+                        });
+                });
+
+            modelBuilder.Entity("NexaFlow.API.Models.WorkspaceOwnershipTransferAuditEvent", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("ActorUserId")
+                        .IsRequired()
+                        .HasMaxLength(450)
+                        .HasColumnType("character varying(450)");
+
+                    b.Property<DateTime>("OccurredAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("SessionId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("TransferId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("Type")
+                        .HasColumnType("integer");
+
+                    b.Property<Guid>("WorkspaceId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TransferId")
+                        .IsUnique()
+                        .HasDatabaseName("UX_OwnershipAudit_TerminalEvent")
+                        .HasFilter("\"Type\" IN (2, 3, 4, 5)");
+
+                    b.HasIndex("TransferId", "Type")
+                        .IsUnique();
+
+                    b.HasIndex("WorkspaceId", "TransferId");
+
+                    b.HasIndex("WorkspaceId", "OccurredAt", "Id");
+
+                    b.ToTable("WorkspaceOwnershipTransferAuditEvents", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_OwnershipAudit_Actor", "length(btrim(\"ActorUserId\")) > 0");
+
+                            t.HasCheckConstraint("CK_OwnershipAudit_Identifiers", "\"Id\" <> '00000000-0000-0000-0000-000000000000' AND\n\"WorkspaceId\" <> '00000000-0000-0000-0000-000000000000' AND\n\"TransferId\" <> '00000000-0000-0000-0000-000000000000'");
+
+                            t.HasCheckConstraint("CK_OwnershipAudit_Session", "(\"Type\" = 5 AND \"SessionId\" IS NULL) OR\n(\"Type\" <> 5 AND \"SessionId\" IS NOT NULL AND\n\"SessionId\" <> '00000000-0000-0000-0000-000000000000')");
+
+                            t.HasCheckConstraint("CK_OwnershipAudit_Type", "\"Type\" IN (1, 2, 3, 4, 5)");
+                        });
                 });
 
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRoleClaim<string>", b =>
@@ -1106,6 +1230,28 @@ namespace NexaFlow.API.Migrations
                     b.Navigation("User");
 
                     b.Navigation("Workspace");
+                });
+
+            modelBuilder.Entity("NexaFlow.API.Models.WorkspaceOwnershipTransfer", b =>
+                {
+                    b.HasOne("NexaFlow.API.Models.Workspace", "Workspace")
+                        .WithMany()
+                        .HasForeignKey("WorkspaceId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Workspace");
+                });
+
+            modelBuilder.Entity("NexaFlow.API.Models.WorkspaceOwnershipTransferAuditEvent", b =>
+                {
+                    b.HasOne("NexaFlow.API.Models.WorkspaceOwnershipTransfer", null)
+                        .WithMany()
+                        .HasForeignKey("WorkspaceId", "TransferId")
+                        .HasPrincipalKey("WorkspaceId", "Id")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("FK_OwnershipAudit_Workspace_Transfer");
                 });
 
             modelBuilder.Entity("NexaFlow.API.Models.Customer", b =>

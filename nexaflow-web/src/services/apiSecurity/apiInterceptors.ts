@@ -1,3 +1,4 @@
+import { isRecipientEndpoint } from "./recipientEndpoints";
 import {
   ACCOUNT_SESSION_HEADER,
   captureAccountSessionRevision,
@@ -30,14 +31,6 @@ function isAccountEndpoint(url?: string): boolean {
 }
 
 
-function isInvitationRecipientEndpoint(url?: string): boolean {
-  const path = url?.split(/[?#]/, 1)[0];
-
-  return (
-    path !== undefined &&
-    /^\/workspace-invitations\/[^/]+\/(?:preview|respond)$/.test(path)
-  );
-}
 
 function isPasswordRecoveryEndpoint(url?: string): boolean {
   const path = url?.split(/[?#]/, 1)[0];
@@ -74,7 +67,7 @@ export function registerApiInterceptors(api: AxiosInstance): void {
     const workspaceSnapshot =
       isAuthEndpoint ||
       isAccountEndpoint(config.url) ||
-      isInvitationRecipientEndpoint(config.url)
+      isRecipientEndpoint(config.url)
         ? null
         : captureWorkspace();
 
@@ -201,7 +194,7 @@ export function registerApiInterceptors(api: AxiosInstance): void {
           config &&
           !isAuthenticationEndpoint(config.url) &&
           !isAccountEndpoint(config.url) &&
-          !isInvitationRecipientEndpoint(config.url)
+          !isRecipientEndpoint(config.url)
         ) {
           // A forbidden workspace request may indicate
           // changed membership or insufficient permissions.

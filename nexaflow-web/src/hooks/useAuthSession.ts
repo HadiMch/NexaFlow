@@ -140,7 +140,44 @@ export default function useAuthSession(): AuthContextValue {
     };
   }, [isCurrentOperation]);
 
-  const refreshSession = useCallback(async () => {
+  const refreshSession = useCallback(async (
+    options?: { preserveView?: boolean },
+  ) => {
+    if (options?.preserveView) {
+      if (!user || status !== "authenticated" || logoutInProgress.current) {
+        throw new Error("Authentication is unavailable.");
+      }
+
+      const refreshId = ++operationId.current;
+
+      try {
+        const currentUser = await authService.getCurrentUser();
+
+        if (
+          !isCurrentOperation(refreshId) ||
+          currentUser.id !== user.id ||
+          currentUser.sessionId !== user.sessionId
+        ) {
+          throw new Error("Authentication changed during refresh.");
+        }
+
+        initializeWorkspace(currentUser);
+        setUser(currentUser);
+        return;
+      } catch (error: unknown) {
+        if (
+          isCurrentOperation(refreshId) &&
+          isUnauthorized(error)
+        ) {
+          endSessionAcrossTabs();
+        }
+
+        throw new Error("Unable to synchronize authentication.", {
+          cause: error,
+        });
+      }
+    }
+
     const id = ++operationId.current;
     const wasAuthenticated = user !== null;
 
@@ -176,7 +213,7 @@ export default function useAuthSession(): AuthContextValue {
         setStatus("error");
       }
     }
-  }, [isCurrentOperation, endSessionAcrossTabs, user]);
+  }, [isCurrentOperation, endSessionAcrossTabs, user, status]);
 
   const login = useCallback(
     async (credentials: LoginRequest) => {

@@ -7,7 +7,8 @@ using NexaFlow.API.Models;
 namespace NexaFlow.API.Services.Workspaces;
 
 public sealed class WorkspaceMembershipService(
-    AppDbContext db)
+    AppDbContext db,
+    TimeProvider timeProvider)
 {
     public async Task<IReadOnlyList<WorkspaceMemberResponseDto>>
         GetMembersAsync(
@@ -37,107 +38,51 @@ public sealed class WorkspaceMembershipService(
         }).ToList();
     }
 
-    public async Task<WorkspaceMemberResponseDto?>
-        UpdateRoleAsync(
-            Guid workspaceId,
-            string actorUserId,
-            string targetUserId,
-            WorkspaceRole newRole,
-            CancellationToken ct)
+    public Task<WorkspaceMemberResponseDto?> UpdateRoleAsync(
+        Guid workspaceId,
+        string actorUserId,
+        string targetUserId,
+        WorkspaceRole newRole,
+        CancellationToken ct)
     {
-        // This service only permits Member and Admin roles.
-        if (newRole is not
-            (WorkspaceRole.Member or WorkspaceRole.Admin))
+        if (!WorkspaceOwnershipTransferValidation.IsValidRequest(
+                workspaceId, actorUserId, targetUserId) ||
+            newRole is not (WorkspaceRole.Member or WorkspaceRole.Admin))
         {
-            return null;
+            return Task.FromResult<WorkspaceMemberResponseDto?>(null);
         }
 
-        // No self-modification.
-        if (actorUserId == targetUserId)
-        {
-            return null;
-        }
-
-        // Authorization is repeated within the SQL update.
-        // The actor must be an active workspace Owner.
-        var updated = await db.WorkspaceMemberships
-            .Where(m =>
-                m.WorkspaceId == workspaceId &&
-                m.UserId == targetUserId &&
-                (m.Role == WorkspaceRole.Member ||
-                 m.Role == WorkspaceRole.Admin) &&
-                db.WorkspaceMemberships.Any(actor =>
-                    actor.WorkspaceId == workspaceId &&
-                    actor.UserId == actorUserId &&
-                    actor.Role == WorkspaceRole.Owner &&
-                    actor.User.IsActive))
-            .ExecuteUpdateAsync(
-                setters => setters.SetProperty(
-                    m => m.Role, newRole),
+        return new WorkspaceMembershipMutationTransaction(db)
+            .ExecuteAsync<WorkspaceMemberResponseDto?>(
+                workspaceId,
+                actorUserId,
+                () => new WorkspaceMembershipMutationService(db).UpdateRoleCoreAsync(
+                    workspaceId, actorUserId,
+                    targetUserId, newRole, ct),
+                null,
                 ct);
-
-        if (updated == 0)
-        {
-            return null;
-        }
-
-        var member = await db.WorkspaceMemberships
-            .AsNoTracking()
-            .Where(m =>
-                m.WorkspaceId == workspaceId &&
-                m.UserId == targetUserId)
-            .Select(m => new
-            {
-                m.UserId,
-                m.User.Email,
-                m.Role,
-                m.CreatedAt
-            })
-            .SingleOrDefaultAsync(ct);
-
-        if (member is null)
-        {
-            return null;
-        }
-
-        return new WorkspaceMemberResponseDto
-        {
-            UserId = member.UserId,
-            Email = member.Email ?? string.Empty,
-            Role = member.Role.ToString(),
-            JoinedAt = member.CreatedAt
-        };
     }
 
-    public async Task<bool> RemoveMemberAsync(
+    public Task<bool> RemoveMemberAsync(
         Guid workspaceId,
         string actorUserId,
         string targetUserId,
         CancellationToken ct)
     {
-        if (workspaceId == Guid.Empty ||
-            string.IsNullOrWhiteSpace(actorUserId) ||
-            string.IsNullOrWhiteSpace(targetUserId) ||
-            actorUserId == targetUserId)
+        if (!WorkspaceOwnershipTransferValidation.IsValidRequest(
+                workspaceId, actorUserId, targetUserId))
         {
-            return false;
+            return Task.FromResult(false);
         }
 
-        // Authorization is rechecked within the DELETE statement.
-        // Only an active Owner may remove a Member or Admin.
-        var deleted = await db.WorkspaceMemberships
-            .Where(m =>
-                m.WorkspaceId == workspaceId &&
-                m.UserId == targetUserId &&
-                (m.Role == WorkspaceRole.Member ||
-                 m.Role == WorkspaceRole.Admin) &&
-                db.WorkspaceMemberships.Any(actor =>
-                    actor.WorkspaceId == workspaceId &&
-                    actor.UserId == actorUserId &&
-                    actor.Role == WorkspaceRole.Owner &&
-                    actor.User.IsActive))
-            .ExecuteDeleteAsync(ct);
-
-        return deleted == 1;
+        return new WorkspaceMembershipMutationTransaction(db)
+            .ExecuteAsync(
+                workspaceId,
+                actorUserId,
+                () => new WorkspaceMembershipRemovalService(db, timeProvider).RemoveMemberCoreAsync(
+                    workspaceId, actorUserId, targetUserId, ct),
+                false,
+                ct);
     }
+
 }

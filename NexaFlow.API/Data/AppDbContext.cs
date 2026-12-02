@@ -40,9 +40,20 @@ public class AppDbContext : IdentityDbContext<ApplicationUser>
     public DbSet<AccountSecurityEvent> AccountSecurityEvents
         { get; set; } = null!;
 
+    public DbSet<WorkspaceOwnershipTransfer> WorkspaceOwnershipTransfers
+        { get; set; } = null!;
+
+    public DbSet<WorkspaceOwnershipTransferAuditEvent>
+        WorkspaceOwnershipTransferAuditEvents { get; set; } = null!;
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);
+
+        modelBuilder.ApplyConfiguration(new WorkspaceOwnershipTransferAuditConfiguration());
+
+        modelBuilder.ApplyConfiguration(
+            new WorkspaceOwnershipTransferConfiguration());
 
         modelBuilder.ApplyConfiguration(
             new WorkspaceInvitationConfiguration());
@@ -121,6 +132,12 @@ public class AppDbContext : IdentityDbContext<ApplicationUser>
                 .IsRequired();
 
             entity.HasIndex(membership => membership.UserId);
+
+            entity.HasIndex(membership => membership.WorkspaceId)
+                .IsUnique()
+                .HasFilter("\"Role\" = 'Owner'")
+                .HasDatabaseName(
+                    "UX_WorkspaceMemberships_SingleOwner");
         });
 
         // Customers are owned by a workspace.

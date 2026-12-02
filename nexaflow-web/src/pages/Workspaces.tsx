@@ -10,6 +10,16 @@ import useWorkspaces from "../hooks/useWorkspaces";
 export default function Workspaces() {
   const { user } = useAuth();
 
+  return (
+    <WorkspaceManagementContent
+      key={`${user?.id ?? ""}:${user?.sessionId ?? ""}`}
+    />
+  );
+}
+
+function WorkspaceManagementContent() {
+  const { user } = useAuth();
+
   const {
     workspaces,
     loading,
@@ -17,6 +27,7 @@ export default function Workspaces() {
     error,
     success,
     reloadWorkspaces,
+    synchronizeOwnership,
     createWorkspace,
     renameWorkspace,
     clearError,
@@ -92,7 +103,7 @@ export default function Workspaces() {
           <div className="space-y-3">
             {workspaces.map((workspace) => (
               <WorkspaceCard
-                key={workspace.id}
+                key={`${user?.id ?? ""}:${user?.sessionId ?? ""}:${workspace.id}`}
                 workspace={workspace}
                 currentUserId={user?.id ?? ""}
                 saving={saving}
@@ -104,6 +115,7 @@ export default function Workspaces() {
                   );
                 }}
                 onRename={renameWorkspace}
+                onOwnershipChanged={synchronizeOwnership}
                 onStartEditing={() => {
                   setEditingWorkspaceId(workspace.id);
                   clearError();

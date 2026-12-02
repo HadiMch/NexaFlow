@@ -1,4 +1,5 @@
-﻿import { useRef, useState, type FormEvent } from "react";
+import axios from "axios";
+import { useRef, useState, type FormEvent } from "react";
 import { MailPlus } from "lucide-react";
 
 import Button from "../ui/Button";
@@ -50,10 +51,27 @@ export default function WorkspaceInvitationForm({
       setEmail("");
       setSuccess("Invitation request received.");
       onRequested();
-    } catch {
-      setError(
-        "Unable to request an invitation. Check your permissions and try again.",
-      );
+    } catch (error: unknown) {
+      const status = axios.isAxiosError(error)
+        ? error.response?.status
+        : undefined;
+
+      switch (status) {
+        case 503:
+          setError("Workspace invitations are temporarily unavailable.");
+          break;
+        case 403:
+          setError("You do not have permission to invite workspace members.");
+          break;
+        case 429:
+          setError("Too many invitation requests. Please try again later.");
+          break;
+        case 409:
+          setError("The invitation request conflicted with another change. Please retry.");
+          break;
+        default:
+          setError("Unable to request an invitation. Please try again.");
+      }
     } finally {
       submitting.current = false;
       setSaving(false);
