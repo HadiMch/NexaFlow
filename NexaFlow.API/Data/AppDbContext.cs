@@ -32,6 +32,10 @@ public class AppDbContext : IdentityDbContext<ApplicationUser>
 
     public DbSet<PendingPasswordReset> PendingPasswordResets { get; set; } = null!;
 
+    public DbSet<PendingAccountRegistration> PendingAccountRegistrations { get; set; } = null!;
+
+    public DbSet<AccountRegistrationDelivery> AccountRegistrationDeliveries { get; set; } = null!;
+
     public DbSet<AccountSecurityNotification> AccountSecurityNotifications
         { get; set; } = null!;
 
@@ -49,6 +53,12 @@ public class AppDbContext : IdentityDbContext<ApplicationUser>
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);
+
+        modelBuilder.ApplyConfiguration(
+            new AccountRegistrationDeliveryConfiguration());
+
+        modelBuilder.ApplyConfiguration(
+            new PendingAccountRegistrationConfiguration());
 
         modelBuilder.ApplyConfiguration(new WorkspaceOwnershipTransferAuditConfiguration());
 

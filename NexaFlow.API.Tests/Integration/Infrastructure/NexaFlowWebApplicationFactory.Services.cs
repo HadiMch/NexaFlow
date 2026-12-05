@@ -1,4 +1,4 @@
-using Microsoft.AspNetCore.Authentication;
+﻿using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
@@ -56,6 +56,8 @@ public partial class NexaFlowWebApplicationFactory
 
                 services.Remove(workerRegistration);
             }
+
+            ConfigureRegistrationTestDependencies(services);
 
             services.RemoveAll<IEmailSender>();
 

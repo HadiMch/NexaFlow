@@ -1,4 +1,4 @@
-using Microsoft.AspNetCore.Authentication;
+﻿using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
@@ -22,6 +22,7 @@ public partial class NexaFlowWebApplicationFactory
     private readonly bool _enablePasswordResetSubmission;
     private readonly bool _enableMultiAccountAuthentication;
     private readonly bool _allowInvitationTestQueue;
+    private readonly bool _enableAccountRegistration;
 
     public QueryCountingInterceptor QueryCounter { get; } =
         new();
@@ -44,7 +45,8 @@ public partial class NexaFlowWebApplicationFactory
         bool enableTestAuthentication = false,
         bool enablePasswordResetSubmission = false,
         bool enableMultiAccountAuthentication = false,
-        bool allowInvitationTestQueue = true)
+        bool allowInvitationTestQueue = true,
+        bool enableAccountRegistration = false)
     {
         _enableTestAuthentication =
             enableTestAuthentication;
@@ -55,6 +57,7 @@ public partial class NexaFlowWebApplicationFactory
             enableMultiAccountAuthentication;
 
         _allowInvitationTestQueue = allowInvitationTestQueue;
+        _enableAccountRegistration = enableAccountRegistration;
 
         if (enableTestAuthentication &&
             enableMultiAccountAuthentication)

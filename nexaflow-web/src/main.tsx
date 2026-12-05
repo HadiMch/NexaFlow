@@ -20,7 +20,12 @@ import {
   captureWorkspaceInvitation,
 } from "./services/workspaceInvitationVerificationSession";
 
+import {
+  captureRegistrationVerification,
+} from "./services/accountRegistrationVerificationSession";
+
 removeLegacyChatStorage();
+captureRegistrationVerification();
 captureEmailChangeVerification();
 capturePasswordResetVerification();
 captureWorkspaceInvitation();

@@ -55,6 +55,7 @@ if (!builder.Environment.IsEnvironment("Testing"))
         AccountSessionRetentionWorker>();
 }
 builder.Services.AddAccountModule(builder.Configuration);
+builder.Services.AddAccountRegistrationModule(builder.Configuration);
 builder.Services.AddWorkspaceInvitationModule(builder.Configuration);
 builder.Services.AddWorkspaceOwnershipTransferModule();
 builder.Services.AddEmailModule(builder.Configuration);

@@ -20,6 +20,12 @@ const ConfirmEmailChange = lazy(
 const ForgotPassword = lazy(() => import("../pages/ForgotPassword"));
 const ResetPassword = lazy(() => import("../pages/ResetPassword"));
 
+const Register = lazy(() => import("../pages/Register"));
+const ResendRegistration = lazy(() => import("../pages/ResendRegistration"));
+const ConfirmRegistration = lazy(
+  () => import("../pages/ConfirmRegistration"),
+);
+
 const WorkspaceInvitation = lazy(
   () => import("../pages/WorkspaceInvitation"),
 );
@@ -32,6 +38,33 @@ export default function AppRoutes() {
   return (
     <Routes>
       <Route path="/login" element={<LoginRoute />} />
+
+      <Route
+        path="/register"
+        element={
+          <LazyPage>
+            <Register />
+          </LazyPage>
+        }
+      />
+
+      <Route
+        path="/register/resend"
+        element={
+          <LazyPage>
+            <ResendRegistration />
+          </LazyPage>
+        }
+      />
+
+      <Route
+        path="/account/verify-registration"
+        element={
+          <LazyPage>
+            <ConfirmRegistration />
+          </LazyPage>
+        }
+      />
 
       <Route
         path="/forgot-password"

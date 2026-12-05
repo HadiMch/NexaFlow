@@ -210,6 +210,18 @@ export default function Login() {
           </div>
         </div>
 
+        <div className="mt-6 text-center">
+          <p className="nf-text-muted text-sm">
+            New to NexaFlow?
+          </p>
+          <Link
+            to="/register"
+            className="nf-focusable mt-2 inline-block text-sm font-semibold text-indigo-500"
+          >
+            Create an account
+          </Link>
+        </div>
+
         <p className="nf-text-muted mt-6 flex items-center justify-center gap-2 text-center text-xs">
           <ShieldCheck size={15} aria-hidden="true" />
           Secure authentication powered by NexaFlow

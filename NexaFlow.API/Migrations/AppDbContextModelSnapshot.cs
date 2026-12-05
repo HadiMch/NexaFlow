@@ -154,6 +154,96 @@ namespace NexaFlow.API.Migrations
                     b.ToTable("AspNetUserTokens", (string)null);
                 });
 
+            modelBuilder.Entity("NexaFlow.API.Models.AccountRegistrationDelivery", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("AttemptCount")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime?>("CancelledAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("ConcurrencyStamp")
+                        .IsConcurrencyToken()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime?>("DeliveredAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime?>("FailedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime?>("LastAttemptAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime?>("LeaseExpiresAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("LeaseId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("NextAttemptAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("ProtectedToken")
+                        .HasMaxLength(2048)
+                        .HasColumnType("character varying(2048)");
+
+                    b.Property<Guid>("RegistrationId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CancelledAt");
+
+                    b.HasIndex("DeliveredAt");
+
+                    b.HasIndex("FailedAt");
+
+                    b.HasIndex("RegistrationId")
+                        .IsUnique()
+                        .HasDatabaseName("UX_AccountRegistrationDeliveries_RegistrationId");
+
+                    b.HasIndex("Status", "LeaseExpiresAt", "Id")
+                        .HasDatabaseName("IX_AccountRegistrationDeliveries_Lease");
+
+                    b.HasIndex("Status", "NextAttemptAt", "CreatedAt", "Id")
+                        .HasDatabaseName("IX_AccountRegistrationDeliveries_Queue");
+
+                    b.ToTable("AccountRegistrationDeliveries", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_AccountRegistrationDeliveries_Attempts", "\"AttemptCount\" >= 0");
+
+                            t.HasCheckConstraint("CK_AccountRegistrationDeliveries_CancelledAt", "(\n    \"Status\" = 'Cancelled' AND\n    \"CancelledAt\" IS NOT NULL AND\n    \"CancelledAt\" >= \"CreatedAt\"\n)\nOR\n(\n    \"Status\" <> 'Cancelled' AND\n    \"CancelledAt\" IS NULL\n)");
+
+                            t.HasCheckConstraint("CK_AccountRegistrationDeliveries_DeliveredAt", "(\n    \"Status\" = 'Delivered' AND\n    \"DeliveredAt\" IS NOT NULL AND\n    \"LastAttemptAt\" IS NOT NULL AND\n    \"DeliveredAt\" >= \"LastAttemptAt\"\n)\nOR\n(\n    \"Status\" <> 'Delivered' AND\n    \"DeliveredAt\" IS NULL\n)");
+
+                            t.HasCheckConstraint("CK_AccountRegistrationDeliveries_FailedAt", "(\n    \"Status\" = 'Failed' AND\n    \"FailedAt\" IS NOT NULL AND\n    \"FailedAt\" >= \"CreatedAt\"\n)\nOR\n(\n    \"Status\" <> 'Failed' AND\n    \"FailedAt\" IS NULL\n)");
+
+                            t.HasCheckConstraint("CK_AccountRegistrationDeliveries_Identifiers", "\"Id\" <> '00000000-0000-0000-0000-000000000000' AND\n\"RegistrationId\" <> '00000000-0000-0000-0000-000000000000' AND\n\"ConcurrencyStamp\" <> '00000000-0000-0000-0000-000000000000'");
+
+                            t.HasCheckConstraint("CK_AccountRegistrationDeliveries_LastAttempt", "(\n    \"AttemptCount\" = 0 AND\n    \"LastAttemptAt\" IS NULL\n)\nOR\n(\n    \"AttemptCount\" > 0 AND\n    \"LastAttemptAt\" IS NOT NULL AND\n    \"LastAttemptAt\" >= \"CreatedAt\"\n)");
+
+                            t.HasCheckConstraint("CK_AccountRegistrationDeliveries_Lease", "(\n    \"Status\" = 'Processing' AND\n    \"LeaseId\" IS NOT NULL AND\n    \"LeaseId\" <> '00000000-0000-0000-0000-000000000000' AND\n    \"LeaseExpiresAt\" IS NOT NULL AND\n    \"LastAttemptAt\" IS NOT NULL AND\n    \"LeaseExpiresAt\" > \"LastAttemptAt\"\n)\nOR\n(\n    \"Status\" <> 'Processing' AND\n    \"LeaseId\" IS NULL AND\n    \"LeaseExpiresAt\" IS NULL\n)");
+
+                            t.HasCheckConstraint("CK_AccountRegistrationDeliveries_NextAttempt", "\"NextAttemptAt\" >= \"CreatedAt\"");
+
+                            t.HasCheckConstraint("CK_AccountRegistrationDeliveries_ProtectedToken", "(\n    \"Status\" IN ('Pending', 'Processing') AND\n    \"ProtectedToken\" IS NOT NULL AND\n    length(btrim(\"ProtectedToken\")) > 0\n)\nOR\n(\n    \"Status\" IN ('Delivered', 'Failed', 'Cancelled') AND\n    \"ProtectedToken\" IS NULL\n)");
+
+                            t.HasCheckConstraint("CK_AccountRegistrationDeliveries_Status", "\"Status\" IN\n('Pending', 'Processing', 'Delivered', 'Failed', 'Cancelled')");
+                        });
+                });
+
             modelBuilder.Entity("NexaFlow.API.Models.AccountSecurityEvent", b =>
                 {
                     b.Property<Guid>("Id")
@@ -547,6 +637,92 @@ namespace NexaFlow.API.Migrations
                     b.HasIndex("CustomerId");
 
                     b.ToTable("CustomerActivities");
+                });
+
+            modelBuilder.Entity("NexaFlow.API.Models.PendingAccountRegistration", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime?>("CancelledAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("ConcurrencyStamp")
+                        .IsConcurrencyToken()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime?>("ConsumedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Email")
+                        .IsRequired()
+                        .HasMaxLength(254)
+                        .HasColumnType("character varying(254)");
+
+                    b.Property<DateTime>("ExpiresAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("NormalizedEmail")
+                        .IsRequired()
+                        .HasMaxLength(256)
+                        .HasColumnType("character varying(256)");
+
+                    b.Property<string>("SecurityStamp")
+                        .IsRequired()
+                        .HasMaxLength(256)
+                        .HasColumnType("character varying(256)");
+
+                    b.Property<string>("TokenHash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<string>("UserId")
+                        .IsRequired()
+                        .HasMaxLength(450)
+                        .HasColumnType("character varying(450)");
+
+                    b.Property<string>("WorkspaceName")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ExpiresAt");
+
+                    b.HasIndex("UserId");
+
+                    b.HasIndex(new[] { "UserId" }, "ActiveRegistration")
+                        .IsUnique()
+                        .HasDatabaseName("UX_PendingAccountRegistrations_ActiveUser")
+                        .HasFilter("\"ConsumedAt\" IS NULL AND \"CancelledAt\" IS NULL");
+
+                    b.HasIndex(new[] { "NormalizedEmail" }, "ActiveRegistrationEmail")
+                        .IsUnique()
+                        .HasDatabaseName("UX_PendingAccountRegistrations_ActiveEmail")
+                        .HasFilter("\"ConsumedAt\" IS NULL AND \"CancelledAt\" IS NULL");
+
+                    b.ToTable("PendingAccountRegistrations", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_PendingAccountRegistrations_CancelledAt", "\"CancelledAt\" IS NULL OR\n\"CancelledAt\" >= \"CreatedAt\"");
+
+                            t.HasCheckConstraint("CK_PendingAccountRegistrations_ConsumedAt", "\"ConsumedAt\" IS NULL OR\n(\n    \"ConsumedAt\" >= \"CreatedAt\"\n    AND \"ConsumedAt\" < \"ExpiresAt\"\n)");
+
+                            t.HasCheckConstraint("CK_PendingAccountRegistrations_Expiration", "\"ExpiresAt\" > \"CreatedAt\"");
+
+                            t.HasCheckConstraint("CK_PendingAccountRegistrations_Identifiers", "\"Id\" <> '00000000-0000-0000-0000-000000000000'\nAND\n\"ConcurrencyStamp\" <> '00000000-0000-0000-0000-000000000000'");
+
+                            t.HasCheckConstraint("CK_PendingAccountRegistrations_RequiredValues", "length(btrim(\"Email\")) > 0\nAND length(btrim(\"NormalizedEmail\")) > 0\nAND length(btrim(\"WorkspaceName\")) > 0\nAND length(btrim(\"SecurityStamp\")) > 0");
+
+                            t.HasCheckConstraint("CK_PendingAccountRegistrations_TerminalState", "\"ConsumedAt\" IS NULL OR \"CancelledAt\" IS NULL");
+
+                            t.HasCheckConstraint("CK_PendingAccountRegistrations_TokenHash", "\"TokenHash\" ~ '^[0-9A-F]{64}$'");
+                        });
                 });
 
             modelBuilder.Entity("NexaFlow.API.Models.PendingEmailChange", b =>
@@ -1106,6 +1282,17 @@ namespace NexaFlow.API.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("NexaFlow.API.Models.AccountRegistrationDelivery", b =>
+                {
+                    b.HasOne("NexaFlow.API.Models.PendingAccountRegistration", "Registration")
+                        .WithMany()
+                        .HasForeignKey("RegistrationId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Registration");
+                });
+
             modelBuilder.Entity("NexaFlow.API.Models.AccountSecurityEvent", b =>
                 {
                     b.HasOne("NexaFlow.API.Models.ApplicationUser", "User")
@@ -1157,6 +1344,17 @@ namespace NexaFlow.API.Migrations
                         .IsRequired();
 
                     b.Navigation("Customer");
+                });
+
+            modelBuilder.Entity("NexaFlow.API.Models.PendingAccountRegistration", b =>
+                {
+                    b.HasOne("NexaFlow.API.Models.ApplicationUser", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("User");
                 });
 
             modelBuilder.Entity("NexaFlow.API.Models.PendingEmailChange", b =>

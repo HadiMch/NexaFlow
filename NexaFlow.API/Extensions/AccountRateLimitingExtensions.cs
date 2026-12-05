@@ -1,4 +1,4 @@
-using System.Security.Claims;
+﻿using System.Security.Claims;
 using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.RateLimiting;
 
@@ -21,11 +21,41 @@ public static class AccountRateLimitingExtensions
     public const string PasswordResetConfirmationPolicy =
         "account-password-reset-confirmation";
 
+    public const string RegistrationSubmissionPolicy =
+        "account-registration-submission";
+
+    public const string RegistrationConfirmationPolicy =
+        "account-registration-confirmation";
+
+    public const string RegistrationResendPolicy =
+        "account-registration-resend";
+
     public static IServiceCollection AddAccountRateLimiting(
         this IServiceCollection services)
     {
         services.AddRateLimiter(options =>
         {
+            options.AddPolicy(
+                RegistrationSubmissionPolicy,
+                context => CreateIpPartition(
+                    context,
+                    permitLimit: 5,
+                    window: TimeSpan.FromMinutes(15)));
+
+            options.AddPolicy(
+                RegistrationConfirmationPolicy,
+                context => CreateIpPartition(
+                    context,
+                    permitLimit: 10,
+                    window: TimeSpan.FromMinutes(15)));
+
+            options.AddPolicy(
+                RegistrationResendPolicy,
+                context => CreateIpPartition(
+                    context,
+                    permitLimit: 5,
+                    window: TimeSpan.FromMinutes(15)));
+
             options.AddPolicy(
                 PasswordResetRequestPolicy,
                 context => CreateIpPartition(
