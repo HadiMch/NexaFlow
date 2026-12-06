@@ -15,12 +15,21 @@ public sealed class WorkspaceService(AppDbContext db)
     {
         var memberships = await db.WorkspaceMemberships
             .AsNoTracking()
-            .Where(m => m.UserId == userId)
+            .Where(m =>
+                m.UserId == userId &&
+                (m.Workspace.LifecycleStatus ==
+                    WorkspaceLifecycleStatus.Active ||
+                 (m.Workspace.LifecycleStatus ==
+                    WorkspaceLifecycleStatus.PendingDeletion &&
+                  m.Role == WorkspaceRole.Owner)))
             .Select(m => new
             {
                 m.WorkspaceId,
                 m.Workspace.Name,
                 m.Workspace.CreatedAt,
+                m.Workspace.LifecycleStatus,
+                m.Workspace.DeletionRequestedAt,
+                m.Workspace.PurgeEligibleAt,
                 m.Role
             })
             .OrderBy(m => m.Name)
@@ -32,7 +41,10 @@ public sealed class WorkspaceService(AppDbContext db)
             Id = m.WorkspaceId,
             Name = m.Name,
             Role = m.Role.ToString(),
-            CreatedAt = m.CreatedAt
+            CreatedAt = m.CreatedAt,
+            LifecycleStatus = m.LifecycleStatus.ToString(),
+            DeletionRequestedAt = m.DeletionRequestedAt,
+            PurgeEligibleAt = m.PurgeEligibleAt
         }).ToList();
     }
 
@@ -81,7 +93,10 @@ public sealed class WorkspaceService(AppDbContext db)
     {
         // Recheck Admin/Owner authorization in the UPDATE query.
         var updated = await db.Workspaces
-            .Where(w => w.Id == workspaceId)
+            .Where(w =>
+                w.Id == workspaceId &&
+                w.LifecycleStatus ==
+                    WorkspaceLifecycleStatus.Active)
             .Where(w => db.WorkspaceMemberships.Any(m =>
                 m.WorkspaceId == w.Id &&
                 m.UserId == userId &&

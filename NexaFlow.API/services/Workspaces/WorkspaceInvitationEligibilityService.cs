@@ -1,4 +1,4 @@
-﻿using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
 using NexaFlow.API.Data;
 using NexaFlow.API.Models;
 
@@ -18,7 +18,9 @@ public sealed class WorkspaceInvitationEligibilityService(
                 member.WorkspaceId == workspaceId &&
                 member.UserId == ownerId &&
                 member.Role == WorkspaceRole.Owner &&
-                member.User.IsActive,
+                member.User.IsActive &&
+                    member.Workspace.LifecycleStatus ==
+                        WorkspaceLifecycleStatus.Active,
                 ct);
     }
 

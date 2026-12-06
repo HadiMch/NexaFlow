@@ -1,4 +1,4 @@
-﻿import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 
@@ -37,6 +37,9 @@ describe("workspace ownership acceptance lifecycle", () => {
       name: "Engineering",
       role: "Member" as const,
       createdAt: "",
+      lifecycleStatus: "Active" as const,
+      deletionRequestedAt: null,
+      purgeEligibleAt: null,
     };
 
     const refreshSession = vi.fn().mockResolvedValue(undefined);

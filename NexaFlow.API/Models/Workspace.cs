@@ -13,6 +13,16 @@ public class Workspace
 
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 
+    public WorkspaceLifecycleStatus LifecycleStatus { get; set; } =
+        WorkspaceLifecycleStatus.Active;
+
+    public DateTime? DeletionRequestedAt { get; set; }
+
+    public DateTime? PurgeEligibleAt { get; set; }
+
+    [MaxLength(450)]
+    public string? DeletionRequestedByUserId { get; set; }
+
     public ICollection<WorkspaceMembership> Members { get; set; }
         = new List<WorkspaceMembership>();
 }

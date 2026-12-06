@@ -41,7 +41,9 @@ internal sealed class WorkspaceMembershipMutationService(
                     actor.WorkspaceId == workspaceId &&
                     actor.UserId == actorUserId &&
                     actor.Role == WorkspaceRole.Owner &&
-                    actor.User.IsActive))
+                    actor.User.IsActive &&
+                    actor.Workspace.LifecycleStatus ==
+                        WorkspaceLifecycleStatus.Active))
             .ExecuteUpdateAsync(
                 setters => setters.SetProperty(
                     m => m.Role, newRole),

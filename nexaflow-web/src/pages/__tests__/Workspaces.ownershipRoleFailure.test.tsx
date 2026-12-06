@@ -1,4 +1,4 @@
-﻿import { render, screen } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
 import Workspaces from "../Workspaces";
@@ -22,6 +22,9 @@ const workspace: Workspace = {
   name: "Engineering",
   role: "Owner",
   createdAt: "",
+  lifecycleStatus: "Active",
+  deletionRequestedAt: null,
+  purgeEligibleAt: null,
 };
 
 function authenticate(role: Workspace["role"]) {

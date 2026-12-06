@@ -12,6 +12,7 @@ public sealed class WorkspaceInvitationIssuanceAuthorizationTests
     [InlineData("admin")]
     [InlineData("outsider")]
     [InlineData("inactive-owner")]
+    [InlineData("pending-workspace")]
     [InlineData("unknown-user")]
     [InlineData("unknown-workspace")]
     public async Task UnauthorizedActor_CannotIssueInvitation(
@@ -57,6 +58,15 @@ public sealed class WorkspaceInvitationIssuanceAuthorizationTests
                             user => user.IsActive, false));
 
                 break;
+
+            case "pending-workspace":
+                actorId = owner.Id;
+
+                await WorkspaceLifecycleTestHelper.MarkPendingAsync(
+                    fixture, workspace.Id, owner.Id);
+
+                break;
+
 
             case "unknown-user":
                 actorId = Guid.NewGuid().ToString();

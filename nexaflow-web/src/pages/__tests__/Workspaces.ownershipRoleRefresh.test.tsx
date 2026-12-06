@@ -1,4 +1,4 @@
-﻿import { render, screen } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import Workspaces from "../Workspaces";
@@ -25,6 +25,9 @@ function workspace(role: Workspace["role"]): Workspace {
     name: "Engineering",
     role,
     createdAt: "",
+    lifecycleStatus: "Active",
+    deletionRequestedAt: null,
+    purgeEligibleAt: null,
   };
 }
 

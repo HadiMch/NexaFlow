@@ -30,6 +30,8 @@ function WorkspaceManagementContent() {
     synchronizeOwnership,
     createWorkspace,
     renameWorkspace,
+    requestWorkspaceDeletion,
+    restoreWorkspace,
     clearError,
   } = useWorkspaces();
 
@@ -115,6 +117,8 @@ function WorkspaceManagementContent() {
                   );
                 }}
                 onRename={renameWorkspace}
+                onRequestDeletion={requestWorkspaceDeletion}
+                onRestore={restoreWorkspace}
                 onOwnershipChanged={synchronizeOwnership}
                 onStartEditing={() => {
                   setEditingWorkspaceId(workspace.id);

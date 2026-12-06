@@ -1,4 +1,4 @@
-﻿using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
 using NexaFlow.API.Models;
 using NexaFlow.API.Tests.Integration.Security;
 using static NexaFlow.API.Tests.Integration.Workspaces.WorkspaceInvitationDeliveryTestHelper;
@@ -16,6 +16,7 @@ public sealed class WorkspaceInvitationDeliveryClaimEligibilityTests
     [InlineData("declined")]
     [InlineData("attempt-limit")]
     [InlineData("processing")]
+    [InlineData("pending-workspace")]
     public async Task IneligibleDelivery_IsNotClaimed(
         string scenario)
     {
@@ -71,6 +72,13 @@ public sealed class WorkspaceInvitationDeliveryClaimEligibilityTests
 
         await fixture.Db.SaveChangesAsync();
         await fixture.Db.Entry(delivery).ReloadAsync();
+
+        if (scenario == "pending-workspace")
+        {
+            await WorkspaceLifecycleTestHelper.MarkPendingAsync(
+                fixture, workspace.Id, owner.Id);
+        }
+
 
         var originalStamp = delivery.ConcurrencyStamp;
         var originalAttempts = delivery.AttemptCount;

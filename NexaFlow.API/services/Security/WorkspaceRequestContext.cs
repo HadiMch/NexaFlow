@@ -76,7 +76,9 @@ public sealed class WorkspaceRequestContext(
             .Where(m =>
                 m.WorkspaceId == workspaceId &&
                 m.UserId == userId &&
-                m.User.IsActive)
+                m.User.IsActive &&
+                m.Workspace.LifecycleStatus ==
+                    WorkspaceLifecycleStatus.Active)
             .Select(m => (WorkspaceRole?)m.Role)
             .SingleOrDefaultAsync(cancellationToken);
 

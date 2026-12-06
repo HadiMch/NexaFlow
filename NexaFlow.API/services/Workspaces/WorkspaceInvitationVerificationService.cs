@@ -1,4 +1,4 @@
-﻿using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
 using NexaFlow.API.Data;
 using NexaFlow.API.Models;
 
@@ -35,6 +35,8 @@ public sealed class WorkspaceInvitationVerificationService(
             .AsNoTracking()
             .SingleOrDefaultAsync(item =>
                 item.Id == invitationId &&
+                item.Workspace.LifecycleStatus ==
+                    WorkspaceLifecycleStatus.Active &&
                 item.CreatedAt <= now &&
                 item.ExpiresAt > now &&
                 item.AcceptedAt == null &&

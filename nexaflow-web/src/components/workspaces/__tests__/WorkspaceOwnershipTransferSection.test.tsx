@@ -16,6 +16,9 @@ const workspace: Workspace = {
   name: "Example workspace",
   role: "Owner",
   createdAt: "",
+  lifecycleStatus: "Active",
+  deletionRequestedAt: null,
+  purgeEligibleAt: null,
 };
 
 describe("ownership transfer section", () => {

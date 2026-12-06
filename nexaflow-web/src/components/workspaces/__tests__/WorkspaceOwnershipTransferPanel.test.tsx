@@ -1,4 +1,4 @@
-﻿import { render, screen } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import WorkspaceOwnershipTransferPanel from "../WorkspaceOwnershipTransferPanel";
@@ -24,6 +24,9 @@ const workspace: Workspace = {
   name: "Example workspace",
   role: "Owner",
   createdAt: "",
+  lifecycleStatus: "Active",
+  deletionRequestedAt: null,
+  purgeEligibleAt: null,
 };
 
 describe("ownership panel synchronization", () => {

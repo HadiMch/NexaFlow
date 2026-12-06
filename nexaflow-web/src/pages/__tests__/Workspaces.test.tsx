@@ -16,6 +16,8 @@ vi.mock("../../services/workspaceService", () => ({
     create: vi.fn(),
     rename: vi.fn(),
     getMembers: vi.fn(),
+    requestDeletion: vi.fn(),
+    restore: vi.fn(),
   },
 }));
 
@@ -26,6 +28,9 @@ const ownerWorkspace = {
   name: "Engineering",
   role: "Owner" as const,
   createdAt: "2026-11-23T10:00:00Z",
+  lifecycleStatus: "Active" as const,
+  deletionRequestedAt: null,
+  purgeEligibleAt: null,
 };
 
 describe("Workspace Management page", () => {
@@ -283,4 +288,183 @@ describe("Workspace Management page", () => {
     expect(workspaceService.rename).toHaveBeenCalledOnce();
   });
 
-});
+
+  it("requires owner confirmation before requesting workspace deletion", async () => {
+    const user = userEvent.setup();
+
+    const pendingWorkspace = {
+      ...ownerWorkspace,
+      lifecycleStatus: "PendingDeletion" as const,
+      deletionRequestedAt: "2026-12-06T10:00:00Z",
+      purgeEligibleAt: "2027-01-05T10:00:00Z",
+    };
+
+    vi.mocked(workspaceService.requestDeletion).mockResolvedValue({
+      workspaceId: ownerWorkspace.id,
+      deletionRequestedAt: pendingWorkspace.deletionRequestedAt!,
+      purgeEligibleAt: pendingWorkspace.purgeEligibleAt!,
+    });
+
+    vi.mocked(workspaceService.getAll)
+      .mockResolvedValueOnce([ownerWorkspace])
+      .mockResolvedValueOnce([pendingWorkspace]);
+
+    render(<Workspaces />);
+
+    await screen.findByText("Engineering");
+
+    await user.click(screen.getByRole("button", {
+      name: "Delete workspace",
+    }));
+
+    expect(screen.getByText(
+      "The workspace enters a 30-day recovery period.",
+    )).toBeInTheDocument();
+
+    expect(workspaceService.requestDeletion).not.toHaveBeenCalled();
+
+    await user.click(screen.getByRole("button", {
+      name: "Confirm deletion",
+    }));
+
+    await waitFor(() => {
+      expect(workspaceService.requestDeletion).toHaveBeenCalledWith(
+        ownerWorkspace.id,
+      );
+    });
+
+    expect(await screen.findByText("Pending deletion")).toBeInTheDocument();
+    expect(await screen.findByText(
+      "Workspace deletion requested. You can restore it during the recovery period.",
+    )).toBeInTheDocument();
+
+    expect(refreshSession).toHaveBeenCalledTimes(1);
+  });
+
+  it("preserves deletion confirmation when the deletion request fails", async () => {
+    const user = userEvent.setup();
+
+    vi.mocked(workspaceService.requestDeletion).mockRejectedValueOnce(
+      new Error("Deletion failed"),
+    );
+
+    render(<Workspaces />);
+
+    await screen.findByText("Engineering");
+
+    await user.click(screen.getByRole("button", {
+      name: "Delete workspace",
+    }));
+
+    await user.click(screen.getByRole("button", {
+      name: "Confirm deletion",
+    }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Unable to request workspace deletion.",
+    );
+
+    expect(screen.getByRole("button", {
+      name: "Confirm deletion",
+    })).toBeInTheDocument();
+
+    expect(screen.getByText("Engineering")).toBeInTheDocument();
+  });
+
+  it("does not display deletion controls for Members", async () => {
+    vi.mocked(workspaceService.getAll).mockResolvedValue([
+      { ...ownerWorkspace, role: "Member" },
+    ]);
+
+    render(<Workspaces />);
+
+    await screen.findByText("Engineering");
+
+    expect(screen.queryByRole("button", {
+      name: "Delete workspace",
+    })).not.toBeInTheDocument();
+
+    expect(screen.queryByRole("button", {
+      name: "Confirm deletion",
+    })).not.toBeInTheDocument();
+  });
+
+  it("allows an Owner to restore a pending workspace and refreshes the list", async () => {
+    const user = userEvent.setup();
+
+    const pendingWorkspace = {
+      ...ownerWorkspace,
+      lifecycleStatus: "PendingDeletion" as const,
+      deletionRequestedAt: "2026-12-06T10:00:00Z",
+      purgeEligibleAt: "2027-01-05T10:00:00Z",
+    };
+
+    vi.mocked(workspaceService.restore).mockResolvedValue({
+      workspaceId: ownerWorkspace.id,
+      restoredAt: "2026-12-06T11:00:00Z",
+    });
+
+    vi.mocked(workspaceService.getAll)
+      .mockResolvedValueOnce([pendingWorkspace])
+      .mockResolvedValueOnce([ownerWorkspace]);
+
+    render(<Workspaces />);
+
+    expect(await screen.findByText("Pending deletion")).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", {
+      name: "Restore workspace",
+    }));
+
+    await waitFor(() => {
+      expect(workspaceService.restore).toHaveBeenCalledWith(
+        ownerWorkspace.id,
+      );
+    });
+
+    expect(await screen.findByText("Engineering")).toBeInTheDocument();
+
+    expect(await screen.findByText(
+      "Workspace restored successfully.",
+    )).toBeInTheDocument();
+
+    expect(refreshSession).toHaveBeenCalledTimes(1);
+    expect(workspaceService.getAll).toHaveBeenCalledTimes(2);
+  });
+
+  it("displays an error when restoring a workspace fails", async () => {
+    const user = userEvent.setup();
+
+    const pendingWorkspace = {
+      ...ownerWorkspace,
+      lifecycleStatus: "PendingDeletion" as const,
+      deletionRequestedAt: "2026-12-06T10:00:00Z",
+      purgeEligibleAt: "2027-01-05T10:00:00Z",
+    };
+
+    vi.mocked(workspaceService.getAll).mockResolvedValue([
+      pendingWorkspace,
+    ]);
+
+    vi.mocked(workspaceService.restore).mockRejectedValueOnce(
+      new Error("Restoration failed"),
+    );
+
+    render(<Workspaces />);
+
+    await screen.findByText("Pending deletion");
+
+    await user.click(screen.getByRole("button", {
+      name: "Restore workspace",
+    }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Unable to restore workspace. The recovery period may have expired.",
+    );
+
+    expect(screen.getByRole("button", {
+      name: "Restore workspace",
+    })).toBeInTheDocument();
+
+    expect(workspaceService.getAll).toHaveBeenCalledTimes(1);
+  });});

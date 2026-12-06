@@ -895,14 +895,36 @@ namespace NexaFlow.API.Migrations
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<DateTime?>("DeletionRequestedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("DeletionRequestedByUserId")
+                        .HasMaxLength(450)
+                        .HasColumnType("character varying(450)");
+
+                    b.Property<int>("LifecycleStatus")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(0);
+
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasMaxLength(120)
                         .HasColumnType("character varying(120)");
 
+                    b.Property<DateTime?>("PurgeEligibleAt")
+                        .HasColumnType("timestamp with time zone");
+
                     b.HasKey("Id");
 
-                    b.ToTable("Workspaces");
+                    b.HasIndex("LifecycleStatus", "PurgeEligibleAt")
+                        .HasDatabaseName("IX_Workspaces_Lifecycle_PurgeEligibility")
+                        .HasFilter("\"LifecycleStatus\" = 1");
+
+                    b.ToTable("Workspaces", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_Workspaces_LifecycleState", "(\n    \"LifecycleStatus\" = 0 AND\n    \"DeletionRequestedAt\" IS NULL AND\n    \"PurgeEligibleAt\" IS NULL AND\n    \"DeletionRequestedByUserId\" IS NULL\n)\nOR\n(\n    \"LifecycleStatus\" = 1 AND\n    \"DeletionRequestedAt\" IS NOT NULL AND\n    \"PurgeEligibleAt\" IS NOT NULL AND\n    \"PurgeEligibleAt\" > \"DeletionRequestedAt\" AND\n    \"DeletionRequestedByUserId\" IS NOT NULL AND\n    length(btrim(\"DeletionRequestedByUserId\")) > 0\n)");
+                        });
                 });
 
             modelBuilder.Entity("NexaFlow.API.Models.WorkspaceInvitation", b =>
@@ -1229,6 +1251,53 @@ namespace NexaFlow.API.Migrations
 
                             t.HasCheckConstraint("CK_OwnershipAudit_Type", "\"Type\" IN (1, 2, 3, 4, 5)");
                         });
+                });
+
+            modelBuilder.Entity("NexaFlow.API.Models.WorkspacePurgeAuditEvent", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("DeletionRequestedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("DeletionRequestedByUserId")
+                        .IsRequired()
+                        .HasMaxLength(450)
+                        .HasColumnType("character varying(450)");
+
+                    b.Property<DateTime>("PurgeEligibleAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime>("PurgedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("PurgedByUserId")
+                        .IsRequired()
+                        .HasMaxLength(450)
+                        .HasColumnType("character varying(450)");
+
+                    b.Property<string>("Reason")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<Guid>("WorkspaceId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("WorkspaceName")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("PurgedAt");
+
+                    b.HasIndex("WorkspaceId");
+
+                    b.ToTable("WorkspacePurgeAuditEvents");
                 });
 
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRoleClaim<string>", b =>

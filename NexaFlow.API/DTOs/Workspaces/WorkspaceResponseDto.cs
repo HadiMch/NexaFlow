@@ -1,5 +1,4 @@
-
-namespace NexaFlow.API.DTOs.Workspaces;
+﻿namespace NexaFlow.API.DTOs.Workspaces;
 
 public sealed class WorkspaceResponseDto
 {
@@ -10,4 +9,10 @@ public sealed class WorkspaceResponseDto
     public string Role { get; set; } = string.Empty;
 
     public DateTime CreatedAt { get; set; }
+
+    public string LifecycleStatus { get; set; } = "Active";
+
+    public DateTime? DeletionRequestedAt { get; set; }
+
+    public DateTime? PurgeEligibleAt { get; set; }
 }

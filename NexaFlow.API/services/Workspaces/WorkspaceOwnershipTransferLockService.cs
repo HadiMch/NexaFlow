@@ -1,5 +1,6 @@
-﻿using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
 using NexaFlow.API.Data;
+using NexaFlow.API.Models;
 
 namespace NexaFlow.API.Services.Workspaces;
 
@@ -56,7 +57,9 @@ public sealed class WorkspaceOwnershipTransferLockService(
             .AsNoTracking()
             .ToListAsync(ct);
 
-        if (workspaces.Count != 1)
+        if (workspaces.Count != 1 ||
+            workspaces[0].LifecycleStatus !=
+                WorkspaceLifecycleStatus.Active)
         {
             return false;
         }

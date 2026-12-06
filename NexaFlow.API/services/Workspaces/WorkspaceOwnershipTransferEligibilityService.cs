@@ -1,4 +1,4 @@
-﻿using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
 using NexaFlow.API.Data;
 using NexaFlow.API.Models;
 
@@ -24,7 +24,9 @@ public sealed class WorkspaceOwnershipTransferEligibilityService(
         var memberships = await db.WorkspaceMemberships
             .AsNoTracking()
             .Where(member =>
-                member.WorkspaceId == workspaceId)
+                member.WorkspaceId == workspaceId &&
+                member.Workspace.LifecycleStatus ==
+                    WorkspaceLifecycleStatus.Active)
             .Select(member => new
             {
                 member.UserId,

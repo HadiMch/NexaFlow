@@ -168,6 +168,11 @@ app.MapControllers();
 // 12. START APPLICATION
 // ==================================================
 
+if (args.Contains("--grant-dev-administrator", StringComparer.Ordinal))
+{
+    await DevelopmentAdministratorProvisioner.RunAsync(app);
+    return;
+}
 if (args.Contains("--provision-dev-account",StringComparer.Ordinal)){
     await DevelopmentAccountProvisioner.RunAsync(app);
     return;

@@ -11,48 +11,35 @@ public class AppDbContext : IdentityDbContext<ApplicationUser>
         : base(options)
     {
     }
+    public DbSet<WorkspacePurgeAuditEvent> WorkspacePurgeAuditEvents { get; set; } = null!;
 
     public DbSet<Customer> Customers { get; set; } = null!;
-
     public DbSet<Product> Products { get; set; } = null!;
-
     public DbSet<CustomerActivity> CustomerActivities { get; set; } = null!;
-
     public DbSet<BusinessTask> BusinessTasks { get; set; } = null!;
-
     public DbSet<Workspace> Workspaces { get; set; } = null!;
-
     public DbSet<WorkspaceMembership> WorkspaceMemberships { get; set; } = null!;
-
     public DbSet<WorkspaceInvitation> WorkspaceInvitations { get; set; } = null!;
-
     public DbSet<WorkspaceInvitationDelivery> WorkspaceInvitationDeliveries { get; set; } = null!;
-
     public DbSet<PendingEmailChange> PendingEmailChanges { get; set; } = null!;
-
     public DbSet<PendingPasswordReset> PendingPasswordResets { get; set; } = null!;
-
     public DbSet<PendingAccountRegistration> PendingAccountRegistrations { get; set; } = null!;
-
     public DbSet<AccountRegistrationDelivery> AccountRegistrationDeliveries { get; set; } = null!;
-
     public DbSet<AccountSecurityNotification> AccountSecurityNotifications
         { get; set; } = null!;
-
     public DbSet<AccountSession> AccountSessions { get; set; } = null!;
-
     public DbSet<AccountSecurityEvent> AccountSecurityEvents
         { get; set; } = null!;
-
     public DbSet<WorkspaceOwnershipTransfer> WorkspaceOwnershipTransfers
         { get; set; } = null!;
-
     public DbSet<WorkspaceOwnershipTransferAuditEvent>
         WorkspaceOwnershipTransferAuditEvents { get; set; } = null!;
-
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);
+
+        modelBuilder.ApplyConfiguration(
+            new WorkspacePurgeAuditEventConfiguration());
 
         modelBuilder.ApplyConfiguration(
             new AccountRegistrationDeliveryConfiguration());
@@ -102,6 +89,8 @@ public class AppDbContext : IdentityDbContext<ApplicationUser>
             .OnDelete(DeleteBehavior.Cascade);
 
         // Workspace.
+        modelBuilder.ApplyConfiguration(new NexaFlow.API.Data.Configurations.WorkspaceLifecycleConfiguration());
+
         modelBuilder.Entity<Workspace>(entity =>
         {
             entity.HasKey(workspace => workspace.Id);

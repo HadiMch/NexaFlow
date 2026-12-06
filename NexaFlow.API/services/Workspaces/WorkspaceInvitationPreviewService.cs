@@ -1,4 +1,4 @@
-﻿using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
 using NexaFlow.API.Data;
 using NexaFlow.API.DTOs.Workspaces;
 using NexaFlow.API.Models;
@@ -48,7 +48,9 @@ public sealed class WorkspaceInvitationPreviewService(
                     member.WorkspaceId == item.WorkspaceId &&
                     member.UserId == item.InvitedByUserId &&
                     member.Role == WorkspaceRole.Owner &&
-                    member.User.IsActive))
+                    member.User.IsActive &&
+                    member.Workspace.LifecycleStatus ==
+                        WorkspaceLifecycleStatus.Active))
             .Select(item => new WorkspaceInvitationPreviewDto(
                 item.Id,
                 item.Workspace.Name,

@@ -48,7 +48,9 @@ public sealed class WorkspaceInvitationReadService(
                     member.WorkspaceId == workspaceId &&
                     member.UserId == ownerId &&
                     member.Role == WorkspaceRole.Owner &&
-                    member.User.IsActive))
+                    member.User.IsActive &&
+                    member.Workspace.LifecycleStatus ==
+                        WorkspaceLifecycleStatus.Active))
             .OrderByDescending(item =>
                 item.AcceptedAt == null &&
                 item.DeclinedAt == null &&

@@ -17,6 +17,8 @@ interface WorkspaceCardProps {
   membersExpanded: boolean;
   onToggleMembers: () => void;
   onRename: (workspaceId: string, name: string) => Promise<boolean>;
+  onRequestDeletion: (workspaceId: string) => Promise<boolean>;
+  onRestore: (workspaceId: string) => Promise<boolean>;
   onStartEditing: () => void;
   onFinishEditing: () => void;
   onOwnershipChanged?: () => Promise<void>;
@@ -30,13 +32,21 @@ export default function WorkspaceCard({
   membersExpanded,
   onToggleMembers,
   onRename,
+  onRequestDeletion,
+  onRestore,
   onStartEditing,
   onFinishEditing,
   onOwnershipChanged,
 }: WorkspaceCardProps) {
   const [editingName, setEditingName] = useState("");
+  const [confirmingDeletion, setConfirmingDeletion] = useState(false);
 
-  const canManage = workspace.role === "Owner" || workspace.role === "Admin";
+  const pendingDeletion =
+    workspace.lifecycleStatus === "PendingDeletion";
+
+  const canManage =
+    !pendingDeletion &&
+    (workspace.role === "Owner" || workspace.role === "Admin");
 
   function startEditing() {
     setEditingName(workspace.name);
@@ -122,6 +132,81 @@ export default function WorkspaceCard({
         </div>
       )}
 
+      {!editing && pendingDeletion && (
+        <div className="mt-4 rounded-xl border border-amber-500/40 p-4">
+          <p className="font-semibold text-amber-700 dark:text-amber-400">
+            Pending deletion
+          </p>
+
+          {workspace.deletionRequestedAt && (
+            <p className="nf-text-muted mt-2 text-xs">
+              Requested: {new Date(workspace.deletionRequestedAt).toLocaleString()}
+            </p>
+          )}
+
+          {workspace.purgeEligibleAt && (
+            <p className="nf-text-muted mt-1 text-xs">
+              Eligible for permanent deletion:{" "}
+              {new Date(workspace.purgeEligibleAt).toLocaleString()}
+            </p>
+          )}
+
+          {workspace.role === "Owner" && (
+            <Button
+              variant="outline"
+              size="sm"
+              disabled={saving}
+              onClick={() => void onRestore(workspace.id)}
+            >
+              Restore workspace
+            </Button>
+          )}
+        </div>
+      )}
+
+      {!editing && workspace.role === "Owner" && !pendingDeletion && (
+        <div className="mt-3">
+          {!confirmingDeletion ? (
+            <Button
+              variant="outline"
+              size="sm"
+              disabled={saving}
+              onClick={() => setConfirmingDeletion(true)}
+            >
+              Delete workspace
+            </Button>
+          ) : (
+            <div className="rounded-xl border border-red-500/40 p-4">
+              <p className="nf-text-primary text-sm font-semibold">
+                Confirm workspace deletion
+              </p>
+              <p className="nf-text-secondary mt-2 text-sm">
+                The workspace enters a 30-day recovery period.
+              </p>
+              <div className="mt-3 flex gap-2">
+                <Button
+                  size="sm"
+                  disabled={saving}
+                  onClick={async () => {
+                    const requested = await onRequestDeletion(workspace.id);
+                    if (requested) setConfirmingDeletion(false);
+                  }}
+                >
+                  Confirm deletion
+                </Button>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  disabled={saving}
+                  onClick={() => setConfirmingDeletion(false)}
+                >
+                  Cancel
+                </Button>
+              </div>
+            </div>
+          )}
+        </div>
+      )}
       {canManage && !editing && (
         <div className="mt-3">
           <Button
@@ -136,7 +221,7 @@ export default function WorkspaceCard({
         </div>
       )}
 
-      {!editing && onOwnershipChanged && (
+      {!editing && !pendingDeletion && onOwnershipChanged && (
         <WorkspaceOwnershipTransferSection
           workspace={workspace}
           currentUserId={currentUserId}

@@ -165,4 +165,34 @@ describe("workspaceService", () => {
 
     expect(api.patch).toHaveBeenCalledTimes(1);
   });
+
+  it("requests workspace deletion using DELETE", async () => {
+    const result = {
+      workspaceId,
+      deletionRequestedAt: "2026-12-05T10:00:00Z",
+      purgeEligibleAt: "2027-01-04T10:00:00Z",
+    };
+
+    vi.mocked(api.delete).mockResolvedValueOnce({ data: result });
+
+    await expect(
+      workspaceService.requestDeletion(workspaceId),
+    ).resolves.toEqual(result);
+
+    expect(api.delete).toHaveBeenCalledWith(
+      `/workspaces/${workspaceId}`,
+    );
+  });
+
+  it("restores a workspace using its explicit ID", async () => {
+    vi.mocked(api.post).mockResolvedValueOnce({
+      data: { workspaceId },
+    });
+
+    await workspaceService.restore(workspaceId);
+
+    expect(api.post).toHaveBeenCalledWith(
+      `/workspaces/${workspaceId}/restore`,
+    );
+  });
 });

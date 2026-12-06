@@ -1,4 +1,4 @@
-﻿using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
 using NexaFlow.API.Data;
 using NexaFlow.API.Models;
 
@@ -37,6 +37,14 @@ public sealed class WorkspaceInvitationOwnerLockService(
         {
             return false;
         }
+
+        var lifecycle = new WorkspaceLifecycleLockService(db);
+
+        if (!await lifecycle.AcquireActiveAsync(workspaceId, ct))
+        {
+            return false;
+        }
+
 
         var memberships = await db.WorkspaceMemberships
             .FromSqlInterpolated(

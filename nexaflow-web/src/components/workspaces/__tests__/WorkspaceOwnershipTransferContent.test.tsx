@@ -1,4 +1,4 @@
-﻿import { render, screen } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
 import WorkspaceOwnershipTransferContent from "../WorkspaceOwnershipTransferContent";
@@ -14,6 +14,9 @@ const workspace: Workspace = {
   name: "Example workspace",
   role: "Owner",
   createdAt: "",
+  lifecycleStatus: "Active",
+  deletionRequestedAt: null,
+  purgeEligibleAt: null,
 };
 
 const transfer = {
@@ -23,6 +26,9 @@ const transfer = {
   requestedByUserId: "owner",
   recipientUserId: "recipient",
   createdAt: "2026-12-01T10:00:00Z",
+  lifecycleStatus: "Active",
+  deletionRequestedAt: null,
+  purgeEligibleAt: null,
   expiresAt: "2026-12-02T10:00:00Z",
   isExpired: false,
 };

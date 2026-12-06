@@ -1,4 +1,4 @@
-﻿using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using NexaFlow.API.Data;
 using NexaFlow.API.Models;
@@ -38,6 +38,8 @@ public sealed class WorkspaceInvitationDeliveryClaimService(
                     item.NextAttemptAt <= now &&
                     item.AttemptCount < settings.MaxAttempts &&
                     item.ProtectedToken != null &&
+                    item.Invitation.Workspace.LifecycleStatus ==
+                        WorkspaceLifecycleStatus.Active &&
                     item.Invitation.AcceptedAt == null &&
                     item.Invitation.DeclinedAt == null &&
                     item.Invitation.RevokedAt == null &&
@@ -78,6 +80,8 @@ public sealed class WorkspaceInvitationDeliveryClaimService(
                     item.NextAttemptAt <= claimTime &&
                     item.AttemptCount < settings.MaxAttempts &&
                     item.ProtectedToken != null &&
+                    item.Invitation.Workspace.LifecycleStatus ==
+                        WorkspaceLifecycleStatus.Active &&
                     item.Invitation.AcceptedAt == null &&
                     item.Invitation.DeclinedAt == null &&
                     item.Invitation.RevokedAt == null &&

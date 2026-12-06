@@ -1,6 +1,7 @@
 
 using Microsoft.EntityFrameworkCore;
 using NexaFlow.API.Data;
+using NexaFlow.API.Services.Workspaces;
 using NexaFlow.API.DTOs;
 using NexaFlow.API.Models;
 
@@ -8,7 +9,17 @@ namespace NexaFlow.API.Services.Products;
 
 public sealed class ProductWriteService(AppDbContext db)
 {
-    public async Task<Product> CreateAsync(
+    public Task<Product> CreateAsync(
+        Guid workspaceId, CreateProductDto dto, CancellationToken ct)
+    {
+        return new WorkspaceBusinessMutationTransaction(db)
+            .ExecuteAsync(
+                workspaceId,
+                () => CreateCoreAsync(workspaceId, dto, ct),
+                ct);
+    }
+
+    private async Task<Product> CreateCoreAsync(
         Guid workspaceId, CreateProductDto dto, CancellationToken ct)
     {
         var product = new Product
@@ -27,7 +38,18 @@ public sealed class ProductWriteService(AppDbContext db)
         return product;
     }
 
-    public async Task<bool> UpdateAsync(
+    public Task<bool> UpdateAsync(
+        Guid workspaceId, int id, UpdateProductDto dto,
+        CancellationToken ct)
+    {
+        return new WorkspaceBusinessMutationTransaction(db)
+            .ExecuteAsync(
+                workspaceId,
+                () => UpdateCoreAsync(workspaceId, id, dto, ct),
+                ct);
+    }
+
+    private async Task<bool> UpdateCoreAsync(
         Guid workspaceId, int id, UpdateProductDto dto,
         CancellationToken ct)
     {
@@ -46,7 +68,17 @@ public sealed class ProductWriteService(AppDbContext db)
         return true;
     }
 
-    public async Task<bool> DeleteAsync(
+    public Task<bool> DeleteAsync(
+        Guid workspaceId, int id, CancellationToken ct)
+    {
+        return new WorkspaceBusinessMutationTransaction(db)
+            .ExecuteAsync(
+                workspaceId,
+                () => DeleteCoreAsync(workspaceId, id, ct),
+                ct);
+    }
+
+    private async Task<bool> DeleteCoreAsync(
         Guid workspaceId, int id, CancellationToken ct)
     {
         var product = await db.Products.FirstOrDefaultAsync(

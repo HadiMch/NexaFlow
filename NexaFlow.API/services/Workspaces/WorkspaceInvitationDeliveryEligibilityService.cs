@@ -1,4 +1,4 @@
-﻿using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
 using NexaFlow.API.Data;
 using NexaFlow.API.Models;
 
@@ -18,6 +18,8 @@ public sealed class WorkspaceInvitationDeliveryEligibilityService(
         return leases.OwnedLease(deliveryId, leaseId)
             .Where(item =>
                 item.ProtectedToken != null &&
+                item.Invitation.Workspace.LifecycleStatus ==
+                    WorkspaceLifecycleStatus.Active &&
                 item.Invitation.CreatedAt <= now &&
                 item.Invitation.ExpiresAt > now &&
                 item.Invitation.AcceptedAt == null &&

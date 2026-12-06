@@ -34,7 +34,9 @@ internal sealed class WorkspaceMembershipRemovalService(
                     actor.WorkspaceId == workspaceId &&
                     actor.UserId == actorUserId &&
                     actor.Role == WorkspaceRole.Owner &&
-                    actor.User.IsActive))
+                    actor.User.IsActive &&
+                    actor.Workspace.LifecycleStatus ==
+                        WorkspaceLifecycleStatus.Active))
             .ExecuteDeleteAsync(ct);
 
         if (deleted != 1)

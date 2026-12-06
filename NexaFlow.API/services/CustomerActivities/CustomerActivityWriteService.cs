@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using NexaFlow.API.Data;
+using NexaFlow.API.Services.Workspaces;
 using NexaFlow.API.DTOs;
 using NexaFlow.API.Models;
 
@@ -7,7 +8,19 @@ namespace NexaFlow.API.Services.CustomerActivities;
 
 public sealed class CustomerActivityWriteService(AppDbContext db)
 {
-    public async Task<CustomerActivityResponseDto?> CreateAsync(
+    public Task<CustomerActivityResponseDto?> CreateAsync(
+        Guid workspaceId,
+        CreateCustomerActivityDto dto,
+        CancellationToken ct)
+    {
+        return new WorkspaceBusinessMutationTransaction(db)
+            .ExecuteAsync(
+                workspaceId,
+                () => CreateCoreAsync(workspaceId, dto, ct),
+                ct);
+    }
+
+    private async Task<CustomerActivityResponseDto?> CreateCoreAsync(
         Guid workspaceId,
         CreateCustomerActivityDto dto,
         CancellationToken ct)
@@ -47,7 +60,20 @@ public sealed class CustomerActivityWriteService(AppDbContext db)
         };
     }
 
-    public async Task<bool> UpdateAsync(
+    public Task<bool> UpdateAsync(
+        Guid workspaceId,
+        int id,
+        UpdateCustomerActivityDto dto,
+        CancellationToken ct)
+    {
+        return new WorkspaceBusinessMutationTransaction(db)
+            .ExecuteAsync(
+                workspaceId,
+                () => UpdateCoreAsync(workspaceId, id, dto, ct),
+                ct);
+    }
+
+    private async Task<bool> UpdateCoreAsync(
         Guid workspaceId,
         int id,
         UpdateCustomerActivityDto dto,
@@ -72,7 +98,19 @@ public sealed class CustomerActivityWriteService(AppDbContext db)
         return true;
     }
 
-    public async Task<bool> DeleteAsync(
+    public Task<bool> DeleteAsync(
+        Guid workspaceId,
+        int id,
+        CancellationToken ct)
+    {
+        return new WorkspaceBusinessMutationTransaction(db)
+            .ExecuteAsync(
+                workspaceId,
+                () => DeleteCoreAsync(workspaceId, id, ct),
+                ct);
+    }
+
+    private async Task<bool> DeleteCoreAsync(
         Guid workspaceId,
         int id,
         CancellationToken ct)

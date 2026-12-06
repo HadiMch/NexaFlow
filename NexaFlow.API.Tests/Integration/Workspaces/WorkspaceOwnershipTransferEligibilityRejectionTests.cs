@@ -17,6 +17,7 @@ public sealed class WorkspaceOwnershipTransferEligibilityRejectionTests
     [InlineData("empty-workspace")]
     [InlineData("recipient-already-owner")]
     [InlineData("invalid-role")]
+    [InlineData("pending-workspace")]
     public async Task IneligibleTransfer_IsRejected(
         string scenario)
     {
@@ -81,6 +82,13 @@ public sealed class WorkspaceOwnershipTransferEligibilityRejectionTests
                     setters.SetProperty(
                         user => user.IsActive, false));
         }
+
+        if (scenario == "pending-workspace")
+        {
+            await WorkspaceLifecycleTestHelper.MarkPendingAsync(
+                fixture, workspace.Id, owner.Id);
+        }
+
 
         var workspaceId = scenario switch
         {

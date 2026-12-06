@@ -1,4 +1,4 @@
-﻿using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
 using NexaFlow.API.Data;
 using NexaFlow.API.DTOs.Workspaces;
 using NexaFlow.API.Models;
@@ -28,6 +28,8 @@ public sealed class WorkspaceOwnershipTransferReadService(
             .AsNoTracking()
             .Where(item =>
                 item.WorkspaceId == workspaceId &&
+                item.Workspace.LifecycleStatus ==
+                    WorkspaceLifecycleStatus.Active &&
                 item.AcceptedAt == null &&
                 item.DeclinedAt == null &&
                 item.CancelledAt == null)

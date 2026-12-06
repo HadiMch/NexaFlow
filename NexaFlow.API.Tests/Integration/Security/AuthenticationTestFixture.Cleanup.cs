@@ -23,6 +23,19 @@ public sealed partial class AuthenticationTestFixture
 
             foreach (var workspaceId in _createdWorkspaceIds)
             {
+                await Db.Customers
+                    .Where(item => item.WorkspaceId == workspaceId)
+                    .ExecuteDeleteAsync();
+
+                await Db.Products
+                    .Where(item => item.WorkspaceId == workspaceId)
+                    .ExecuteDeleteAsync();
+
+                await Db.BusinessTasks
+                    .Where(item => item.WorkspaceId == workspaceId)
+                    .ExecuteDeleteAsync();
+
+
                 await Db.WorkspaceMemberships
                     .Where(m => m.WorkspaceId == workspaceId)
                     .ExecuteDeleteAsync();

@@ -193,6 +193,60 @@ export default function useWorkspaces() {
     }
   }
 
+  async function runLifecycleMutation(
+    action: () => Promise<unknown>,
+    successMessage: string,
+    failureMessage: string,
+  ): Promise<boolean> {
+    if (saving) return false;
+
+    setSaving(true);
+    setError("");
+    setSuccess("");
+
+    try {
+      try {
+        await action();
+      } catch {
+        setError(failureMessage);
+        return false;
+      }
+
+      const synchronized = await synchronizeAfterMutation();
+
+      setSuccess(successMessage);
+
+      if (!synchronized) {
+        setError(
+          "The workspace change succeeded, but session or list synchronization failed. Refresh the page before making another change.",
+        );
+      }
+
+      return true;
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function requestWorkspaceDeletion(
+    workspaceId: string,
+  ): Promise<boolean> {
+    return runLifecycleMutation(
+      () => workspaceService.requestDeletion(workspaceId),
+      "Workspace deletion requested. You can restore it during the recovery period.",
+      "Unable to request workspace deletion.",
+    );
+  }
+
+  async function restoreWorkspace(
+    workspaceId: string,
+  ): Promise<boolean> {
+    return runLifecycleMutation(
+      () => workspaceService.restore(workspaceId),
+      "Workspace restored successfully.",
+      "Unable to restore workspace. The recovery period may have expired.",
+    );
+  }
   async function synchronizeOwnership(): Promise<void> {
     const scope = captureOwnershipTransferScope();
 
@@ -232,6 +286,8 @@ export default function useWorkspaces() {
     synchronizeOwnership,
     createWorkspace,
     renameWorkspace,
+    requestWorkspaceDeletion,
+    restoreWorkspace,
     clearError,
   };
 }

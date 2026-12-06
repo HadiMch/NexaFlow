@@ -1,4 +1,4 @@
-﻿using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
 using NexaFlow.API.Models;
 using NexaFlow.API.Services.Workspaces;
 using NexaFlow.API.Tests.Integration.Security;
@@ -12,6 +12,7 @@ public sealed class WorkspaceInvitationDeliveryEligibilityTests
     [Theory]
     [InlineData("valid", true)]
     [InlineData("inactive-owner", false)]
+    [InlineData("pending-workspace", false)]
     [InlineData("demoted-owner", false)]
     [InlineData("removed-owner", false)]
     [InlineData("expired", false)]
@@ -80,6 +81,13 @@ public sealed class WorkspaceInvitationDeliveryEligibilityTests
         }
 
         await fixture.Db.SaveChangesAsync();
+
+        if (scenario == "pending-workspace")
+        {
+            await WorkspaceLifecycleTestHelper.MarkPendingAsync(
+                fixture, workspace.Id, owner.Id);
+        }
+
 
         if (scenario == "inactive-owner")
         {
