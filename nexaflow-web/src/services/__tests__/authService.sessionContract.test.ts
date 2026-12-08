@@ -1,4 +1,4 @@
-﻿import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import api from "../api";
 import { authService } from "../authService";
 import { createApiTestHarness, type ApiTestHarness } from "./apiTestAdapter";
@@ -71,6 +71,10 @@ describe("authentication session contract", () => {
       email: "test@example.com",
       password: "TestPassword!2026",
     });
+
+    if (!("sessionId" in user)) {
+      throw new Error("Expected authenticated user, not MFA challenge.");
+    }
 
     expect(user.sessionId).toBe(FIRST);
   });

@@ -1,4 +1,4 @@
-﻿using NexaFlow.API.Data;
+using NexaFlow.API.Data;
 using NexaFlow.API.Models;
 using NexaFlow.API.Services.Email;
 
@@ -46,6 +46,36 @@ public sealed class AccountSecurityNotificationOutboxWriter(
             AccountSecurityNotificationType.PasswordChanged,
             eventId,
             userId,
+            recipientEmail,
+            cancellationToken);
+    }
+
+    public Task<Guid> EnqueueMfaChangedAsync(
+        AccountSecurityEvent securityEvent,
+        string recipientEmail,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(securityEvent);
+
+        var type = securityEvent.Type switch
+        {
+            AccountSecurityEventType.MfaEnabled =>
+                AccountSecurityNotificationType.MfaEnabled,
+
+            AccountSecurityEventType.MfaDisabled =>
+                AccountSecurityNotificationType.MfaDisabled,
+
+            AccountSecurityEventType.MfaRecoveryCodesRegenerated =>
+                AccountSecurityNotificationType.MfaRecoveryCodesRegenerated,
+
+            _ => throw new ArgumentOutOfRangeException(
+                nameof(securityEvent))
+        };
+
+        return EnqueueAsync(
+            type,
+            securityEvent.Id,
+            securityEvent.UserId,
             recipientEmail,
             cancellationToken);
     }

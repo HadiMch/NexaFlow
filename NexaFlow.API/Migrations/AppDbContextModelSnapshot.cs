@@ -154,6 +154,263 @@ namespace NexaFlow.API.Migrations
                     b.ToTable("AspNetUserTokens", (string)null);
                 });
 
+            modelBuilder.Entity("NexaFlow.API.Models.AccountMfaAuthenticator", b =>
+                {
+                    b.Property<string>("UserId")
+                        .HasColumnType("text");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime?>("EnabledAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime>("EnrollmentExpiresAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("EnrollmentSecurityStamp")
+                        .IsRequired()
+                        .HasMaxLength(256)
+                        .HasColumnType("character varying(256)");
+
+                    b.Property<Guid>("EnrollmentSessionId")
+                        .HasColumnType("uuid");
+
+                    b.Property<long?>("LastAcceptedTimeStep")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("ProtectedKey")
+                        .IsRequired()
+                        .HasMaxLength(2048)
+                        .HasColumnType("character varying(2048)");
+
+                    b.HasKey("UserId");
+
+                    b.ToTable("AccountMfaAuthenticators", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_MfaAuthenticator_Enabled", "\"EnabledAt\" IS NULL OR (\"EnabledAt\" >= \"CreatedAt\" AND \"EnabledAt\" < \"EnrollmentExpiresAt\")");
+
+                            t.HasCheckConstraint("CK_MfaAuthenticator_Expiration", "\"EnrollmentExpiresAt\" > \"CreatedAt\"");
+
+                            t.HasCheckConstraint("CK_MfaAuthenticator_Key", "length(btrim(\"ProtectedKey\")) > 0");
+
+                            t.HasCheckConstraint("CK_MfaAuthenticator_Session", "\"EnrollmentSessionId\" <> '00000000-0000-0000-0000-000000000000'");
+
+                            t.HasCheckConstraint("CK_MfaAuthenticator_Stamp", "length(btrim(\"EnrollmentSecurityStamp\")) > 0");
+
+                            t.HasCheckConstraint("CK_MfaAuthenticator_State", "(\"EnabledAt\" IS NULL AND \"LastAcceptedTimeStep\" IS NULL) OR (\"EnabledAt\" IS NOT NULL AND \"LastAcceptedTimeStep\" IS NOT NULL)");
+
+                            t.HasCheckConstraint("CK_MfaAuthenticator_TimeStep", "\"LastAcceptedTimeStep\" IS NULL OR \"LastAcceptedTimeStep\" >= 0");
+                        });
+                });
+
+            modelBuilder.Entity("NexaFlow.API.Models.AccountMfaChallenge", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime?>("CancelledAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime?>("ConsumedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime>("ExpiresAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("FailedAttempts")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("SecurityStamp")
+                        .IsRequired()
+                        .HasMaxLength(256)
+                        .HasColumnType("character varying(256)");
+
+                    b.Property<string>("TokenHash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<string>("UserId")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ExpiresAt");
+
+                    b.HasIndex("TokenHash")
+                        .IsUnique();
+
+                    b.HasIndex("UserId", "ConsumedAt", "CancelledAt", "ExpiresAt");
+
+                    b.ToTable("AccountMfaChallenges", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_MfaChallenge_Attempts", "\"FailedAttempts\" BETWEEN 0 AND 5");
+
+                            t.HasCheckConstraint("CK_MfaChallenge_Cancellation", "\"CancelledAt\" IS NULL OR \"CancelledAt\" >= \"CreatedAt\"");
+
+                            t.HasCheckConstraint("CK_MfaChallenge_Consumption", "\"ConsumedAt\" IS NULL OR (\"ConsumedAt\" >= \"CreatedAt\" AND \"ConsumedAt\" < \"ExpiresAt\" AND \"FailedAttempts\" < 5)");
+
+                            t.HasCheckConstraint("CK_MfaChallenge_Expiration", "\"ExpiresAt\" > \"CreatedAt\"");
+
+                            t.HasCheckConstraint("CK_MfaChallenge_Identifier", "\"Id\" <> '00000000-0000-0000-0000-000000000000'");
+
+                            t.HasCheckConstraint("CK_MfaChallenge_Stamp", "length(btrim(\"SecurityStamp\")) > 0");
+
+                            t.HasCheckConstraint("CK_MfaChallenge_TerminalState", "\"ConsumedAt\" IS NULL OR \"CancelledAt\" IS NULL");
+
+                            t.HasCheckConstraint("CK_MfaChallenge_TokenHash", "\"TokenHash\" ~ '^[0-9A-F]{64}$'");
+                        });
+                });
+
+            modelBuilder.Entity("NexaFlow.API.Models.AccountMfaRecoveryCode", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("CodeHash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<DateTime?>("ConsumedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("UserId")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId", "CodeHash")
+                        .IsUnique();
+
+                    b.HasIndex("UserId", "ConsumedAt");
+
+                    b.ToTable("AccountMfaRecoveryCodes", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_MfaRecoveryCode_Consumption", "\"ConsumedAt\" IS NULL OR \"ConsumedAt\" >= \"CreatedAt\"");
+
+                            t.HasCheckConstraint("CK_MfaRecoveryCode_Hash", "\"CodeHash\" ~ '^[0-9A-F]{64}$'");
+
+                            t.HasCheckConstraint("CK_MfaRecoveryCode_Identifier", "\"Id\" <> '00000000-0000-0000-0000-000000000000'");
+                        });
+                });
+
+            modelBuilder.Entity("NexaFlow.API.Models.AccountPasskey", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("AaGuid")
+                        .HasColumnType("uuid");
+
+                    b.Property<bool>("BackupEligible")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool>("BackupState")
+                        .HasColumnType("boolean");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<byte[]>("CredentialId")
+                        .IsRequired()
+                        .HasColumnType("bytea");
+
+                    b.Property<DateTimeOffset?>("LastUsedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<byte[]>("PublicKey")
+                        .IsRequired()
+                        .HasColumnType("bytea");
+
+                    b.Property<DateTimeOffset?>("RevokedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<long>("SignatureCounter")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("Transports")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<string>("UserId")
+                        .IsRequired()
+                        .HasMaxLength(450)
+                        .HasColumnType("character varying(450)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CredentialId")
+                        .IsUnique();
+
+                    b.HasIndex("UserId", "RevokedAt");
+
+                    b.ToTable("AccountPasskeys", (string)null);
+                });
+
+            modelBuilder.Entity("NexaFlow.API.Models.AccountPasskeyCeremony", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("ChallengeHash")
+                        .IsRequired()
+                        .HasMaxLength(128)
+                        .HasColumnType("character varying(128)");
+
+                    b.Property<DateTimeOffset?>("ConsumedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTimeOffset>("ExpiresAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("OptionsJson")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<int>("Purpose")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("SecurityStamp")
+                        .HasMaxLength(256)
+                        .HasColumnType("character varying(256)");
+
+                    b.Property<Guid?>("SessionId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("UserId")
+                        .HasMaxLength(450)
+                        .HasColumnType("character varying(450)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Purpose", "ExpiresAt", "ConsumedAt");
+
+                    b.HasIndex("UserId", "Purpose", "CreatedAt");
+
+                    b.ToTable("AccountPasskeyCeremonies", (string)null);
+                });
+
             modelBuilder.Entity("NexaFlow.API.Models.AccountRegistrationDelivery", b =>
                 {
                     b.Property<Guid>("Id")
@@ -293,7 +550,7 @@ namespace NexaFlow.API.Migrations
 
                             t.HasCheckConstraint("CK_AccountSecurityEvents_SessionIdentifier", "\"SessionId\" IS NULL OR \"SessionId\" <> '00000000-0000-0000-0000-000000000000'");
 
-                            t.HasCheckConstraint("CK_AccountSecurityEvents_Type", "\"Type\" IN (1, 2, 3, 4, 5, 6, 7, 8, 9)");
+                            t.HasCheckConstraint("CK_AccountSecurityEvents_Type", "\"Type\" IN (1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17)");
                         });
                 });
 
@@ -388,7 +645,7 @@ namespace NexaFlow.API.Migrations
 
                             t.HasCheckConstraint("CK_AccountSecurityNotifications_Status", "\"Status\" IN ('Pending', 'Processing', 'Delivered', 'Failed')");
 
-                            t.HasCheckConstraint("CK_AccountSecurityNotifications_Type", "\"Type\" IN ('EmailChanged', 'PasswordChanged', 'PasswordReset')");
+                            t.HasCheckConstraint("CK_AccountSecurityNotifications_Type", "\"Type\" IN ('EmailChanged', 'PasswordChanged', 'PasswordReset', 'MfaEnabled', 'MfaDisabled', 'MfaRecoveryCodesRegenerated')");
                         });
                 });
 
@@ -1349,6 +1606,50 @@ namespace NexaFlow.API.Migrations
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("NexaFlow.API.Models.AccountMfaAuthenticator", b =>
+                {
+                    b.HasOne("NexaFlow.API.Models.ApplicationUser", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("User");
+                });
+
+            modelBuilder.Entity("NexaFlow.API.Models.AccountMfaChallenge", b =>
+                {
+                    b.HasOne("NexaFlow.API.Models.ApplicationUser", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("User");
+                });
+
+            modelBuilder.Entity("NexaFlow.API.Models.AccountMfaRecoveryCode", b =>
+                {
+                    b.HasOne("NexaFlow.API.Models.ApplicationUser", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("User");
+                });
+
+            modelBuilder.Entity("NexaFlow.API.Models.AccountPasskey", b =>
+                {
+                    b.HasOne("NexaFlow.API.Models.ApplicationUser", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("User");
                 });
 
             modelBuilder.Entity("NexaFlow.API.Models.AccountRegistrationDelivery", b =>

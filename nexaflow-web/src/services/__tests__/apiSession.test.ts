@@ -26,6 +26,10 @@ describe("API authentication session security", () => {
       password: "TestPassword!2026",
     });
 
+    if (!("id" in user)) {
+      throw new Error("Expected authenticated user, not MFA challenge.");
+    }
+
     expect(user.id).toBe("test-user");
 
     const loginRequest = harness.requests.find(

@@ -1,4 +1,4 @@
-﻿using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
@@ -23,6 +23,8 @@ public partial class NexaFlowWebApplicationFactory
     private readonly bool _enableMultiAccountAuthentication;
     private readonly bool _allowInvitationTestQueue;
     private readonly bool _enableAccountRegistration;
+    private readonly bool _enableAccountMfa;
+    private readonly bool _enableAccountPasskeys;
 
     public QueryCountingInterceptor QueryCounter { get; } =
         new();
@@ -46,7 +48,9 @@ public partial class NexaFlowWebApplicationFactory
         bool enablePasswordResetSubmission = false,
         bool enableMultiAccountAuthentication = false,
         bool allowInvitationTestQueue = true,
-        bool enableAccountRegistration = false)
+        bool enableAccountRegistration = false,
+        bool enableAccountMfa = false,
+        bool enableAccountPasskeys = false)
     {
         _enableTestAuthentication =
             enableTestAuthentication;
@@ -58,6 +62,8 @@ public partial class NexaFlowWebApplicationFactory
 
         _allowInvitationTestQueue = allowInvitationTestQueue;
         _enableAccountRegistration = enableAccountRegistration;
+        _enableAccountMfa = enableAccountMfa;
+        _enableAccountPasskeys = enableAccountPasskeys;
 
         if (enableTestAuthentication &&
             enableMultiAccountAuthentication)
@@ -134,6 +140,11 @@ public partial class NexaFlowWebApplicationFactory
 
                         ["AccountSecurity:PasswordResetEnabled"] =
                             _enablePasswordResetSubmission ? "true" : "false",
+
+                        ["AccountPasskeys:Enabled"] = _enableAccountPasskeys ? "true" : "false",
+                        ["AccountPasskeys:ServerDomain"] = "localhost",
+                        ["AccountPasskeys:ServerName"] = "NexaFlow Tests",
+                        ["AccountPasskeys:Origins:0"] = "https://localhost",
 
                         ["AccountSecurity:FrontendBaseUrl"] =
                             "https://localhost:5173"

@@ -1,3 +1,7 @@
+import { accountPasskeyService } from "../services/accountPasskeyService";
+import { createMfaChallengeSession } from "../services/mfaChallengeSession";
+import { isMfaLoginChallenge } from "../utils/mfaValidation";
+
 import {
   selectAccountSession,
   clearAccountSession,
@@ -36,6 +40,16 @@ export default function useAuthSession(): AuthContextValue {
   const [user, setUser] = useState<AuthenticatedUser | null>(null);
   const [status, setStatus] = useState<AuthStatus>("loading");
 
+  const [mfaChallenge] = useState(createMfaChallengeSession);
+  const [mfaPending, setMfaPending] = useState(false);
+  const [mfaExpiresAt, setMfaExpiresAt] = useState<string | null>(null);
+
+  const clearMfaChallenge = useCallback(() => {
+    mfaChallenge.clear();
+    setMfaPending(false);
+    setMfaExpiresAt(null);
+  }, [mfaChallenge]);
+
   const operationId = useRef(0);
   const logoutInProgress = useRef(false);
 
@@ -45,6 +59,7 @@ export default function useAuthSession(): AuthContextValue {
   );
 
   const invalidateLocalSession = useCallback(() => {
+    clearMfaChallenge();
     operationId.current += 1;
 
     // Block responses from the previous authentication session.
@@ -56,7 +71,7 @@ export default function useAuthSession(): AuthContextValue {
 
     setUser(null);
     setStatus("anonymous");
-  }, []);
+  }, [clearMfaChallenge]);
 
   const endSessionAcrossTabs = useCallback(() => {
     invalidateLocalSession();
@@ -215,16 +230,10 @@ export default function useAuthSession(): AuthContextValue {
     }
   }, [isCurrentOperation, endSessionAcrossTabs, user, status]);
 
-  const login = useCallback(
-    async (credentials: LoginRequest) => {
-      const id = ++operationId.current;
-
-      const authenticatedUser = await authService.login(credentials);
-
-      if (!isCurrentOperation(id)) {
-        return;
-      }
-
+  const applyAuthenticatedUser = useCallback(
+    (authenticatedUser: AuthenticatedUser) => {
+      clearMfaChallenge();
+      invalidateSessionGeneration();
       resetSessionExpiration();
       selectAccountSession(authenticatedUser.sessionId);
       clearCsrfToken();
@@ -232,7 +241,113 @@ export default function useAuthSession(): AuthContextValue {
       setUser(authenticatedUser);
       setStatus("authenticated");
     },
-    [isCurrentOperation],
+    [clearMfaChallenge],
+  );
+
+  const login = useCallback(
+    async (credentials: LoginRequest) => {
+      const id = ++operationId.current;
+
+      clearMfaChallenge();
+
+      const response = await authService.login(credentials);
+
+      if (!isCurrentOperation(id)) {
+        return;
+      }
+
+      if (isMfaLoginChallenge(response)) {
+        if (!mfaChallenge.capture(response)) {
+          throw new Error("MFA challenge is unavailable.");
+        }
+
+        invalidateSessionGeneration();
+        resetSessionExpiration();
+        clearAccountSession();
+        clearCsrfToken();
+        clearWorkspace();
+
+        setMfaPending(true);
+        setMfaExpiresAt(response.expiresAt);
+        setUser(null);
+        setStatus("anonymous");
+
+        return;
+      }
+
+      if (!("sessionId" in response)) {
+        throw new Error("Invalid authentication response.");
+      }
+
+      applyAuthenticatedUser(response);
+    },
+    [
+      isCurrentOperation,
+      clearMfaChallenge,
+      mfaChallenge,
+      applyAuthenticatedUser,
+    ],
+  );
+
+  const loginWithPasskey = useCallback(
+    async () => {
+      const id = ++operationId.current;
+
+      clearMfaChallenge();
+
+      const authenticatedUser =
+        await accountPasskeyService.authenticate();
+
+      if (!isCurrentOperation(id)) {
+        return;
+      }
+
+      applyAuthenticatedUser(authenticatedUser);
+    },
+    [
+      isCurrentOperation,
+      clearMfaChallenge,
+      applyAuthenticatedUser,
+    ],
+  );
+  const cancelMfa = useCallback(() => {
+    operationId.current += 1;
+    clearMfaChallenge();
+  }, [clearMfaChallenge]);
+
+  const completeMfa = useCallback(
+    async (code: string, useRecoveryCode: boolean) => {
+      const challenge = mfaChallenge.read();
+
+      if (!challenge) {
+        clearMfaChallenge();
+        throw new Error("MFA challenge has expired.");
+      }
+
+      const id = ++operationId.current;
+      const generation = mfaChallenge.getGeneration();
+
+      const authenticatedUser = await authService.completeMfa({
+        challengeToken: challenge.challengeToken,
+        code,
+        useRecoveryCode,
+      });
+
+      if (
+        !isCurrentOperation(id) ||
+        !mfaChallenge.isGenerationCurrent(generation)
+      ) {
+        return;
+      }
+
+      applyAuthenticatedUser(authenticatedUser);
+    },
+    [
+      mfaChallenge,
+      isCurrentOperation,
+      clearMfaChallenge,
+      applyAuthenticatedUser,
+    ],
   );
 
   const logout = useCallback(async () => {
@@ -240,6 +355,7 @@ export default function useAuthSession(): AuthContextValue {
       return;
     }
 
+    clearMfaChallenge();
     logoutInProgress.current = true;
     const id = ++operationId.current;
 
@@ -264,16 +380,21 @@ export default function useAuthSession(): AuthContextValue {
     } finally {
       logoutInProgress.current = false;
     }
-  }, [isCurrentOperation, endSessionAcrossTabs]);
+  }, [isCurrentOperation, endSessionAcrossTabs, clearMfaChallenge]);
 
   return useMemo(
     () => ({
       user,
       status,
       login,
+      loginWithPasskey,
       logout,
       refreshSession,
+      mfaPending,
+      mfaExpiresAt,
+      completeMfa,
+      cancelMfa,
     }),
-    [user, status, login, logout, refreshSession],
+    [user, status, login, loginWithPasskey, logout, refreshSession, mfaPending, mfaExpiresAt, completeMfa, cancelMfa],
   );
 }

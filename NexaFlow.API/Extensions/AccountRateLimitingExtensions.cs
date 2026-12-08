@@ -1,4 +1,4 @@
-﻿using System.Security.Claims;
+using System.Security.Claims;
 using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.RateLimiting;
 
@@ -6,6 +6,15 @@ namespace NexaFlow.API.Extensions;
 
 public static class AccountRateLimitingExtensions
 {
+    public const string MfaManagementPolicy =
+        "account-mfa-management";
+
+    public const string MfaLoginPolicy =
+        "account-mfa-login";
+
+    public const string PasskeyLoginPolicy =
+        "account-passkey-login";
+
     public const string PasswordChangePolicy =
         "account-password-change";
 
@@ -35,6 +44,26 @@ public static class AccountRateLimitingExtensions
     {
         services.AddRateLimiter(options =>
         {
+            options.AddPolicy(
+                MfaManagementPolicy,
+                context => CreatePartition(
+                    context,
+                    permitLimit: 10,
+                    window: TimeSpan.FromMinutes(5)));
+
+            options.AddPolicy(
+                MfaLoginPolicy,
+                context => CreateIpPartition(
+                    context,
+                    permitLimit: 20,
+                    window: TimeSpan.FromMinutes(5)));
+options.AddPolicy(
+                PasskeyLoginPolicy,
+                context => CreateIpPartition(
+                    context,
+                    permitLimit: 10,
+                    window: TimeSpan.FromMinutes(5)));
+
             options.AddPolicy(
                 RegistrationSubmissionPolicy,
                 context => CreateIpPartition(

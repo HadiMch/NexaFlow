@@ -1,17 +1,22 @@
+import MfaLoginForm from "../components/account/MfaLoginForm";
+import { getMfaLoginError } from "../utils/mfaLoginErrors";
+
 import { useEffect, useState, type FormEvent } from "react";
 import { Link, useLocation, useNavigate } from "react-router";
-import { LockKeyhole, LoaderCircle, ShieldCheck } from "lucide-react";
+import { LockKeyhole, LoaderCircle, ShieldCheck, Fingerprint } from "lucide-react";
 
 import { useAuth } from "../context/AuthContext";
 import useLoginLockout from "../hooks/useLoginLockout";
 import { getLoginError } from "../utils/loginErrors";
+import { accountPasskeyService } from "../services/accountPasskeyService";
+
 
 interface LoginLocationState {
   from?: string;
 }
 
 export default function Login() {
-  const { login, status } = useAuth();
+  const { login, loginWithPasskey, status, mfaPending, mfaExpiresAt, completeMfa, cancelMfa } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
 
@@ -40,6 +45,80 @@ export default function Login() {
     }
   }, [status, navigate, redirectTo]);
 
+  useEffect(() => {
+    if (!mfaPending || !mfaExpiresAt || !cancelMfa || submitting) {
+      return;
+    }
+
+    const remaining = Math.max(
+      0,
+      Date.parse(mfaExpiresAt) - Date.now(),
+    );
+
+    const timer = window.setTimeout(() => {
+      cancelMfa();
+      setError("Verification expired. Please sign in again.");
+    }, remaining);
+
+    return () => window.clearTimeout(timer);
+  }, [mfaPending, mfaExpiresAt, cancelMfa, submitting]);
+
+  async function handleMfaVerification(
+    code: string,
+    useRecoveryCode: boolean,
+  ) {
+    if (
+      submitting ||
+      isLockedOut ||
+      !completeMfa
+    ) {
+      return;
+    }
+
+    setSubmitting(true);
+    setError("");
+
+    try {
+      await completeMfa(code, useRecoveryCode);
+    } catch (requestError) {
+      const result = getMfaLoginError(requestError);
+
+      if (result.lockoutSeconds !== undefined) {
+        startLockout(result.lockoutSeconds);
+      }
+
+      setError(result.message);
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  function handleMfaCancel() {
+    cancelMfa?.();
+    setPassword("");
+    setError("");
+  }
+
+  async function handlePasskeySignIn() {
+    if (submitting || status === "loading" || isLockedOut) {
+      return;
+    }
+
+    setSubmitting(true);
+    setError("");
+
+    try {
+      await loginWithPasskey?.();
+    } catch (requestError) {
+      setError(
+        requestError instanceof Error
+          ? requestError.message
+          : "Passkey sign-in failed. Please try again.",
+      );
+    } finally {
+      setSubmitting(false);
+    }
+  }
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
 
@@ -55,6 +134,8 @@ export default function Login() {
         email: email.trim(),
         password,
       });
+
+      setPassword("");
 
       // Navigation is handled by the authenticated-status effect.
     } catch (requestError) {
@@ -104,6 +185,16 @@ export default function Login() {
             borderColor: "var(--nf-border)",
           }}
         >
+          {mfaPending ? (
+            <MfaLoginForm
+              submitting={submitting}
+              disabled={isLockedOut}
+              remainingSeconds={remainingSeconds}
+              error={error}
+              onVerify={handleMfaVerification}
+              onCancel={handleMfaCancel}
+            />
+          ) : (
           <form onSubmit={handleSubmit} className="space-y-5">
             <div>
               <label
@@ -185,6 +276,18 @@ export default function Login() {
                 "Sign in"
               )}
             </button>
+            {accountPasskeyService.isSupported() && (
+              <button
+                type="button"
+                disabled={submitting || status === "loading" || isLockedOut}
+                onClick={() => void handlePasskeySignIn()}
+                className="nf-focusable flex w-full items-center justify-center gap-2 rounded-xl border px-5 py-3 text-sm font-semibold disabled:cursor-not-allowed disabled:opacity-60"
+                style={{ borderColor: "var(--nf-border)" }}
+              >
+                <Fingerprint size={18} aria-hidden="true" />
+                Continue with a passkey
+              </button>
+            )}
             {isLockedOut && (
               <p
                 role="status"
@@ -199,6 +302,7 @@ export default function Login() {
               </p>
             )}
           </form>
+          )}
 
           <div className="mt-5 text-center">
             <Link

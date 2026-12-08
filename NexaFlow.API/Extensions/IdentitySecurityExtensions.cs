@@ -110,6 +110,7 @@ public static class IdentitySecurityExtensions
         services.AddScoped<WorkspacePurgeService>();
 
         services.AddSessionModule();
+        services.AddAccountMfaModule();
 
         return services;
     }

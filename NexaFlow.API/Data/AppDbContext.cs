@@ -34,9 +34,36 @@ public class AppDbContext : IdentityDbContext<ApplicationUser>
         { get; set; } = null!;
     public DbSet<WorkspaceOwnershipTransferAuditEvent>
         WorkspaceOwnershipTransferAuditEvents { get; set; } = null!;
+    public DbSet<AccountMfaAuthenticator> AccountMfaAuthenticators
+        { get; set; } = null!;
+
+    public DbSet<AccountMfaRecoveryCode> AccountMfaRecoveryCodes
+        { get; set; } = null!;
+
+    public DbSet<AccountMfaChallenge> AccountMfaChallenges
+        { get; set; } = null!;
+    public DbSet<AccountPasskey> AccountPasskeys { get; set; } = null!;
+    public DbSet<AccountPasskeyCeremony> AccountPasskeyCeremonies { get; set; } = null!;
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);
+
+        modelBuilder.ApplyConfiguration(
+            new AccountMfaAuthenticatorConfiguration());
+
+        modelBuilder.ApplyConfiguration(
+            new AccountMfaRecoveryCodeConfiguration());
+
+        modelBuilder.ApplyConfiguration(
+            new AccountMfaChallengeConfiguration());
+
+        modelBuilder.ApplyConfiguration(
+            new AccountPasskeyConfiguration());
+
+        modelBuilder.ApplyConfiguration(
+            new AccountPasskeyCeremonyConfiguration());
+
 
         modelBuilder.ApplyConfiguration(
             new WorkspacePurgeAuditEventConfiguration());

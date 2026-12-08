@@ -1,4 +1,4 @@
-﻿import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 
 import {
   describeSecurityEvent,
@@ -15,6 +15,9 @@ describe("Security event presentation", () => {
     ["PasswordResetCompleted", "Password reset completed", false],
     ["EmailChanged", "Email address changed", false],
     ["AccountLocked", "Account temporarily locked", true],
+    ["MfaEnabled", "Two-factor authentication enabled", false],
+    ["MfaDisabled", "Two-factor authentication disabled", true],
+    ["MfaRecoveryCodesRegenerated", "Recovery codes regenerated", false],
   ])(
     "describes %s correctly",
     (type, label, warning) => {

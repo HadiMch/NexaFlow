@@ -40,6 +40,8 @@ builder.Services.AddHttpClient<GroqService>(client =>{
 // ==================================================
 
 builder.Services.AddIdentitySecurity();
+
+builder.Services.AddAccountPasskeyModule(builder.Configuration);
 builder.Services.AddMultiAccountAuthentication();
 builder.Services.AddSecurityActivityModule();
 
@@ -122,6 +124,22 @@ builder.Services.AddWorkspaceOwnershipTransferRateLimiting();
 builder.Services.AddExceptionHandler<WorkspaceExceptionHandler>();
 builder.Services.AddProductModule();
 var app = builder.Build();
+
+// PASSKEY_AUTH_NO_STORE_MIDDLEWARE
+app.Use(async (context, next) =>
+{
+    if (context.Request.Path.StartsWithSegments(
+        "/api/auth/passkeys"))
+    {
+        context.Response.OnStarting(() =>
+        {
+            context.Response.Headers.CacheControl = "no-store";
+            return Task.CompletedTask;
+        });
+    }
+
+    await next();
+});
 
 app.UseExceptionHandler();
 

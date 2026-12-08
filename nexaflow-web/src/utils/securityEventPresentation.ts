@@ -45,6 +45,22 @@ const presentations: Record<string, SecurityEventPresentation> = {
     description: "Your account email address was updated.",
     warning: false,
   },
+  MfaEnabled: {
+    label: "Two-factor authentication enabled",
+    description: "An authenticator was configured and previous sessions were revoked.",
+    warning: false,
+  },
+  MfaDisabled: {
+    label: "Two-factor authentication disabled",
+    description: "Authenticator protection was removed and previous sessions were revoked.",
+    warning: true,
+  },
+  MfaRecoveryCodesRegenerated: {
+    label: "Recovery codes regenerated",
+    description: "Previous recovery codes and authentication sessions were invalidated.",
+    warning: false,
+  },
+
   AccountLocked: {
     label: "Account temporarily locked",
     description: "Sign-in was temporarily restricted.",

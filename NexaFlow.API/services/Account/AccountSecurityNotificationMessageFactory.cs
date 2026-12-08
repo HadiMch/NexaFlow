@@ -34,6 +34,13 @@ public sealed class AccountSecurityNotificationMessageFactory
                     .CreatePasswordReset(
                         notification.RecipientEmail),
 
+            AccountSecurityNotificationType.MfaEnabled or
+            AccountSecurityNotificationType.MfaDisabled or
+            AccountSecurityNotificationType.MfaRecoveryCodesRegenerated =>
+                AccountMfaNotificationTemplates.Create(
+                    notification.Type,
+                    notification.RecipientEmail),
+
             _ => throw new ArgumentOutOfRangeException(
                 nameof(notification),
                 "Unsupported account security notification type.")

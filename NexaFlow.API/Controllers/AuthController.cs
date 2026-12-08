@@ -1,3 +1,6 @@
+using Microsoft.Extensions.Options;
+using NexaFlow.API.Options;
+using NexaFlow.API.Services.Mfa;
 using Microsoft.AspNetCore.Antiforgery;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authorization;
@@ -69,6 +72,56 @@ public sealed class AuthController(
                 code = "invalid_credentials",
                 message = "Invalid email or password."
             });
+
+        if (user.TwoFactorEnabled)
+        {
+            var mfaOptions = HttpContext.RequestServices
+                .GetRequiredService<IOptions<AccountMfaOptions>>();
+
+            if (!mfaOptions.Value.Enabled)
+            {
+                return Unauthorized(new
+                {
+                    code = "invalid_credentials",
+                    message = "Invalid email or password."
+                });
+            }
+
+            var issuance = HttpContext.RequestServices
+                .GetRequiredService<AccountMfaChallengeIssuanceService>();
+
+            var challenge = await issuance.IssueAsync(
+                user.Id,
+                request.Password,
+                ct);
+
+            if (challenge.Status == AccountMfaOperationStatus.LockedOut)
+            {
+                var remainingSeconds = challenge.RetryAfterSeconds ?? 900;
+
+                Response.Headers.RetryAfter =
+                    remainingSeconds.ToString(
+                        System.Globalization.CultureInfo.InvariantCulture);
+
+                return StatusCode(
+                    StatusCodes.Status429TooManyRequests,
+                    new
+                    {
+                        code = "account_locked",
+                        message = "Too many unsuccessful attempts. Your account is temporarily locked.",
+                        retryAfterSeconds = remainingSeconds
+                    });
+            }
+
+            if (challenge.Value is not null)
+                return Accepted(challenge.Value);
+
+            return Unauthorized(new
+            {
+                code = "invalid_credentials",
+                message = "Invalid email or password."
+            });
+        }
 
         var result = await signInManager.CheckPasswordSignInAsync(
             user,

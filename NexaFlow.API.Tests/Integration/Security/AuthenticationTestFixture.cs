@@ -1,4 +1,4 @@
-﻿
+
 using System.Net;
 using System.Net.Http.Json;
 using Microsoft.AspNetCore.Identity;
@@ -63,14 +63,18 @@ public sealed partial class AuthenticationTestFixture : IAsyncDisposable
         bool enablePasswordResetSubmission = false,
         bool enableMultiAccountAuthentication = false,
         bool allowInvitationTestQueue = true,
-        bool enableAccountRegistration = false)
+        bool enableAccountRegistration = false,
+        bool enableAccountMfa = false,
+        bool enableAccountPasskeys = false)
     {
         _factory = new NexaFlowWebApplicationFactory(
             enableTestAuthentication: false,
             enablePasswordResetSubmission: enablePasswordResetSubmission,
             enableMultiAccountAuthentication: enableMultiAccountAuthentication,
             allowInvitationTestQueue: allowInvitationTestQueue,
-            enableAccountRegistration: enableAccountRegistration);
+            enableAccountRegistration: enableAccountRegistration,
+            enableAccountMfa: enableAccountMfa,
+            enableAccountPasskeys: enableAccountPasskeys);
 
         _scope = _factory.Services.CreateScope();
 

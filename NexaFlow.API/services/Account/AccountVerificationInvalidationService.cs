@@ -1,3 +1,4 @@
+using NexaFlow.API.Services.Email;
 using Microsoft.EntityFrameworkCore;
 using NexaFlow.API.Data;
 using NexaFlow.API.Models;
@@ -36,7 +37,10 @@ public sealed class AccountVerificationInvalidationService(
             eventType.Value is not (
                 AccountSecurityEventType.PasswordChanged or
                 AccountSecurityEventType.PasswordResetCompleted or
-                AccountSecurityEventType.EmailChanged))
+                AccountSecurityEventType.EmailChanged or
+                 AccountSecurityEventType.MfaEnabled or
+                 AccountSecurityEventType.MfaDisabled or
+                 AccountSecurityEventType.MfaRecoveryCodesRegenerated))
         {
             throw new ArgumentOutOfRangeException(nameof(eventType));
         }
@@ -61,6 +65,26 @@ public sealed class AccountVerificationInvalidationService(
                         session => session.RevocationReason,
                         AccountSessionRevocationReasons.SecurityChange),
                 cancellationToken);
+
+        await db.AccountMfaChallenges
+            .Where(item =>
+                item.UserId == userId &&
+                item.ConsumedAt == null &&
+                item.CancelledAt == null)
+            .ExecuteUpdateAsync(
+                setters => setters.SetProperty(
+                    item => item.CancelledAt,
+                    item => (DateTime?)(
+                        now < item.CreatedAt
+                            ? item.CreatedAt
+                            : now)),
+                cancellationToken);
+
+        await db.AccountMfaAuthenticators
+            .Where(item =>
+                item.UserId == userId &&
+                item.EnabledAt == null)
+            .ExecuteDeleteAsync(cancellationToken);
 
         var emailChangeStamp = Guid.NewGuid();
         var passwordResetStamp = Guid.NewGuid();
@@ -107,7 +131,42 @@ public sealed class AccountVerificationInvalidationService(
                 db,
                 timeProvider);
 
-            eventWriter.Add(userId, eventType.Value);
+            var securityEvent =
+                eventWriter.Add(userId, eventType.Value);
+
+            if (eventType.Value is
+                AccountSecurityEventType.MfaEnabled or
+                AccountSecurityEventType.MfaDisabled or
+                AccountSecurityEventType.MfaRecoveryCodesRegenerated)
+            {
+                var account = await db.Users
+                    .AsNoTracking()
+                    .Where(item => item.Id == userId)
+                    .Select(item => new
+                    {
+                        item.Email,
+                        item.EmailConfirmed
+                    })
+                    .SingleAsync(cancellationToken);
+
+                if (!account.EmailConfirmed ||
+                    string.IsNullOrWhiteSpace(account.Email) ||
+                    !EmailAddressValidator.IsValid(account.Email))
+                {
+                    throw new InvalidOperationException(
+                        "A verified notification recipient is required.");
+                }
+
+                var notifications =
+                    new AccountSecurityNotificationOutboxWriter(
+                        db,
+                        timeProvider);
+
+                await notifications.EnqueueMfaChangedAsync(
+                    securityEvent,
+                    account.Email,
+                    cancellationToken);
+            }
 
             await db.SaveChangesAsync(cancellationToken);
         }

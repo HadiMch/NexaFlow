@@ -1,4 +1,3 @@
-using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using NexaFlow.API.Data;
@@ -67,41 +66,10 @@ public sealed class AccountSessionSignInService(
 
         await transaction.CommitAsync(CancellationToken.None);
 
-        var properties = new AuthenticationProperties
-        {
-            IsPersistent = false,
-            AllowRefresh = false,
-            IssuedUtc = new DateTimeOffset(session.CreatedAt),
-            ExpiresUtc = new DateTimeOffset(session.ExpiresAt)
-        };
-
-        properties.Items[
-            AccountSessionAuthentication.SessionIdKey] =
-            session.Id.ToString("D");
-
-        try
-        {
-            AccountSessionCookieIssuance.SetSessionId(
-                signInManager.Context,
-                session.Id);
-
-            AccountSessionCookieIssuance.SetExpiration(
-                signInManager.Context,
-                new DateTimeOffset(session.ExpiresAt));
-
-            await signInManager.SignInAsync(user, properties);
-
-            return true;
-        }
-        catch
-        {
-            await sessionRevocation.RevokeAsync(
-                user.Id,
-                session.Id,
-                AccountSessionRevocationReasons.SecurityChange,
-                CancellationToken.None);
-
-            throw;
-        }
+        return await AccountSessionSignInCookieIssuer.IssueAsync(
+            user,
+            session,
+            signInManager,
+            sessionRevocation);
     }
 }

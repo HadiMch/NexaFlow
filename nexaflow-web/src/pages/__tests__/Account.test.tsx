@@ -180,8 +180,7 @@ describe("Account Profile page", () => {
       }),
     );
 
-    expect(await screen.findByRole("alert")).toHaveTextContent(
-      "Unable to update your profile.",
+    expect(await screen.findByText("Unable to update your profile. Please try again."),
     );
 
     expect(firstName).toHaveValue("Unsaved");
@@ -199,5 +198,9 @@ vi.mock("../../components/account/AccountSessionsPanel", () => ({
 }));
 
 vi.mock("../../components/account/AccountSecurityActivityPanel", () => ({
+  default: () => null,
+}));
+
+vi.mock("../../components/account/AccountMfaPanel", () => ({
   default: () => null,
 }));

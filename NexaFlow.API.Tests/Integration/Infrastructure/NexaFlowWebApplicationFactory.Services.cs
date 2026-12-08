@@ -1,4 +1,4 @@
-﻿using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
@@ -42,7 +42,9 @@ public partial class NexaFlowWebApplicationFactory
                         PasswordConcurrency,
                         VerificationIssuanceConcurrency,
                         VerificationDeliveryConcurrency,
-                        SessionConcurrency);
+                        SessionConcurrency,
+                        PasskeyEnrollmentConcurrency,
+                        PasskeyRevocationConcurrency);
                 });
 
             if (_enablePasswordResetSubmission)
@@ -58,6 +60,7 @@ public partial class NexaFlowWebApplicationFactory
             }
 
             ConfigureRegistrationTestDependencies(services);
+            ConfigureMfaTestDependencies(services);
 
             services.RemoveAll<IEmailSender>();
 

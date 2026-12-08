@@ -56,7 +56,7 @@ public sealed partial class AuthenticationTestFixture
                 Password = password
             });
 
-        if (response.IsSuccessStatusCode)
+        if (response.StatusCode == HttpStatusCode.OK)
         {
             var responseBody = await response.Content
                 .ReadAsStringAsync();

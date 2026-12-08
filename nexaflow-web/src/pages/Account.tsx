@@ -1,3 +1,5 @@
+import AccountMfaPanel from "../components/account/AccountMfaPanel";
+import AccountPasskeysPanel from "../components/account/AccountPasskeysPanel";
 import AccountSessionsPanel from "../components/account/AccountSessionsPanel";
 import AccountSecurityActivityPanel from "../components/account/AccountSecurityActivityPanel";
 import {
@@ -109,6 +111,8 @@ function AccountContent() {
               currentEmail={currentProfile.email}
             />
             <AccountPasswordForm />
+            <AccountMfaPanel />
+            <AccountPasskeysPanel />
             <AccountSessionsPanel />
             <AccountSecurityActivityPanel />
           </div>
