@@ -41,17 +41,17 @@ public sealed class AccountMfaTransaction(AppDbContext db)
         }
         finally
         {
-            if (!committed)
+            try
             {
-                try
+                if (!committed)
                 {
                     await transaction.RollbackAsync(
                         CancellationToken.None);
                 }
-                finally
-                {
-                    db.ChangeTracker.Clear();
-                }
+            }
+            finally
+            {
+                db.ChangeTracker.Clear();
             }
         }
     }
