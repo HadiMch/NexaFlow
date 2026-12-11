@@ -1,4 +1,4 @@
-using System.Security.Claims;
+﻿using System.Security.Claims;
 using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.RateLimiting;
 
@@ -14,6 +14,9 @@ public static class AccountRateLimitingExtensions
 
     public const string PasskeyLoginPolicy =
         "account-passkey-login";
+
+    public const string AccountDeactivationPolicy =
+        "account-deactivation";
 
     public const string PasswordChangePolicy =
         "account-password-change";
@@ -97,6 +100,13 @@ options.AddPolicy(
                 context => CreateIpPartition(
                     context,
                     permitLimit: 10,
+                    window: TimeSpan.FromMinutes(15)));
+
+            options.AddPolicy(
+                AccountDeactivationPolicy,
+                context => CreatePartition(
+                    context,
+                    permitLimit: 5,
                     window: TimeSpan.FromMinutes(15)));
 
             options.AddPolicy(

@@ -32,6 +32,10 @@ export interface PasskeyEnrollmentResult {
 }
 
 export type PasskeyAuthenticationResult = AuthenticatedUser;
+export interface PasskeyDeactivationProof {
+  ceremonyId: string;
+  assertionResponse: Awaited<ReturnType<typeof startAuthentication>>;
+}
 
 function requireBrowserSupport(): void {
   if (!browserSupportsWebAuthn()) {
@@ -114,6 +118,35 @@ export const accountPasskeyService = {
     }
   },
 
+  async authenticateForDeactivation(): Promise<PasskeyDeactivationProof> {
+    requireBrowserSupport();
+
+    try {
+      const options = await api.post<CeremonyOptions<AuthenticationOptions>>(
+        "/account/deactivation/passkey/options",
+      );
+
+      const assertionResponse = await startAuthentication({
+        optionsJSON: options.data.publicKey,
+      });
+
+      return {
+        ceremonyId: options.data.ceremonyId,
+        assertionResponse,
+      };
+    } catch (error) {
+      if (
+        error instanceof DOMException &&
+        (error.name === "NotAllowedError" || error.name === "AbortError")
+      ) {
+        throw new Error("Passkey verification was cancelled.", {
+          cause: error,
+        });
+      }
+
+      throw error;
+    }
+  },
   async rename(passkeyId: string, name: string): Promise<void> {
     const normalizedName = name.trim();
 

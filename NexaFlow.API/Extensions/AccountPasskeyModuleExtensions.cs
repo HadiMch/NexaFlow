@@ -1,4 +1,4 @@
-using Fido2NetLib;
+﻿using Fido2NetLib;
 using Microsoft.Extensions.Options;
 using NexaFlow.API.Options;
 using NexaFlow.API.Services.Passkeys;
@@ -36,6 +36,7 @@ public static class AccountPasskeyModuleExtensions
         services.AddScoped<AccountPasskeyEnrollmentCompletionService>();
         services.AddScoped<AccountPasskeyManagementService>();
         services.AddScoped<AccountPasskeyAuthenticationChallengeService>();
+        services.AddScoped<AccountPasskeyDeactivationChallengeService>();
         services.AddScoped<IAccountPasskeyAssertionVerifier, Fido2AccountPasskeyAssertionVerifier>();
         services.AddScoped<AccountPasskeyAuthenticationService>();
 

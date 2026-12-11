@@ -550,7 +550,7 @@ namespace NexaFlow.API.Migrations
 
                             t.HasCheckConstraint("CK_AccountSecurityEvents_SessionIdentifier", "\"SessionId\" IS NULL OR \"SessionId\" <> '00000000-0000-0000-0000-000000000000'");
 
-                            t.HasCheckConstraint("CK_AccountSecurityEvents_Type", "\"Type\" IN (1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17)");
+                            t.HasCheckConstraint("CK_AccountSecurityEvents_Type", "\"Type\" IN (1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18)");
                         });
                 });
 

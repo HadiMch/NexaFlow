@@ -1,4 +1,4 @@
-using Microsoft.Extensions.DependencyInjection.Extensions;
+﻿using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Options;
 using NexaFlow.API.Options;
 using NexaFlow.API.Services.Account;
@@ -25,6 +25,11 @@ public static class AccountModuleExtensions
 
         services.AddScoped<AccountProfileService>();
         services.AddScoped<AccountPasswordService>();
+        services.AddScoped<AccountDeactivationOwnershipGuard>();
+        services.AddScoped<AccountDeactivationService>();
+        services.AddScoped<IAccountDeactivationService>(
+            provider => provider.GetRequiredService<AccountDeactivationService>());
+        services.AddScoped<NexaFlow.API.Services.Passkeys.AccountPasskeyDeactivationVerifier>();
 
         services.AddScoped<AccountVerificationLinkBuilder>();
         services.AddScoped<AccountVerificationTokenService>();

@@ -1,4 +1,4 @@
-using Microsoft.AspNetCore.Authorization;
+﻿using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using NexaFlow.API.DTOs.Workspaces;
@@ -79,6 +79,11 @@ public sealed class WorkspacesController(
             user.Id,
             name,
             ct);
+
+        if (response is null)
+        {
+            return Unauthorized();
+        }
 
         return StatusCode(
             StatusCodes.Status201Created,

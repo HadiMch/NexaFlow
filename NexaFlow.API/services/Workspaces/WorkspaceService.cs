@@ -1,4 +1,4 @@
-
+﻿
 using Microsoft.EntityFrameworkCore;
 using NexaFlow.API.Data;
 using NexaFlow.API.DTOs.Workspaces;
@@ -48,41 +48,78 @@ public sealed class WorkspaceService(AppDbContext db)
         }).ToList();
     }
 
-    public async Task<WorkspaceResponseDto> CreateAsync(
+    public async Task<WorkspaceResponseDto?> CreateAsync(
         string userId,
         string name,
         CancellationToken ct)
     {
-        var now = DateTime.UtcNow;
+        ct.ThrowIfCancellationRequested();
 
-        var workspace = new Workspace
+        if (db.Database.CurrentTransaction is not null ||
+            db.ChangeTracker.HasChanges())
         {
-            Id = Guid.NewGuid(),
-            Name = name,
-            CreatedAt = now
-        };
+            throw new InvalidOperationException(
+                "Workspace creation requires an independent transaction.");
+        }
 
-        var membership = new WorkspaceMembership
+        await using var transaction =
+            await db.Database.BeginTransactionAsync(ct);
+
+        try
         {
-            WorkspaceId = workspace.Id,
-            UserId = userId,
-            Role = WorkspaceRole.Owner,
-            CreatedAt = now
-        };
+            var accounts = await db.Users
+                .FromSqlInterpolated(
+                    $"""
+                    SELECT *
+                    FROM "AspNetUsers"
+                    WHERE "Id" = {userId}
+                    FOR UPDATE
+                    """)
+                .AsNoTracking()
+                .ToListAsync(ct);
 
-        db.Workspaces.Add(workspace);
-        db.WorkspaceMemberships.Add(membership);
+            if (accounts.Count != 1 || !accounts[0].IsActive)
+                return null;
 
-        // EF Core saves both records atomically.
-        await db.SaveChangesAsync(ct);
+            var now = DateTime.UtcNow;
 
-        return new WorkspaceResponseDto
+            var workspace = new Workspace
+            {
+                Id = Guid.NewGuid(),
+                Name = name,
+                CreatedAt = now
+            };
+
+            var membership = new WorkspaceMembership
+            {
+                WorkspaceId = workspace.Id,
+                UserId = userId,
+                Role = WorkspaceRole.Owner,
+                CreatedAt = now
+            };
+
+            db.Workspaces.Add(workspace);
+            db.WorkspaceMemberships.Add(membership);
+
+            await db.SaveChangesAsync(ct);
+
+            ct.ThrowIfCancellationRequested();
+
+            await transaction.CommitAsync(
+                CancellationToken.None);
+
+            return new WorkspaceResponseDto
+            {
+                Id = workspace.Id,
+                Name = workspace.Name,
+                Role = WorkspaceRole.Owner.ToString(),
+                CreatedAt = workspace.CreatedAt
+            };
+        }
+        finally
         {
-            Id = workspace.Id,
-            Name = workspace.Name,
-            Role = WorkspaceRole.Owner.ToString(),
-            CreatedAt = workspace.CreatedAt
-        };
+            db.ChangeTracker.Clear();
+        }
     }
 
     public async Task<WorkspaceResponseDto?> RenameAsync(

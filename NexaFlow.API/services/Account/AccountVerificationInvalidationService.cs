@@ -1,4 +1,4 @@
-using NexaFlow.API.Services.Email;
+﻿using NexaFlow.API.Services.Email;
 using Microsoft.EntityFrameworkCore;
 using NexaFlow.API.Data;
 using NexaFlow.API.Models;
@@ -40,7 +40,8 @@ public sealed class AccountVerificationInvalidationService(
                 AccountSecurityEventType.EmailChanged or
                  AccountSecurityEventType.MfaEnabled or
                  AccountSecurityEventType.MfaDisabled or
-                 AccountSecurityEventType.MfaRecoveryCodesRegenerated))
+                 AccountSecurityEventType.MfaRecoveryCodesRegenerated or
+                 AccountSecurityEventType.AccountDeactivated))
         {
             throw new ArgumentOutOfRangeException(nameof(eventType));
         }

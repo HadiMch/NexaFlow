@@ -1,5 +1,6 @@
 import AccountMfaPanel from "../components/account/AccountMfaPanel";
 import AccountPasskeysPanel from "../components/account/AccountPasskeysPanel";
+import AccountDeactivationPanel from "../components/account/AccountDeactivationPanel";
 import AccountSessionsPanel from "../components/account/AccountSessionsPanel";
 import AccountSecurityActivityPanel from "../components/account/AccountSecurityActivityPanel";
 import {
@@ -115,6 +116,7 @@ function AccountContent() {
             <AccountPasskeysPanel />
             <AccountSessionsPanel />
             <AccountSecurityActivityPanel />
+            <AccountDeactivationPanel />
           </div>
 
           <section className="nf-surface space-y-6 p-5 sm:p-6">
