@@ -1,0 +1,90 @@
+services:
+  nexaflow-api:
+    image: nexaflow:phase6-production
+    build:
+      context: .
+      dockerfile: Dockerfile
+
+    restart: unless-stopped
+    init: true
+
+    ports:
+      - "127.0.0.1:8080:8080"
+
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      ASPNETCORE_HTTP_PORTS: "8080"
+
+      ConnectionStrings__DefaultConnection: "${NEXAFLOW_CONNECTION_STRING:?Production database connection is required}"
+
+      DataProtection__KeyDirectory: /var/lib/nexaflow/data-protection-keys
+      DataProtection__CertificatePath: /run/secrets/nexaflow-dataprotection.pfx
+      AccountRegistrationKeys__KeyDirectory: /var/lib/nexaflow/account-registration-keys
+      AccountRegistrationKeys__CertificatePath: /run/secrets/nexaflow-account-registration.pfx
+      AiConversationKeys__KeyDirectory: /var/lib/nexaflow/ai-conversation-keys
+      AiConversationKeys__CertificatePath: /run/secrets/nexaflow-ai-conversations.pfx
+      AccountMfaKeys__KeyDirectory: /var/lib/nexaflow/account-mfa-keys
+      AccountMfaKeys__CertificatePath: /run/secrets/nexaflow-account-mfa.pfx
+      WorkspaceInvitationKeys__KeyDirectory: /var/lib/nexaflow/workspace-invitation-keys
+      WorkspaceInvitationKeys__CertificatePath: /run/secrets/nexaflow-workspace-invitations.pfx
+
+    secrets:
+      - source: data_protection_certificate
+        target: nexaflow-dataprotection.pfx
+      - source: registration_certificate
+        target: nexaflow-account-registration.pfx
+      - source: ai_certificate
+        target: nexaflow-ai-conversations.pfx
+      - source: mfa_certificate
+        target: nexaflow-account-mfa.pfx
+      - source: invitation_certificate
+        target: nexaflow-workspace-invitations.pfx
+      - source: application_secrets
+        target: nexaflow-secrets.json
+
+    volumes:
+      - nexaflow_data:/var/lib/nexaflow
+
+    read_only: true
+
+    tmpfs:
+      - /tmp:rw,nosuid,nodev,noexec,size=64m
+
+    security_opt:
+      - no-new-privileges:true
+
+    cap_drop:
+      - ALL
+
+    cap_add:
+      - CHOWN
+      - SETUID
+      - SETGID
+      - DAC_OVERRIDE
+      - FOWNER
+
+    stop_grace_period: 30s
+
+volumes:
+  nexaflow_data:
+    name: nexaflow-production-data
+    external: true
+
+secrets:
+  data_protection_certificate:
+    file: "${NEXAFLOW_SECRETS_DIR:?Secret directory is required}/nexaflow-dataprotection.pfx"
+
+  registration_certificate:
+    file: "${NEXAFLOW_SECRETS_DIR:?Secret directory is required}/nexaflow-account-registration.pfx"
+
+  ai_certificate:
+    file: "${NEXAFLOW_SECRETS_DIR:?Secret directory is required}/nexaflow-ai-conversations.pfx"
+
+  mfa_certificate:
+    file: "${NEXAFLOW_SECRETS_DIR:?Secret directory is required}/nexaflow-account-mfa.pfx"
+
+  invitation_certificate:
+    file: "${NEXAFLOW_SECRETS_DIR:?Secret directory is required}/nexaflow-workspace-invitations.pfx"
+
+  application_secrets:
+    file: "${NEXAFLOW_SECRETS_DIR:?Secret directory is required}/nexaflow-secrets.json"
