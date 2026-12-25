@@ -181,6 +181,7 @@ app.UseCookieCsrfProtection();
 app.UseAuthorization();
 app.UseRateLimiter();
 app.MapControllers();
+app.MapGet("/healthz", () => Results.Ok(new { status = "ok" })).AllowAnonymous();
 
 // ==================================================
 // 12. START APPLICATION
