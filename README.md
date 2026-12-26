@@ -70,26 +70,33 @@ The project demonstrates practical full-stack development using React, TypeScrip
 
 ```text
 NexaFlow/
-|-- .github/
-|   `-- workflows/
-|       `-- ci.yaml
+|-- .github/workflows/
+|   `-- ci.yaml
 |-- NexaFlow.API/
 |   |-- Controllers/
 |   |-- Data/
+|   |-- Development/
 |   |-- DTOs/
 |   |-- Extensions/
+|   |-- Mappers/
 |   |-- Migrations/
 |   |-- Models/
+|   |-- Options/
 |   |-- Properties/
 |   |-- services/
 |   |-- Program.cs
 |   `-- NexaFlow.API.csproj
 |-- NexaFlow.API.Tests/
-|   |-- Integration/
 |   |-- Customers/
+|   |-- Helpers/
+|   |-- Integration/
+|   |-- Manual/
 |   |-- Tasks/
+|   |-- Unit/
 |   `-- NexaFlow.API.Tests.csproj
 |-- nexaflow-web/
+|   |-- e2e/
+|   |-- public/
 |   |-- src/
 |   |-- package.json
 |   `-- vite.config.ts
