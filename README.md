@@ -1,3 +1,5 @@
+[![NexaFlow CI](https://github.com/HadiMch/NexaFlow/actions/workflows/ci.yaml/badge.svg?branch=main)](https://github.com/HadiMch/NexaFlow/actions/workflows/ci.yaml)
+
 # NexaFlow
 
 **Full-Stack Business Management Platform**
