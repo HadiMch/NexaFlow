@@ -57,31 +57,13 @@ The backend normally runs at:
 
 ### 3. Configure API communication
 
-The Axios client is defined in:
+The frontend communicates with the ASP.NET Core API through the shared Axios client in
+`src/services/api.ts`. The published repository snapshot may contain development-oriented
+configuration; verify the API origin and deployment environment before running it outside
+your local machine. Never commit credentials, private API keys, or production connection
+details.
 
-`src/services/api.ts`
-
-Current configuration:
-
-```typescript
-import axios from 'axios'
-
-const api = axios.create({
-  baseURL: 'http://localhost:5102/api',
-  headers: {
-    'Content-Type': 'application/json',
-  },
-  timeout: 10000,
-})
-
-export default api
-```
-
-The API base URL is currently hardcoded for local development. Update this configuration if the backend is hosted elsewhere.
-
-Environment-based configuration can be introduced before deployment.
-
-### 4. Start the frontend
+## 4. Start the frontend
 
 ```bash
 npm run dev
@@ -149,11 +131,7 @@ The GitHub Actions workflow currently runs frontend lint and production build ch
 
 ## Development Status
 
-The six core modules are implemented, with additional improvements planned for production readiness.
-
-Authentication and authorization have not yet been implemented.
-
-This frontend is currently intended for local development and portfolio demonstration.
+This README describes the frontend source currently published in this repository. The public branch is an older snapshot and does not yet include the subsequent Phase 6 authentication, account-security, and workspace-management implementation. Treat the README and source on this branch as a snapshot, not as a complete description of the latest local project. The application is intended for development and portfolio demonstration; production readiness must be assessed against the reconciled, current source and deployment configuration.
 
 ## Main Project
 
