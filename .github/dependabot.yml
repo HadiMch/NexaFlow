@@ -8,6 +8,9 @@ updates:
     open-pull-requests-limit: 5
   - package-ecosystem: "nuget"
     directory: "/NexaFlow.API"
+    ignore:
+      - dependency-name: "Swashbuckle.AspNetCore"
+        update-types: ["version-update:semver-major"]
     schedule:
       interval: weekly
       day: monday
