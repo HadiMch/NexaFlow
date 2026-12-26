@@ -241,7 +241,7 @@ dotnet vstest NexaFlow.API.Tests/bin/Debug/net10.0/NexaFlow.API.Tests.dll --logg
 
 The backend integration tests require a dedicated PostgreSQL database named nexaflow_test_db. The test connection string is configured separately using the test project's .NET User Secrets. The test infrastructure validates the database connection to help prevent accidental changes to the development database.
 
-**Current verified baseline: 86 passing backend tests.**
+**Verified Phase 6 regression baseline (December 26, 2026): 4,227 backend tests and 1,840 frontend tests passed (6,067 total, zero failures).**
 
 ### Frontend
 
@@ -289,15 +289,21 @@ NexaFlow implements account and workspace security features, including:
 Credentials, certificates and encryption keys must remain outside source control.
 
 Extensive automated and browser-based verification has been performed. Production deployment still requires environment-specific infrastructure, security and operational validation.
-## Deployment and Future Improvements
+## Phase 6 Release Verification — December 26, 2026
 
-Remaining operational priorities include:
+The Phase 6 release candidate completed the recorded verification below:
 
-- Production deployment configuration and validation.
-- Persistent and protected cryptographic key storage.
-- Production SMTP and OAuth verification.
-- Monitoring, logging and recovery procedures.
-- Production hosting and operational acceptance.
+- Backend automated regression: 4,227 passed.
+- Frontend automated regression: 1,840 passed across 264 test files.
+- Total automated regression: 6,067 passed, zero failures.
+- Backend compilation, frontend lint and production build passed.
+- Dependency vulnerability screening: zero findings.
+- Staged secret screening: zero findings.
+- Production source manifest: 777 entries verified.
+- Production Gmail HTTPS delivery and browser acceptance verified.
+- Isolated database, filesystem and cryptographic recovery checks passed.
+
+Two live SMTP smoke-test classes were excluded from the automated regression total and were verified separately. These results document the recorded release checks; they are not a substitute for ongoing monitoring, backups, incident response, or environment-specific operational review.
 ## Project Status
 
 NexaFlow is an actively developed full-stack portfolio project.
@@ -312,4 +318,4 @@ GitHub: https://github.com/HadiMch
 
 ---
 
-*NexaFlow â€” Organize business operations, understand performance, and work smarter.*
+*NexaFlow — Organize business operations, understand performance, and work smarter.*
