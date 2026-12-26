@@ -17,6 +17,9 @@ updates:
     open-pull-requests-limit: 5
   - package-ecosystem: "nuget"
     directory: "/NexaFlow.API.Tests"
+    ignore:
+      - dependency-name: "Microsoft.NET.Test.Sdk"
+        update-types: ["version-update:semver-major"]
     schedule:
       interval: weekly
       day: monday
