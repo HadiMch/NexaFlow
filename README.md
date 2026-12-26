@@ -70,30 +70,30 @@ The project demonstrates practical full-stack development using React, TypeScrip
 
 ```text
 NexaFlow/
-â”œâ”€â”€ .github/
-â”‚   â””â”€â”€ workflows/
-â”‚       â””â”€â”€ ci.yaml
-â”œâ”€â”€ NexaFlow.API/
-â”‚   â”œâ”€â”€ Controllers/
-â”‚   â”œâ”€â”€ Data/
-â”‚   â”œâ”€â”€ DTOs/
-â”‚   â”œâ”€â”€ Extensions/
-â”‚   â”œâ”€â”€ Migrations/
-â”‚   â”œâ”€â”€ Models/
-â”‚   â”œâ”€â”€ Properties/
-â”‚   â”œâ”€â”€ services/
-â”‚   â”œâ”€â”€ Program.cs
-â”‚   â””â”€â”€ NexaFlow.API.csproj
-â”œâ”€â”€ NexaFlow.API.Tests/
-â”‚   â”œâ”€â”€ Integration/
-â”‚   â”œâ”€â”€ Customers/
-â”‚   â”œâ”€â”€ Tasks/
-â”‚   â””â”€â”€ NexaFlow.API.Tests.csproj
-â”œâ”€â”€ nexaflow-web/
-â”‚   â”œâ”€â”€ src/
-â”‚   â”œâ”€â”€ package.json
-â”‚   â””â”€â”€ vite.config.ts
-â””â”€â”€ README.md
+|-- .github/
+|   `-- workflows/
+|       `-- ci.yaml
+|-- NexaFlow.API/
+|   |-- Controllers/
+|   |-- Data/
+|   |-- DTOs/
+|   |-- Extensions/
+|   |-- Migrations/
+|   |-- Models/
+|   |-- Properties/
+|   |-- services/
+|   |-- Program.cs
+|   `-- NexaFlow.API.csproj
+|-- NexaFlow.API.Tests/
+|   |-- Integration/
+|   |-- Customers/
+|   |-- Tasks/
+|   `-- NexaFlow.API.Tests.csproj
+|-- nexaflow-web/
+|   |-- src/
+|   |-- package.json
+|   `-- vite.config.ts
+`-- README.md
 ```
 
 ## Prerequisites
