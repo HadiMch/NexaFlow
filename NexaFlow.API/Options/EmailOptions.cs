@@ -8,6 +8,15 @@ public sealed class EmailOptions
 
     public bool Enabled { get; set; }
 
+    public const string SmtpTransport = "Smtp";
+    public const string GmailApiTransport = "GmailApi";
+
+    public string Transport { get; set; } = SmtpTransport;
+
+    public string GmailClientId { get; set; } = string.Empty;
+    public string GmailClientSecret { get; set; } = string.Empty;
+    public string GmailRefreshToken { get; set; } = string.Empty;
+
     [MaxLength(255)]
     public string Host { get; set; } = string.Empty;
 

@@ -5,6 +5,7 @@ export interface Customer {
   email: string
   phone: string
   createdAt: string
+  activityCount: number
 }
 
 export interface CustomerInput {

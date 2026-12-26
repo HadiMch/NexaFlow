@@ -10,6 +10,12 @@ public sealed class AccountProfileDto
 
     public string? LastName { get; init; }
 
+    public string? DisplayName { get; init; }
+
+    public bool HasProfilePhoto { get; init; }
+
+    public DateTime? ProfilePhotoUpdatedAt { get; init; }
+
     public bool EmailConfirmed { get; init; }
 
     public DateTime CreatedAt { get; init; }

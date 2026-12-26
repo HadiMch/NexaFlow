@@ -3,5 +3,6 @@
 public partial class NexaFlowWebApplicationFactory
 {
     public AccountPasswordConcurrencyInterceptor
-        PasswordConcurrency { get; } = new();
+        PasswordConcurrency
+    { get; } = new();
 }

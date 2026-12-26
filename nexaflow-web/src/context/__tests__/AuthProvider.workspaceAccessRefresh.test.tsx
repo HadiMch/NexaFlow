@@ -57,7 +57,7 @@ describe("AuthProvider workspace-access refresh", () => {
     clearWorkspace();
   });
 
-  it("deduplicates notifications and applies Admin demotion", async () => {
+  it("coalesces notifications into one trailing refresh and applies Admin demotion", async () => {
     const initial = makeUser("Admin");
     const updated = makeUser("Member");
 
@@ -69,7 +69,8 @@ describe("AuthProvider workspace-access refresh", () => {
 
     vi.mocked(authService.getCurrentUser)
       .mockResolvedValueOnce(initial)
-      .mockImplementationOnce(() => pendingRefresh);
+      .mockImplementationOnce(() => pendingRefresh)
+      .mockResolvedValueOnce(updated);
 
     const { result } = renderHook(useStateUnderTest, { wrapper });
 
@@ -94,6 +95,10 @@ describe("AuthProvider workspace-access refresh", () => {
 
     await waitFor(() => {
       expect(result.current.permissions.role).toBe("Member");
+    });
+
+    await waitFor(() => {
+      expect(authService.getCurrentUser).toHaveBeenCalledTimes(3);
     });
 
     expect(result.current.permissions.canDelete).toBe(false);

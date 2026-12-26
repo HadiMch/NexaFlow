@@ -117,20 +117,20 @@ public sealed class CustomerActivitySecurityBoundaryTests
     }
 
     [Fact]
-public async Task MissingWorkspaceHeader_ReturnsBadRequest()
-{
-    await using var fixture =
-        await CustomerWorkspaceFixture.CreateAsync();
+    public async Task MissingWorkspaceHeader_ReturnsBadRequest()
+    {
+        await using var fixture =
+            await CustomerWorkspaceFixture.CreateAsync();
 
-    fixture.Client.DefaultRequestHeaders.Remove("X-Workspace-Id");
+        fixture.Client.DefaultRequestHeaders.Remove("X-Workspace-Id");
 
-    using var response = await fixture.Client.GetAsync(
-        "/api/customeractivities/2147483647");
+        using var response = await fixture.Client.GetAsync(
+            "/api/customeractivities/2147483647");
 
-    Assert.Equal(
-        HttpStatusCode.BadRequest,
-        response.StatusCode);
-}
+        Assert.Equal(
+            HttpStatusCode.BadRequest,
+            response.StatusCode);
+    }
 
     [Fact]
     public async Task AnonymousRequest_ReturnsUnauthorized()

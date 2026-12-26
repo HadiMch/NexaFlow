@@ -7,10 +7,13 @@ using Npgsql;
 
 namespace NexaFlow.API.Development;
 
-public static class DevelopmentAccountProvisioner{
-    public static async Task RunAsync(WebApplication app){
+public static class DevelopmentAccountProvisioner
+{
+    public static async Task RunAsync(WebApplication app)
+    {
 
-        if (!app.Environment.IsDevelopment()){
+        if (!app.Environment.IsDevelopment())
+        {
             throw new InvalidOperationException("Account provisioning is Development-only.");
         }
 
@@ -23,30 +26,36 @@ public static class DevelopmentAccountProvisioner{
         var connection = new NpgsqlConnectionStringBuilder(db.Database.GetDbConnection().ConnectionString);
         var localHost = connection.Host is "localhost" or "127.0.0.1" or "::1";
 
-        if (!localHost || connection.Database != "nexaflow_db"){
+        if (!localHost || connection.Database != "nexaflow_db")
+        {
             throw new InvalidOperationException("Provisioning requires the local nexaflow_db database.");
         }
 
-        if (!await db.Database.CanConnectAsync()){
+        if (!await db.Database.CanConnectAsync())
+        {
             throw new InvalidOperationException("Cannot connect to the development database.");
         }
 
-        if ((await db.Database.GetPendingMigrationsAsync()).Any()){
+        if ((await db.Database.GetPendingMigrationsAsync()).Any())
+        {
             throw new InvalidOperationException("Apply database migrations before provisioning.");
         }
 
-        if (Console.IsInputRedirected){
+        if (Console.IsInputRedirected)
+        {
             throw new InvalidOperationException("Interactive console input is required.");
         }
 
         Console.Write("Development account email: ");
         var email = Console.ReadLine()?.Trim();
 
-        if (string.IsNullOrWhiteSpace(email)){
+        if (string.IsNullOrWhiteSpace(email))
+        {
             throw new InvalidOperationException("An email address is required.");
         }
 
-        if (await users.FindByEmailAsync(email) is not null){
+        if (await users.FindByEmailAsync(email) is not null)
+        {
             throw new InvalidOperationException("An account with this email already exists.");
         }
 
@@ -56,13 +65,15 @@ public static class DevelopmentAccountProvisioner{
         Console.Write("Confirm password: ");
         var confirmation = ReadHiddenPassword();
 
-        if (password != confirmation){
+        if (password != confirmation)
+        {
             throw new InvalidOperationException("Passwords do not match.");
         }
 
         await using var transaction = await db.Database.BeginTransactionAsync();
 
-        var user = new ApplicationUser{
+        var user = new ApplicationUser
+        {
             UserName = email,
             Email = email,
             EmailConfirmed = true,
@@ -72,27 +83,34 @@ public static class DevelopmentAccountProvisioner{
 
         var result = await users.CreateAsync(user, password);
 
-        if (!result.Succeeded){
-         throw new InvalidOperationException(string.Join(Environment.NewLine,result.Errors.Select(error => error.Description)));
+        if (!result.Succeeded)
+        {
+            throw new InvalidOperationException(string.Join(Environment.NewLine, result.Errors.Select(error => error.Description)));
         }
 
-        var workspaceA = new Workspace{
+        var workspaceA = new Workspace
+        {
             Name = "NexaFlow Demo A"
         };
 
-        var workspaceB = new Workspace{
+        var workspaceB = new Workspace
+        {
             Name = "NexaFlow Demo B"
         };
 
         db.Workspaces.AddRange(workspaceA, workspaceB);
-        db.WorkspaceMemberships.AddRange(new WorkspaceMembership{
-                UserId = user.Id,
-                Workspace = workspaceA,
-                Role = WorkspaceRole.Owner
-            },
-            new WorkspaceMembership{
+        db.WorkspaceMemberships.AddRange(new WorkspaceMembership
+        {
+            UserId = user.Id,
+            Workspace = workspaceA,
+            NormalizedWorkspaceName = NexaFlow.API.Services.Workspaces.WorkspaceNameNormalizer.Normalize(workspaceA.Name),
+            Role = WorkspaceRole.Owner
+        },
+            new WorkspaceMembership
+            {
                 UserId = user.Id,
                 Workspace = workspaceB,
+                NormalizedWorkspaceName = NexaFlow.API.Services.Workspaces.WorkspaceNameNormalizer.Normalize(workspaceB.Name),
                 Role = WorkspaceRole.Owner
             });
 
@@ -104,28 +122,35 @@ public static class DevelopmentAccountProvisioner{
         Console.WriteLine("Two isolated demo workspaces created.");
     }
 
-    private static string ReadHiddenPassword(){
+    private static string ReadHiddenPassword()
+    {
         var characters = new List<char>();
 
-        while (true){
+        while (true)
+        {
             var key = Console.ReadKey(intercept: true);
-            if (key.Key == ConsoleKey.Enter){
+            if (key.Key == ConsoleKey.Enter)
+            {
                 Console.WriteLine();
                 break;
             }
 
-            if (key.Key == ConsoleKey.Backspace){
-                if (characters.Count > 0){
+            if (key.Key == ConsoleKey.Backspace)
+            {
+                if (characters.Count > 0)
+                {
                     characters.RemoveAt(characters.Count - 1);
                 }
                 continue;
             }
 
-            if (char.IsControl(key.KeyChar)){
+            if (char.IsControl(key.KeyChar))
+            {
                 continue;
             }
 
-            if (characters.Count >= 128){
+            if (characters.Count >= 128)
+            {
                 continue;
             }
             characters.Add(key.KeyChar);

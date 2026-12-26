@@ -1,3 +1,7 @@
+import useSearchRecordNavigation from "../hooks/useSearchRecordNavigation";
+import searchRecordApi from "../services/api";
+import type { Product as SearchRecordType } from "../types/product";
+
 import { useInventoryWorkspace } from "../hooks/inventory/useInventoryWorkspace";
 import InventoryHeader from "../components/inventory/InventoryHeader";
 import InventoryStatsCards from "../components/inventory/InventoryStatsCards";
@@ -6,6 +10,23 @@ import ProductDialogs from "../components/inventory/ProductDialogs";
 
 export default function Inventory() {
   const workspace = useInventoryWorkspace();
+
+  useSearchRecordNavigation<SearchRecordType>({
+    loadRecord: async (id, signal) => {
+      const response = await searchRecordApi.get<SearchRecordType>(
+        `/products/${id}`,
+        { signal },
+      );
+
+      return response.data;
+    },
+    openRecord: workspace.openEditForm,
+    blocked:
+      workspace.formOpen ||
+      workspace.formDirty ||
+      workspace.discardOpen ||
+      workspace.saving,
+  });
 
   return (
     <div className="nf-page space-y-6 pb-6">

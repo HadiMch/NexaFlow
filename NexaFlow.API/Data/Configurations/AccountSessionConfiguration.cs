@@ -37,6 +37,10 @@ public sealed class AccountSessionConfiguration
 
         builder.HasKey(session => session.Id);
 
+        builder.Property(session => session.IsPersistent)
+            .HasDefaultValue(false)
+            .IsRequired();
+
         builder.Property(session => session.Id)
             .ValueGeneratedNever();
 

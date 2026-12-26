@@ -1,14 +1,15 @@
-using System.ComponentModel.DataAnnotations;
+﻿using System.ComponentModel.DataAnnotations;
 
 namespace NexaFlow.API.DTOs.Account;
 
 public sealed class UpdateAccountProfileDto
 {
-    [Required]
     [StringLength(100)]
-    public string FirstName { get; init; } = string.Empty;
+    public string? FirstName { get; init; }
 
-    [Required]
     [StringLength(100)]
-    public string LastName { get; init; } = string.Empty;
+    public string? LastName { get; init; }
+
+    [StringLength(100)]
+    public string? DisplayName { get; init; }
 }

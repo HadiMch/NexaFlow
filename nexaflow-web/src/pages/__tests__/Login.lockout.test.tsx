@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes } from "react-router";
 
@@ -68,9 +68,11 @@ describe("Login lockout handling", () => {
 
     await user.click(screen.getByRole("button", { name: "Sign in" }));
 
-    expect(
-      await screen.findByText("02:00"),
-    ).toBeInTheDocument();
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      /Too many unsuccessful sign-in attempts\. Please try again in (?:2 minutes|1 minute and \d+ seconds)\./,
+    );
+
+    expect(screen.queryByText("02:00")).not.toBeInTheDocument();
 
     expect(screen.getByRole("alert")).toHaveTextContent(
       "Too many unsuccessful sign-in attempts.",
@@ -111,8 +113,55 @@ describe("Login lockout handling", () => {
 
     await user.click(screen.getByRole("button", { name: "Sign in" }));
 
-    expect(
-      await screen.findByText("01:00"),
-    ).toBeInTheDocument();
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      /Too many unsuccessful sign-in attempts\. Please try again in (?:1 minute|[1-5]?\d seconds)\./,
+    );
+
+    expect(screen.queryByText("01:00")).not.toBeInTheDocument();
   });
-});
+
+  it("automatically dismisses the lockout alert while retaining the retry countdown", async () => {
+    vi.useFakeTimers();
+
+    try {
+      const login = vi.fn().mockRejectedValue({
+        isAxiosError: true,
+        response: {
+          status: 429,
+          data: {
+            code: "account_locked",
+            retryAfterSeconds: 120,
+          },
+          headers: {},
+        },
+      });
+
+      vi.mocked(useAuth).mockReturnValue(mockAuth(login));
+
+      renderLogin();
+
+      await act(async () => {
+        fireEvent.change(screen.getByLabelText("Email address"), {
+          target: { value: "test@example.com" },
+        });
+        fireEvent.change(screen.getByLabelText("Password"), {
+          target: { value: "WrongPassword!2026" },
+        });
+        fireEvent.click(screen.getByRole("button", { name: "Sign in" }));
+        await Promise.resolve();
+        await Promise.resolve();
+      });
+
+      expect(screen.getByRole("alert")).toHaveTextContent("2 minutes");
+
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(8000);
+      });
+
+      expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+      expect(screen.getByRole("status")).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "Sign in" })).toBeDisabled();
+    } finally {
+      vi.useRealTimers();
+    }
+  });});

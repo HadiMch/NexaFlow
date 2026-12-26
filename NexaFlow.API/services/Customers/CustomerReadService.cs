@@ -1,28 +1,58 @@
-
-using Microsoft.EntityFrameworkCore;
+﻿using Microsoft.EntityFrameworkCore;
 using NexaFlow.API.Data;
 using NexaFlow.API.DTOs;
 using NexaFlow.API.Models;
 
 namespace NexaFlow.API.Services.Customers;
 
-public sealed class CustomerReadService(AppDbContext db){
+public sealed class CustomerReadService(AppDbContext db)
+{
     private IQueryable<Customer> ForWorkspace(Guid workspaceId) =>
-        db.Customers.AsNoTracking().Where(customer => customer.WorkspaceId == workspaceId);
+        db.Customers.AsNoTracking()
+            .Where(customer => customer.WorkspaceId == workspaceId);
 
-    public Task<Customer?> GetByIdAsync(
-        Guid workspaceId, int id, CancellationToken ct) =>
-        ForWorkspace(workspaceId).FirstOrDefaultAsync(customer => customer.Id == id, ct);
+    private static IQueryable<CustomerResponseDto> ToResponses(
+        IQueryable<Customer> query) =>
+        query.Select(customer => new CustomerResponseDto
+        {
+            Id = customer.Id,
+            WorkspaceId = customer.WorkspaceId,
+            Name = customer.Name,
+            Email = customer.Email,
+            Phone = customer.Phone,
+            CreatedAt = customer.CreatedAt,
+            ActivityCount = customer.Activities.Count()
+        });
 
-    public Task<int> CountAsync(Guid workspaceId, CancellationToken ct) =>
+    public Task<CustomerResponseDto?> GetByIdAsync(
+        Guid workspaceId,
+        int id,
+        CancellationToken ct) =>
+        ToResponses(
+            ForWorkspace(workspaceId)
+                .Where(customer => customer.Id == id))
+            .FirstOrDefaultAsync(ct);
+
+    public Task<int> CountAsync(
+        Guid workspaceId,
+        CancellationToken ct) =>
         ForWorkspace(workspaceId).CountAsync(ct);
 
-    public Task<List<Customer>> SearchAsync(Guid workspaceId, string name, CancellationToken ct){
+    public Task<List<CustomerResponseDto>> SearchAsync(
+        Guid workspaceId,
+        string name,
+        CancellationToken ct)
+    {
         var term = name.Trim();
-        return ForWorkspace(workspaceId).Where(customer =>EF.Functions.ILike(customer.Name, $"%{term}%")).ToListAsync(ct);
+
+        return ToResponses(
+            ForWorkspace(workspaceId)
+                .Where(customer =>
+                    EF.Functions.ILike(customer.Name, $"%{term}%")))
+            .ToListAsync(ct);
     }
 
-    public async Task<PagedResultDto<Customer>> GetPageAsync(
+    public async Task<PagedResultDto<CustomerResponseDto>> GetPageAsync(
         Guid workspaceId,
         string? search,
         int page,
@@ -31,20 +61,24 @@ public sealed class CustomerReadService(AppDbContext db){
     {
         var query = ForWorkspace(workspaceId);
 
-        if (!string.IsNullOrWhiteSpace(search)){
+        if (!string.IsNullOrWhiteSpace(search))
+        {
             var term = search.Trim();
 
-            query = query.Where(customer => EF.Functions.ILike(customer.Name, $"%{term}%"));
+            query = query.Where(customer =>
+                EF.Functions.ILike(customer.Name, $"%{term}%"));
         }
 
         var total = await query.CountAsync(ct);
-        var items = await query
-            .OrderBy(customer => customer.Id)
-            .Skip((page - 1) * pageSize)
-            .Take(pageSize)
+
+        var items = await ToResponses(
+            query.OrderBy(customer => customer.Id)
+                .Skip((page - 1) * pageSize)
+                .Take(pageSize))
             .ToListAsync(ct);
 
-        return new PagedResultDto<Customer>{
+        return new PagedResultDto<CustomerResponseDto>
+        {
             Items = items,
             TotalCount = total,
             Page = page,

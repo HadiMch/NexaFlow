@@ -23,6 +23,19 @@ public sealed partial class AuthenticationTestFixture
 
             foreach (var workspaceId in _createdWorkspaceIds)
             {
+                await Db.Customers
+                    .Where(item => item.WorkspaceId == workspaceId)
+                    .ExecuteDeleteAsync();
+
+                await Db.Products
+                    .Where(item => item.WorkspaceId == workspaceId)
+                    .ExecuteDeleteAsync();
+
+                await Db.BusinessTasks
+                    .Where(item => item.WorkspaceId == workspaceId)
+                    .ExecuteDeleteAsync();
+
+
                 await Db.WorkspaceMemberships
                     .Where(m => m.WorkspaceId == workspaceId)
                     .ExecuteDeleteAsync();
@@ -59,6 +72,13 @@ public sealed partial class AuthenticationTestFixture
             Client.Dispose();
             _scope.Dispose();
             _factory.Dispose();
+
+            if (System.IO.Directory.Exists(_factory.ProfilePhotoStoragePath))
+            {
+                System.IO.Directory.Delete(
+                    _factory.ProfilePhotoStoragePath,
+                    recursive: true);
+            }
         }
     }
 }

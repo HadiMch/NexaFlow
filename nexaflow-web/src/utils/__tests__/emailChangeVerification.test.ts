@@ -5,7 +5,7 @@ import {
 } from "../emailChangeVerification";
 
 const REQUEST_ID = "27e40bd7-36d1-48b7-9fb4-808bc85d2c01";
-const TOKEN = "Synthetic_Base64Url-Token123";
+const TOKEN = "test-email-change-token-0001";
 
 const VALID_FRAGMENT =
   `#requestId=${REQUEST_ID}&token=${TOKEN}`;
@@ -66,7 +66,7 @@ describe("parseEmailChangeVerification", () => {
   });
 
   it("preserves the encoded verification token exactly", () => {
-    const token = "AbCdEf_123-456";
+    const token = "test-email-change-token-0001";
 
     expect(
       parseEmailChangeVerification(

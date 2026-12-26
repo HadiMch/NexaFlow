@@ -61,7 +61,7 @@ public sealed class AccountController(
             {
                 return BadRequest(new
                 {
-                    message = "Valid first and last names are required."
+                    message = "Valid display, first and last names are required."
                 });
             }
 

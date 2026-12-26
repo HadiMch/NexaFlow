@@ -54,7 +54,9 @@ public sealed class WorkspaceAccessService
             .Where(m =>
                 m.WorkspaceId == workspaceId &&
                 m.UserId == userId &&
-                m.User.IsActive)
+                m.User.IsActive &&
+                m.Workspace.LifecycleStatus ==
+                    WorkspaceLifecycleStatus.Active)
             .Select(m => new
             {
                 m.Role

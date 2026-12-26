@@ -1,6 +1,9 @@
 export interface AccountProfile {
   id: string;
   email: string;
+  displayName?: string | null;
+  hasProfilePhoto?: boolean;
+  profilePhotoUpdatedAt?: string | null;
   firstName: string | null;
   lastName: string | null;
   emailConfirmed: boolean;
@@ -9,8 +12,9 @@ export interface AccountProfile {
 }
 
 export interface UpdateAccountProfileRequest {
-  firstName: string;
-  lastName: string;
+  firstName?: string;
+  lastName?: string;
+  displayName?: string;
 }
 
 export interface ChangePasswordRequest {

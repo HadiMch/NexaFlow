@@ -234,7 +234,7 @@ public sealed class AccountSecurityActivityEndpointTests
             .OrderByDescending(item => item.Id)
             .Select(item => item.Id);
 
-                var expectedIdArray = expectedIds.ToArray();
+        var expectedIdArray = expectedIds.ToArray();
 
         var createdIds = created
             .Select(item => item.Id)
@@ -300,5 +300,98 @@ public sealed class AccountSecurityActivityEndpointTests
 
         Assert.Empty(first.Items.Select(item => item.Id)
             .Intersect(second.Items.Select(item => item.Id)));
+    }
+
+    [Fact]
+    public async Task List_DateRangeEnforcesBoundariesAndAccountIsolation()
+    {
+        await using var fixture = new AuthenticationTestFixture();
+        await fixture.AssertDatabaseReadyAsync();
+
+        var owner = await fixture.CreateUserAsync("activity-date-owner");
+        var other = await fixture.CreateUserAsync("activity-date-other");
+
+        using var scope = fixture.CreateIndependentScope();
+
+        var db = scope.ServiceProvider
+            .GetRequiredService<AppDbContext>();
+
+        var writer = scope.ServiceProvider
+            .GetRequiredService<AccountSecurityEventWriter>();
+
+        var start = DateTime.UtcNow.Date.AddDays(-2);
+        var end = start.AddDays(1);
+
+        var before = writer.Add(
+            owner.Id, AccountSecurityEventType.PasswordChanged);
+        before.OccurredAt = start.AddSeconds(-1);
+
+        var first = writer.Add(
+            owner.Id, AccountSecurityEventType.PasswordChanged);
+        first.OccurredAt = start;
+
+        var last = writer.Add(
+            owner.Id, AccountSecurityEventType.EmailChanged);
+        last.OccurredAt = end.AddSeconds(-1);
+
+        var after = writer.Add(
+            owner.Id, AccountSecurityEventType.EmailChanged);
+        after.OccurredAt = end;
+
+        var foreign = writer.Add(
+            other.Id, AccountSecurityEventType.PasswordChanged);
+        foreign.OccurredAt = start.AddHours(12);
+
+        await db.SaveChangesAsync();
+
+        var csrf = await fixture.GetCsrfAsync();
+        using var login = await fixture.LoginAsync(csrf, owner.Email!);
+
+        Assert.Equal(HttpStatusCode.OK, login.StatusCode);
+
+        var from = Uri.EscapeDataString(start.ToString("O"));
+        var to = Uri.EscapeDataString(end.ToString("O"));
+
+        using var response = await fixture.Client.GetAsync(
+            $"{Endpoint}?fromUtc={from}&toUtc={to}&page=1&pageSize=20");
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.True(response.Headers.CacheControl?.NoStore);
+
+        var result = await response.Content
+            .ReadFromJsonAsync<AccountSecurityEventPageDto>();
+
+        Assert.NotNull(result);
+
+        Assert.Equal(
+            new[] { last.Id, first.Id },
+            result.Items.Select(item => item.Id).ToArray());
+
+        Assert.False(result.HasMore);
+    }
+
+    [Theory]
+    [InlineData("2026-12-17T00:00:00Z", "2026-12-17T00:00:00Z")]
+    [InlineData("2026-12-18T00:00:00Z", "2026-12-17T00:00:00Z")]
+    [InlineData("invalid", "2026-12-18T00:00:00Z")]
+    public async Task List_RejectsInvalidDateRanges(
+        string fromUtc,
+        string toUtc)
+    {
+        await using var fixture = new AuthenticationTestFixture();
+        await fixture.AssertDatabaseReadyAsync();
+
+        var user = await fixture.CreateUserAsync("activity-invalid-date");
+
+        var csrf = await fixture.GetCsrfAsync();
+        using var login = await fixture.LoginAsync(csrf, user.Email!);
+
+        Assert.Equal(HttpStatusCode.OK, login.StatusCode);
+
+        using var response = await fixture.Client.GetAsync(
+            $"{Endpoint}?fromUtc={Uri.EscapeDataString(fromUtc)}" +
+            $"&toUtc={Uri.EscapeDataString(toUtc)}");
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
 }

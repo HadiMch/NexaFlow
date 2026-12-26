@@ -5,9 +5,11 @@ using NexaFlow.API.Models;
 
 namespace NexaFlow.API.Tests.Integration.Customers;
 
-public class CustomerReadTests{
+public class CustomerReadTests
+{
     [Fact]
-    public async Task GetCustomerById_ExistingCustomer_ReturnsOk(){
+    public async Task GetCustomerById_ExistingCustomer_ReturnsOk()
+    {
         await using var fixture = await CustomerWorkspaceFixture.CreateAsync();
 
         var customer = await fixture.CreateCustomerAsync();
@@ -23,7 +25,8 @@ public class CustomerReadTests{
     }
 
     [Fact]
-    public async Task GetCustomerById_NonExistingCustomer_ReturnsNotFound(){
+    public async Task GetCustomerById_NonExistingCustomer_ReturnsNotFound()
+    {
         await using var fixture = await CustomerWorkspaceFixture.CreateAsync();
 
         using var response = await fixture.Client.GetAsync("/api/customers/2147483647");
@@ -34,7 +37,8 @@ public class CustomerReadTests{
     [InlineData(0, 10)]
     [InlineData(1, 0)]
     [InlineData(1, 101)]
-    public async Task GetCustomers_InvalidPagination_ReturnsBadRequest(int page,int pageSize){
+    public async Task GetCustomers_InvalidPagination_ReturnsBadRequest(int page, int pageSize)
+    {
         await using var fixture = await CustomerWorkspaceFixture.CreateAsync();
         using var response = await fixture.Client.GetAsync($"/api/customers?page={page}&pageSize={pageSize}");
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);

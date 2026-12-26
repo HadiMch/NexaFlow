@@ -1,4 +1,3 @@
-
 name: NexaFlow CI
 
 on:
@@ -9,8 +8,27 @@ on:
 
 jobs:
   backend:
-    name: Build ASP.NET Core API
+    name: Build and Test ASP.NET Core API
     runs-on: ubuntu-latest
+    timeout-minutes: 45
+
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: nexaflow_test_db
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: ci-test-only
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d nexaflow_test_db"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 10
+
+    env:
+      ConnectionStrings__TestConnection: Host=localhost;Port=5432;Database=nexaflow_test_db;Username=postgres;Password=ci-test-only
 
     steps:
       - name: Checkout repository
@@ -21,11 +39,11 @@ jobs:
         with:
           dotnet-version: '10.0.x'
 
-      - name: Restore dependencies
-        run: dotnet restore NexaFlow.API/NexaFlow.API.csproj
+      - name: Restore test dependencies
+        run: dotnet restore NexaFlow.API.Tests/NexaFlow.API.Tests.csproj
 
-      - name: Build backend
-        run: dotnet build NexaFlow.API/NexaFlow.API.csproj --no-restore --configuration Release
+      - name: Build and run complete backend regression
+        run: dotnet test NexaFlow.API.Tests/NexaFlow.API.Tests.csproj --no-restore --configuration Release --filter "FullyQualifiedName!~GmailSmtpSmokeTests&FullyQualifiedName!~GmailNotificationOutboxSmokeTests"
 
   frontend:
     name: Build React Application
@@ -48,6 +66,9 @@ jobs:
 
       - name: Install dependencies
         run: npm ci
+
+      - name: Run frontend automated tests
+        run: npm run test:run
 
       - name: Check code quality
         run: npm run lint

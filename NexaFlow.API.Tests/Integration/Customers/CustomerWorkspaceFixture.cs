@@ -7,7 +7,8 @@ using NexaFlow.API.Tests.Integration.Infrastructure;
 
 namespace NexaFlow.API.Tests.Integration.Customers;
 
-public sealed class CustomerWorkspaceFixture : IAsyncDisposable{
+public sealed class CustomerWorkspaceFixture : IAsyncDisposable
+{
     private readonly NexaFlowWebApplicationFactory _factory;
     private readonly IServiceScope _scope;
     private readonly AppDbContext _db;
@@ -32,7 +33,8 @@ public sealed class CustomerWorkspaceFixture : IAsyncDisposable{
         UserId = userId;
     }
 
-    public static async Task<CustomerWorkspaceFixture> CreateAsync(WorkspaceRole role = WorkspaceRole.Member){
+    public static async Task<CustomerWorkspaceFixture> CreateAsync(WorkspaceRole role = WorkspaceRole.Member)
+    {
         var factory = new NexaFlowWebApplicationFactory(true);
         var scope = factory.Services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
@@ -42,7 +44,8 @@ public sealed class CustomerWorkspaceFixture : IAsyncDisposable{
         var userId = Guid.NewGuid().ToString("N");
         var workspace = new Workspace { Name = "Customer Test Workspace" };
 
-        var user = new ApplicationUser{
+        var user = new ApplicationUser
+        {
             Id = userId,
             UserName = $"customer-test-{userId}",
             Email = $"{userId}@example.com",
@@ -51,7 +54,8 @@ public sealed class CustomerWorkspaceFixture : IAsyncDisposable{
 
         db.Users.Add(user);
         db.Workspaces.Add(workspace);
-        db.WorkspaceMemberships.Add(new WorkspaceMembership{
+        db.WorkspaceMemberships.Add(new WorkspaceMembership
+        {
             User = user,
             Workspace = workspace,
             Role = role
@@ -67,8 +71,10 @@ public sealed class CustomerWorkspaceFixture : IAsyncDisposable{
         return new CustomerWorkspaceFixture(factory, scope, db, client, workspace.Id, userId);
     }
 
-    public async Task<Customer> CreateCustomerAsync(){
-        var customer = new Customer{
+    public async Task<Customer> CreateCustomerAsync()
+    {
+        var customer = new Customer
+        {
             WorkspaceId = WorkspaceId,
             Name = "Test Customer",
             Email = $"{Guid.NewGuid():N}@example.com",
@@ -80,8 +86,43 @@ public sealed class CustomerWorkspaceFixture : IAsyncDisposable{
         return customer;
     }
 
-    public async ValueTask DisposeAsync(){
-        try{
+    public async Task CreateSearchActivityAsync(
+        Customer customer,
+        string description)
+    {
+        Assert.Equal(WorkspaceId, customer.WorkspaceId);
+
+        _db.CustomerActivities.Add(new CustomerActivity
+        {
+            CustomerId = customer.Id,
+            Type = "Note",
+            Description = description
+        });
+
+        await _db.SaveChangesAsync();
+    }
+
+    public HttpClient CreateIndependentClient(
+        string userId,
+        Guid workspaceId)
+    {
+        var client = _factory.CreateClient();
+
+        client.DefaultRequestHeaders.Add(
+            TestAuthenticationHandler.UserIdHeader,
+            userId);
+
+        client.DefaultRequestHeaders.Add(
+            "X-Workspace-Id",
+            workspaceId.ToString());
+
+        return client;
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        try
+        {
             _db.ChangeTracker.Clear();
 
             await _db.Customers.Where(c => c.WorkspaceId == WorkspaceId).ExecuteDeleteAsync();
@@ -91,7 +132,8 @@ public sealed class CustomerWorkspaceFixture : IAsyncDisposable{
             await _db.Workspaces.Where(w => w.Id == WorkspaceId).ExecuteDeleteAsync();
             await _db.Users.Where(u => u.Id == UserId).ExecuteDeleteAsync();
         }
-        finally{
+        finally
+        {
             Client.Dispose();
             _scope.Dispose();
             _factory.Dispose();

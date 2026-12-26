@@ -1,4 +1,4 @@
-﻿namespace NexaFlow.API.Models;
+namespace NexaFlow.API.Models;
 
 public enum AccountSecurityEventType
 {
@@ -10,5 +10,16 @@ public enum AccountSecurityEventType
     PasswordChanged = 6,
     PasswordResetCompleted = 7,
     EmailChanged = 8,
-    AccountLocked = 9
+    AccountLocked = 9,
+    MfaEnabled = 10,
+    MfaDisabled = 11,
+    MfaRecoveryCodesRegenerated = 12,
+    PasskeyRegistered = 13,
+    PasskeyAuthenticationSucceeded = 14,
+    PasskeyAuthenticationFailed = 15,
+    PasskeyRenamed = 16,
+    PasskeyRevoked = 17,
+    AccountDeactivated = 18,
+    ExternalLoginLinked = 19,
+    ExternalLoginUnlinked = 20
 }

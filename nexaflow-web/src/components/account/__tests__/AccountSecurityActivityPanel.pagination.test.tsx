@@ -1,4 +1,5 @@
-﻿import {
+import { localCalendarDate } from "../../../utils/securityActivityDate";
+import {
   beforeEach,
   describe,
   expect,
@@ -58,6 +59,14 @@ describe("Security activity pagination", () => {
     await screen.findByText("Successful sign-in");
 
     await user.click(screen.getByRole("button", {
+      name: "View all activity",
+    }));
+
+    expect(screen.getByRole("dialog", {
+      name: "Security activity history",
+    })).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", {
       name: "Next",
     }));
 
@@ -70,7 +79,7 @@ describe("Security activity pagination", () => {
     expect(screen.getByText("Page 2")).toBeInTheDocument();
 
     expect(accountSecurityActivityService.list)
-      .toHaveBeenLastCalledWith(2, 20, expect.anything());
+      .toHaveBeenLastCalledWith(2, 20, expect.anything(), localCalendarDate());
   });
 
   it("returns to the previous page", async () => {
@@ -86,6 +95,14 @@ describe("Security activity pagination", () => {
     const user = userEvent.setup();
 
     await screen.findByText("Successful sign-in");
+
+    await user.click(screen.getByRole("button", {
+      name: "View all activity",
+    }));
+
+    expect(screen.getByRole("dialog", {
+      name: "Security activity history",
+    })).toBeInTheDocument();
 
     await user.click(screen.getByRole("button", {
       name: "Next",
@@ -120,6 +137,14 @@ describe("Security activity pagination", () => {
     await screen.findByText("Successful sign-in");
 
     await user.click(screen.getByRole("button", {
+      name: "View all activity",
+    }));
+
+    expect(screen.getByRole("dialog", {
+      name: "Security activity history",
+    })).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", {
       name: "Next",
     }));
 
@@ -131,7 +156,7 @@ describe("Security activity pagination", () => {
 
     await waitFor(() => {
       expect(accountSecurityActivityService.list)
-        .toHaveBeenLastCalledWith(1, 20, expect.anything());
+        .toHaveBeenLastCalledWith(1, 20, expect.anything(), localCalendarDate());
     });
 
     expect(await screen.findByText("Successful sign-in"))
@@ -153,6 +178,14 @@ describe("Security activity pagination", () => {
 
     await screen.findByText("Successful sign-in");
 
+    await user.click(screen.getByRole("button", {
+      name: "View all activity",
+    }));
+
+    expect(screen.getByRole("dialog", {
+      name: "Security activity history",
+    })).toBeInTheDocument();
+
     expect(screen.getByRole("button", {
       name: "Previous",
     })).toBeDisabled();
@@ -166,5 +199,62 @@ describe("Security activity pagination", () => {
     expect(screen.getByRole("button", {
       name: "Next",
     })).toBeDisabled();
+  });
+
+  it("selects a previous date and resets pagination", async () => {
+    vi.mocked(accountSecurityActivityService.list)
+      .mockResolvedValue(createActivityPage([successfulSignIn], 1, true));
+
+    render(<AccountSecurityActivityPanel />);
+
+    const user = userEvent.setup();
+
+    await screen.findByText("Successful sign-in");
+
+    await user.click(screen.getByRole("button", {
+      name: "View all activity",
+    }));
+
+    await user.click(screen.getByRole("button", {
+      name: "Next",
+    }));
+
+    await screen.findByText("Page 2");
+
+    const previousDate = new Date();
+    previousDate.setDate(previousDate.getDate() - 1);
+
+    await user.click(screen.getByRole("button", {
+      name: "Previous date",
+    }));
+
+    await waitFor(() => {
+      expect(accountSecurityActivityService.list)
+        .toHaveBeenLastCalledWith(
+          1,
+          20,
+          expect.anything(),
+          localCalendarDate(previousDate),
+        );
+    });
+
+    expect(screen.getByLabelText("Activity date"))
+      .toHaveValue(localCalendarDate(previousDate));
+
+    expect(screen.getByText("Page 1")).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", {
+      name: "Today",
+    }));
+
+    await waitFor(() => {
+      expect(accountSecurityActivityService.list)
+        .toHaveBeenLastCalledWith(
+          1,
+          20,
+          expect.anything(),
+          localCalendarDate(),
+        );
+    });
   });
 });

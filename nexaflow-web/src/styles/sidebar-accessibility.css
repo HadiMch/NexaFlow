@@ -1,0 +1,25 @@
+﻿/* Keyboard accessibility without changing the sidebar design. */
+
+#nexaflow-sidebar .nf-focusable:focus-visible {
+  outline: 2px solid #c7d2fe;
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #nexaflow-sidebar,
+  #nexaflow-sidebar * {
+    transition-duration: 0s !important;
+    animation-duration: 0s !important;
+  }
+}
+
+@media (forced-colors: active) {
+  #nexaflow-sidebar .nf-focusable:focus-visible {
+    outline: 2px solid Highlight;
+  }
+
+  #nexaflow-sidebar a[aria-current="page"] {
+    outline: 1px solid Highlight;
+    outline-offset: -1px;
+  }
+}

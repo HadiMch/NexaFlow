@@ -1,4 +1,4 @@
-﻿namespace NexaFlow.API.Models;
+namespace NexaFlow.API.Models;
 
 public sealed class AccountSession
 {
@@ -11,6 +11,8 @@ public sealed class AccountSession
     public DateTime CreatedAt { get; set; }
 
     public DateTime ExpiresAt { get; set; }
+
+    public bool IsPersistent { get; set; }
 
     public DateTime LastSeenAt { get; set; }
 

@@ -8,9 +8,11 @@ using Xunit;
 
 namespace NexaFlow.API.Tests.Integration.Security;
 
-public class WorkspaceRequestContextTests{
+public class WorkspaceRequestContextTests
+{
     [Fact]
-    public async Task AnonymousUser_IsRejected(){
+    public async Task AnonymousUser_IsRejected()
+    {
         await AssertRejectedAsync(
             Guid.NewGuid().ToString(),
             authenticated: false,
@@ -18,7 +20,8 @@ public class WorkspaceRequestContextTests{
     }
 
     [Fact]
-    public async Task MissingWorkspaceHeader_IsRejected(){
+    public async Task MissingWorkspaceHeader_IsRejected()
+    {
         await AssertRejectedAsync(
             null,
             authenticated: true,
@@ -30,23 +33,26 @@ public class WorkspaceRequestContextTests{
     [InlineData("invalid-workspace")]
     [InlineData("12345")]
     [InlineData("00000000-0000-0000-0000-000000000000")]
-    public async Task InvalidWorkspaceHeader_IsRejected(string workspaceId){
+    public async Task InvalidWorkspaceHeader_IsRejected(string workspaceId)
+    {
         await AssertRejectedAsync(
             workspaceId,
             authenticated: true,
             StatusCodes.Status400BadRequest);
     }
 
-    private static async Task AssertRejectedAsync(string? workspaceId, bool authenticated,int expectedStatusCode){
+    private static async Task AssertRejectedAsync(string? workspaceId, bool authenticated, int expectedStatusCode)
+    {
         using var factory = new NexaFlowWebApplicationFactory();
 
-        using var scope =  factory.Services.CreateScope();
+        using var scope = factory.Services.CreateScope();
 
         var accessor = scope.ServiceProvider.GetRequiredService<IHttpContextAccessor>();
         var requestContext = scope.ServiceProvider.GetRequiredService<WorkspaceRequestContext>();
         var httpContext = new DefaultHttpContext();
 
-        if (authenticated){
+        if (authenticated)
+        {
             var claims = new[]
             {
                 new Claim(
@@ -59,20 +65,23 @@ public class WorkspaceRequestContextTests{
             httpContext.User = new ClaimsPrincipal(identity);
         }
 
-        if (workspaceId is not null){
+        if (workspaceId is not null)
+        {
             httpContext.Request.Headers["X-Workspace-Id"] = workspaceId;
         }
 
         accessor.HttpContext = httpContext;
 
-        try{
-            var exception =await Assert.ThrowsAsync<
+        try
+        {
+            var exception = await Assert.ThrowsAsync<
                     BadHttpRequestException>(
                     () => requestContext.GetRequiredWorkspaceIdAsync());
 
             Assert.Equal(expectedStatusCode, exception.StatusCode);
         }
-        finally{
+        finally
+        {
             accessor.HttpContext = null;
         }
     }

@@ -7,8 +7,10 @@ using NexaFlow.API.Models;
 
 namespace NexaFlow.API.Tests.Integration.Infrastructure;
 
-public static class CustomerTestData{
-    public static CreateCustomerDto CreateValidDto(){
+public static class CustomerTestData
+{
+    public static CreateCustomerDto CreateValidDto()
+    {
         return new CreateCustomerDto
         {
             Name = "Integration Test Customer",
@@ -32,8 +34,9 @@ public static class CustomerTestData{
         await context.SaveChangesAsync();
         return customer;
     }
-    
-    public static async Task DeleteAsync(NexaFlowWebApplicationFactory factory,int customerId){
+
+    public static async Task DeleteAsync(NexaFlowWebApplicationFactory factory, int customerId)
+    {
         using var scope = factory.Services.CreateScope();
 
         var context = scope.ServiceProvider.GetRequiredService<AppDbContext>();

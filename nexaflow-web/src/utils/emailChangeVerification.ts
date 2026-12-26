@@ -1,6 +1,6 @@
 import type { ConfirmEmailChangeRequest } from "../types/account";
 
-export const MAX_VERIFICATION_TOKEN_LENGTH = 4096;
+const MAX_VERIFICATION_TOKEN_LENGTH = 4096;
 
 const REQUEST_ID_PATTERN =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;

@@ -1,8 +1,7 @@
 import { RefreshCw, UsersRound } from "lucide-react";
 
 import Button from "../ui/Button";
-import WorkspaceMemberAddForm from "./WorkspaceMemberAddForm";
-import WorkspaceMemberEmailAddForm from "./WorkspaceMemberEmailAddForm";
+import WorkspaceInvitationsPanel from "./WorkspaceInvitationsPanel";
 import WorkspaceMemberList from "./WorkspaceMemberList";
 import WorkspaceMemberRemovalDialog from "./WorkspaceMemberRemovalDialog";
 import useWorkspaceMembers from "./useWorkspaceMembers";
@@ -11,12 +10,14 @@ interface WorkspaceMembersPanelProps {
   workspaceId: string;
   currentUserId: string;
   isOwner: boolean;
+  isAdmin?: boolean;
 }
 
 export default function WorkspaceMembersPanel({
   workspaceId,
   currentUserId,
   isOwner,
+  isAdmin = false,
 }: WorkspaceMembersPanelProps) {
   const {
     loading,
@@ -34,10 +35,10 @@ export default function WorkspaceMembersPanel({
   return (
     <section
       aria-label="Workspace members"
-      className="mt-4 space-y-4 border-t pt-4"
+      className="workspace-members-panel mt-4 space-y-4 border-t pt-4"
       style={{ borderColor: "var(--nf-border)" }}
     >
-      <div className="flex items-center justify-between gap-3">
+      <div className="workspace-members-panel__header flex items-center justify-between gap-3">
         <div className="flex items-center gap-2">
           <UsersRound size={18} aria-hidden="true" className="nf-text-muted" />
 
@@ -56,19 +57,9 @@ export default function WorkspaceMembersPanel({
       </div>
 
       {isOwner && (
-        <WorkspaceMemberEmailAddForm
-          key={`email:${workspaceId}`}
+        <WorkspaceInvitationsPanel
+          key={`${currentUserId}:${workspaceId}`}
           workspaceId={workspaceId}
-          onAdded={refresh}
-        />
-      )}
-
-      {isOwner && (
-        <WorkspaceMemberAddForm
-          key={workspaceId}
-          workspaceId={workspaceId}
-          currentUserId={currentUserId}
-          onAdded={refresh}
         />
       )}
 
@@ -95,6 +86,7 @@ export default function WorkspaceMembersPanel({
           workspaceId={workspaceId}
           currentUserId={currentUserId}
           isOwner={isOwner}
+          isAdmin={isAdmin}
           members={members}
           onUpdated={refresh}
           onRemove={requestRemoval}

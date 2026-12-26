@@ -1,3 +1,4 @@
+using NexaFlow.API.Services.Passkeys;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
@@ -42,7 +43,10 @@ public partial class NexaFlowWebApplicationFactory
                         PasswordConcurrency,
                         VerificationIssuanceConcurrency,
                         VerificationDeliveryConcurrency,
-                        SessionConcurrency);
+                        SessionConcurrency,
+                        AccountWorkspaceLifecycleConcurrency,
+                        PasskeyEnrollmentConcurrency,
+                        PasskeyRevocationConcurrency);
                 });
 
             if (_enablePasswordResetSubmission)
@@ -55,6 +59,21 @@ public partial class NexaFlowWebApplicationFactory
                             typeof(NexaFlow.API.Services.Account.PasswordResetRequestWorker));
 
                 services.Remove(workerRegistration);
+            }
+
+            ConfigureRegistrationTestDependencies(services);
+            ConfigureAiConversationTestDependencies(services);
+            ConfigureMfaTestDependencies(services);
+            if (_enableExternalAuthentication)
+            {
+                services.AddSingleton<Microsoft.AspNetCore.Hosting.IStartupFilter, ExternalAuthenticationTestStartupFilter>();
+            }
+
+            if (_passkeyAssertionVerifier is not null)
+            {
+                services.RemoveAll<IAccountPasskeyAssertionVerifier>();
+                services.AddSingleton<IAccountPasskeyAssertionVerifier>(
+                    _passkeyAssertionVerifier);
             }
 
             services.RemoveAll<IEmailSender>();

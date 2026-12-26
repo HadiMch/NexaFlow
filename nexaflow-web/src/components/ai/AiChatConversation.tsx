@@ -6,25 +6,45 @@ import type { ChatMessage } from "../../types/aiAssistant";
 interface AiChatConversationProps {
   messages: ChatMessage[];
   sending: boolean;
+  onRegenerate?: () => void;
 }
 
 export default function AiChatConversation({
   messages,
   sending,
+  onRegenerate,
 }: AiChatConversationProps) {
   const conversationRef = useRef<HTMLDivElement>(null);
+  const nearBottom = useRef(true);
+  const lastMessageId = useRef<string | undefined>(undefined);
 
   useEffect(() => {
     const conversation = conversationRef.current;
+    const latest = messages.at(-1);
 
-    if (conversation) {
+    const newUserMessage =
+      latest?.role === "user" &&
+      latest.id !== lastMessageId.current;
+
+    if (conversation && (nearBottom.current || newUserMessage)) {
       conversation.scrollTop = conversation.scrollHeight;
+      nearBottom.current = true;
     }
+
+    lastMessageId.current = latest?.id;
   }, [messages, sending]);
 
   return (
     <div
       ref={conversationRef}
+      onScroll={(event) => {
+        const element = event.currentTarget;
+
+        nearBottom.current =
+          element.scrollHeight -
+          element.scrollTop -
+          element.clientHeight < 80;
+      }}
       role="log"
       aria-label="Chat messages"
       aria-live="polite"
@@ -70,7 +90,17 @@ export default function AiChatConversation({
       ) : (
         <div className="mx-auto flex w-full max-w-4xl flex-col gap-5">
           {messages.map((message) => (
-            <ChatMessageBubble key={message.id} message={message} />
+            <ChatMessageBubble
+              key={message.id}
+              message={message}
+              onRegenerate={
+                !sending &&
+                message.role === "assistant" &&
+                message.id === messages.at(-1)?.id
+                  ? onRegenerate
+                  : undefined
+              }
+            />
           ))}
         </div>
       )}

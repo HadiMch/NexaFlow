@@ -1,4 +1,4 @@
-# NexaFlow — Frontend
+# NexaFlow Ã¢â‚¬â€ Frontend
 
 The React and TypeScript frontend for **NexaFlow**, a full-stack business management platform.
 
@@ -28,7 +28,7 @@ The application provides a responsive interface for customer management, invento
 - AI Assistant with Markdown rendering
 - Dark and light themes
 - Responsive navigation and layout
-- Resizable AI chat interface
+- Responsive AI chat interface
 - Route-level lazy loading
 
 ## Getting Started
@@ -57,13 +57,18 @@ The backend normally runs at:
 
 ### 3. Configure API communication
 
-The frontend communicates with the ASP.NET Core API through the shared Axios client in
-`src/services/api.ts`. The published repository snapshot may contain development-oriented
-configuration; verify the API origin and deployment environment before running it outside
-your local machine. Never commit credentials, private API keys, or production connection
-details.
+The Axios client is defined in:
 
-## 4. Start the frontend
+`src/services/api.ts`
+
+The frontend uses `/api` as its base path.
+
+Local development uses the Vite development-server proxy configured in `vite.config.ts`.
+
+Production deployments must configure the web server or reverse proxy to route `/api` requests to the ASP.NET Core API.
+
+Do not hardcode production API addresses or credentials into source code.
+### 4. Start the frontend
 
 ```bash
 npm run dev
@@ -131,7 +136,7 @@ The GitHub Actions workflow currently runs frontend lint and production build ch
 
 ## Development Status
 
-This README describes the frontend source currently published in this repository. The public branch is an older snapshot and does not yet include the subsequent Phase 6 authentication, account-security, and workspace-management implementation. Treat the README and source on this branch as a snapshot, not as a complete description of the latest local project. The application is intended for development and portfolio demonstration; production readiness must be assessed against the reconciled, current source and deployment configuration.
+The frontend includes the original business modules plus account authentication, MFA, passkeys, external authentication, account security, and workspace management. The Phase 6 release candidate passed the recorded frontend regression of 1,840 tests across 264 test files, along with lint and production-build checks on December 26, 2026. See the root README for the complete release verification summary.
 
 ## Main Project
 

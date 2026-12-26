@@ -1,0 +1,240 @@
+.nf-registration-scenarios {
+    display: grid;
+    gap: 1rem;
+    width: 100%;
+    text-align: start;
+}
+
+.nf-registration-scenario {
+    display: grid;
+    gap: 0.875rem;
+    padding: 1.125rem;
+    border: 1px solid color-mix(in srgb, var(--scenario-accent) 25%, transparent);
+    border-radius: 1rem;
+    background: color-mix(in srgb, var(--scenario-accent) 5%, transparent);
+}
+
+.nf-registration-scenario--new {
+    --scenario-accent: #059669;
+}
+
+.nf-registration-scenario--existing {
+    --scenario-accent: #6366f1;
+}
+
+.nf-registration-scenario__header {
+    display: flex;
+    align-items: center;
+    gap: 0.875rem;
+}
+
+.nf-registration-scenario__icon {
+    display: grid;
+    place-items: center;
+    flex: 0 0 2.75rem;
+    width: 2.75rem;
+    height: 2.75rem;
+    border-radius: 0.75rem;
+    color: var(--scenario-accent);
+    background: color-mix(in srgb, var(--scenario-accent) 12%, transparent);
+}
+
+.nf-registration-scenario__heading {
+    margin: 0;
+    font-size: 1rem;
+    font-weight: 650;
+    line-height: 1.4;
+}
+
+.nf-registration-scenario__subtitle {
+    margin: 0.2rem 0 0;
+    font-size: 0.8125rem;
+    opacity: 0.85;
+}
+
+.nf-registration-scenario__description {
+    margin: 0;
+    font-size: 0.875rem;
+    line-height: 1.65;
+}
+
+.nf-registration-scenario__action {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
+    justify-self: start;
+    min-height: 2.75rem;
+    font-size: 0.875rem;
+    font-weight: 600;
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+}
+
+.nf-registration-accepted__hint {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    font-size: 0.8125rem;
+    line-height: 1.5;
+}
+
+@media (max-width: 480px) {
+    .nf-registration-scenario {
+        padding: 1rem;
+    }
+
+    .nf-registration-scenario__header {
+        gap: 0.625rem;
+    }
+
+    .nf-registration-scenario__action {
+        white-space: normal;
+    }
+}
+
+/* Registration confirmation presentation */
+
+.nf-registration-accepted {
+    display: grid;
+    justify-items: center;
+    gap: 1.25rem;
+    width: 100%;
+    min-width: 0;
+    color: var(--nf-text);
+}
+
+.nf-registration-accepted__heading {
+    display: grid;
+    justify-items: center;
+    gap: 0.625rem;
+    text-align: center;
+}
+
+.nf-registration-accepted__heading h1 {
+    font-size: clamp(1.5rem, 4vw, 1.875rem);
+    font-weight: 750;
+    letter-spacing: -0.04em;
+    line-height: 1.2;
+}
+
+.nf-registration-accepted__mail {
+    display: grid;
+    place-items: center;
+    width: 3.75rem;
+    height: 3.75rem;
+    border-radius: 1.125rem;
+    color: color-mix(in srgb, #059669 65%, var(--nf-text));
+    background: color-mix(in srgb, #059669 12%, var(--nf-surface));
+}
+
+.nf-registration-scenario__icon {
+    color: color-mix(
+        in srgb,
+        var(--scenario-accent) 65%,
+        var(--nf-text)
+    );
+}
+
+.nf-registration-scenario__action {
+    color: var(--nf-primary-text);
+    overflow-wrap: anywhere;
+}
+
+.nf-registration-scenario__action:hover {
+    text-decoration-thickness: 2px;
+}
+
+.nf-registration-accepted a:focus-visible {
+    outline: 2px solid var(--nf-primary-text);
+    outline-offset: 4px;
+    border-radius: 4px;
+}
+
+.nf-registration-accepted__signin {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    width: 100%;
+    min-height: 46px;
+    padding: 0.75rem 1rem;
+    border-radius: 0.75rem;
+    background: var(--nf-primary);
+    color: #ffffff;
+    font-size: 0.875rem;
+    font-weight: 700;
+    text-decoration: none;
+}
+
+.nf-registration-accepted__signin:hover {
+    filter: brightness(0.95);
+}
+
+.nf-registration-accepted__hint {
+    color: var(--nf-text-muted);
+}
+
+.nf-registration-accepted__hint svg {
+    flex-shrink: 0;
+}
+
+@media (max-width: 480px) {
+    .nf-registration-accepted {
+        gap: 1rem;
+    }
+
+    .nf-registration-scenarios {
+        gap: 0.75rem;
+    }
+}
+
+/* Confirmation card dimensions */
+
+.nf-auth-page:has(.nf-registration-accepted-card) .nf-auth-content {
+    width: 100%;
+    max-width: 560px;
+    min-width: 0;
+}
+
+.nf-auth-page .nf-registration-accepted-card {
+    width: 100%;
+    max-width: 560px;
+    min-width: 0;
+    padding: clamp(20px, 4vw, 32px);
+    border-radius: 20px;
+    box-sizing: border-box;
+}
+
+.nf-registration-accepted__heading h1,
+.nf-registration-accepted__heading p {
+    margin: 0;
+}
+
+.nf-registration-scenario__header > div {
+    min-width: 0;
+}
+
+.nf-registration-scenario__action svg {
+    flex-shrink: 0;
+}
+
+.nf-registration-scenario__description {
+    color: var(--nf-text);
+}
+
+.nf-registration-accepted__hint {
+    margin: 0;
+}
+
+@media (max-width: 480px) {
+    .nf-auth-page .nf-registration-accepted-card {
+        padding: 18px;
+        border-radius: 16px;
+    }
+
+    .nf-registration-accepted__mail {
+        width: 3rem;
+        height: 3rem;
+    }
+}

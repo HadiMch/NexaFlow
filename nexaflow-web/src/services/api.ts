@@ -6,7 +6,7 @@ export { onSessionExpired } from "./apiSecurity/sessionEvents";
 export { StaleWorkspaceRequestError } from "./apiSecurity/workspaceRequestGuard";
 
 const api = axios.create({
-  baseURL: "/api",
+  baseURL: import.meta.env.VITE_API_BASE_URL?.trim() || "/api",
   withCredentials: true,
   headers: {
     "Content-Type": "application/json",

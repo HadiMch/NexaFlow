@@ -1,3 +1,4 @@
+import Modal from "../ui/Modal";
 import type { FormEvent } from "react";
 
 import { LockKeyhole, TriangleAlert } from "lucide-react";
@@ -13,7 +14,13 @@ import {
   MAX_PASSWORD_LENGTH,
 } from "../../utils/passwordValidation";
 
-export default function AccountPasswordForm() {
+interface AccountPasswordFormProps {
+  onClose?: () => void;
+}
+
+export default function AccountPasswordForm({
+  onClose,
+}: AccountPasswordFormProps = {}) {
   const {
     currentPassword,
     setCurrentPassword,
@@ -35,9 +42,9 @@ export default function AccountPasswordForm() {
     await changePassword();
   }
 
-  return (
-    <section className="nf-surface space-y-6 p-5 sm:p-6">
-      <header className="flex items-center gap-3">
+  const content = (
+    <section className={onClose ? "nf-security-dialog-content nf-security-password-dialog space-y-4" : "nf-surface space-y-6 p-5 sm:p-6"}>
+      {!onClose && <header className="flex items-center gap-3">
         <LockKeyhole size={22} className="text-indigo-500" aria-hidden="true" />
 
         <div>
@@ -49,9 +56,9 @@ export default function AccountPasswordForm() {
             Keep your account protected with a strong password.
           </p>
         </div>
-      </header>
+      </header>}
 
-      <div className="flex items-start gap-3 rounded-xl border border-amber-500/30 bg-amber-500/10 p-4">
+      <div className="flex items-start gap-3 rounded-xl border border-amber-500/30 bg-amber-500/10 p-3">
         <TriangleAlert
           size={19}
           className="shrink-0 text-amber-500"
@@ -64,7 +71,7 @@ export default function AccountPasswordForm() {
         </p>
       </div>
 
-      <form onSubmit={handleSubmit} className="space-y-5">
+      <form onSubmit={handleSubmit} className={onClose ? "space-y-3" : "space-y-5"}>
         <Input
           label="Current password"
           name="currentPassword"
@@ -125,6 +132,16 @@ export default function AccountPasswordForm() {
         )}
 
         <div className="flex flex-wrap justify-end gap-3">
+          {onClose && (
+            <Button
+              type="button"
+              variant="outline"
+              disabled={saving}
+              onClick={onClose}
+            >
+              Cancel
+            </Button>
+          )}
           <Button
             type="button"
             variant="outline"
@@ -145,5 +162,20 @@ export default function AccountPasswordForm() {
         </div>
       </form>
     </section>
+  );
+
+  if (!onClose) return content;
+
+  return (
+    <Modal
+      open
+      title="Change password"
+      description="Update your password securely."
+      size="lg"
+      disableClose={saving}
+      onClose={onClose}
+    >
+      {content}
+    </Modal>
   );
 }

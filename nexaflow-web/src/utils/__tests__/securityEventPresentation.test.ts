@@ -1,4 +1,4 @@
-﻿import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 
 import {
   describeSecurityEvent,
@@ -14,7 +14,18 @@ describe("Security event presentation", () => {
     ["PasswordChanged", "Password changed", false],
     ["PasswordResetCompleted", "Password reset completed", false],
     ["EmailChanged", "Email address changed", false],
+    ["PasskeyRegistered", "Passkey added", false],
+    ["PasskeyAuthenticationSucceeded", "Passkey sign-in", false],
+    ["PasskeyAuthenticationFailed", "Unsuccessful passkey sign-in", true],
+    ["PasskeyRenamed", "Passkey renamed", false],
+    ["PasskeyRevoked", "Passkey removed", false],
+    ["AccountDeactivated", "Account deactivated", true],
+    ["ExternalLoginLinked", "External account connected", false],
+    ["ExternalLoginUnlinked", "External account disconnected", true],
     ["AccountLocked", "Account temporarily locked", true],
+    ["MfaEnabled", "Two-factor authentication enabled", false],
+    ["MfaDisabled", "Two-factor authentication disabled", true],
+    ["MfaRecoveryCodesRegenerated", "Recovery codes regenerated", false],
   ])(
     "describes %s correctly",
     (type, label, warning) => {

@@ -20,6 +20,14 @@ public sealed class AccountSecurityNotificationMessageFactory
 
         return notification.Type switch
         {
+            AccountSecurityNotificationType.WorkspaceOwnershipRequested =>
+                WorkspaceOwnershipRequestedNotificationTemplate.Create(
+                    notification.RecipientEmail),
+
+            AccountSecurityNotificationType.AlreadyRegistered =>
+                AlreadyRegisteredNotificationTemplate.Create(
+                    notification.RecipientEmail),
+
             AccountSecurityNotificationType.EmailChanged =>
                 CreateEmailChanged(
                     notification.RecipientEmail),
@@ -33,6 +41,13 @@ public sealed class AccountSecurityNotificationMessageFactory
                 PasswordSecurityNotificationTemplates
                     .CreatePasswordReset(
                         notification.RecipientEmail),
+
+            AccountSecurityNotificationType.MfaEnabled or
+            AccountSecurityNotificationType.MfaDisabled or
+            AccountSecurityNotificationType.MfaRecoveryCodesRegenerated =>
+                AccountMfaNotificationTemplates.Create(
+                    notification.Type,
+                    notification.RecipientEmail),
 
             _ => throw new ArgumentOutOfRangeException(
                 nameof(notification),

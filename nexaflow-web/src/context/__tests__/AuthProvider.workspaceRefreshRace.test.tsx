@@ -1,4 +1,4 @@
-﻿import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { act, renderHook, waitFor } from "@testing-library/react";
 import type { ReactNode } from "react";
 
@@ -75,6 +75,8 @@ describe("Workspace refresh authentication races", () => {
 
     act(() => {
       notifyWorkspaceAccessDenied();
+      notifyWorkspaceAccessDenied();
+      notifyWorkspaceAccessDenied();
     });
 
     expect(authService.getCurrentUser).toHaveBeenCalledTimes(2);
@@ -92,6 +94,7 @@ describe("Workspace refresh authentication races", () => {
 
     expect(result.current.status).toBe("anonymous");
     expect(result.current.user).toBeNull();
+    expect(authService.getCurrentUser).toHaveBeenCalledTimes(2);
     expect(getWorkspaceId()).toBeNull();
   });
 
@@ -120,6 +123,8 @@ describe("Workspace refresh authentication races", () => {
     });
 
     act(() => {
+      notifyWorkspaceAccessDenied();
+      notifyWorkspaceAccessDenied();
       notifyWorkspaceAccessDenied();
     });
 
@@ -150,6 +155,7 @@ describe("Workspace refresh authentication races", () => {
     });
 
     expect(result.current.status).toBe("authenticated");
+    expect(authService.getCurrentUser).toHaveBeenCalledTimes(3);
     expect(result.current.user?.id).toBe(secondUser.id);
     expect(getWorkspaceId()).toBe(secondWorkspace);
   });

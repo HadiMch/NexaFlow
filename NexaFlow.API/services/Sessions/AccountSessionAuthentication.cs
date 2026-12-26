@@ -1,4 +1,4 @@
-﻿using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Authentication;
 
 namespace NexaFlow.API.Services.Sessions;
 
@@ -8,6 +8,12 @@ public static class AccountSessionAuthentication
 
     public static readonly TimeSpan Lifetime =
         TimeSpan.FromHours(8);
+
+    public static readonly TimeSpan PersistentLifetime =
+        TimeSpan.FromDays(30);
+
+    public static TimeSpan GetLifetime(bool isPersistent) =>
+        isPersistent ? PersistentLifetime : Lifetime;
 
     public static bool TryGetSessionId(
         AuthenticationProperties? properties,

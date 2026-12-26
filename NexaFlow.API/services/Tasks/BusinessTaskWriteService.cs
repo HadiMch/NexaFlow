@@ -1,6 +1,7 @@
 
 using Microsoft.EntityFrameworkCore;
 using NexaFlow.API.Data;
+using NexaFlow.API.Services.Workspaces;
 using NexaFlow.API.DTOs.Tasks;
 using NexaFlow.API.Mappers;
 using NexaFlow.API.Models;
@@ -9,10 +10,22 @@ namespace NexaFlow.API.Services.Tasks;
 
 public sealed class BusinessTaskWriteService(AppDbContext db)
 {
-    public async Task<BusinessTaskResponseDto> CreateAsync(
+    public Task<BusinessTaskResponseDto> CreateAsync(
         Guid workspaceId,
         CreateBusinessTaskDto dto,
         CancellationToken ct = default)
+    {
+        return new WorkspaceBusinessMutationTransaction(db)
+            .ExecuteAsync(
+                workspaceId,
+                () => CreateCoreAsync(workspaceId, dto, ct),
+                ct);
+    }
+
+    private async Task<BusinessTaskResponseDto> CreateCoreAsync(
+        Guid workspaceId,
+        CreateBusinessTaskDto dto,
+        CancellationToken ct)
     {
         var now = DateTime.UtcNow;
 
@@ -34,11 +47,24 @@ public sealed class BusinessTaskWriteService(AppDbContext db)
         return BusinessTaskMapper.ToResponseDto(task);
     }
 
-    public async Task<bool> UpdateAsync(
+    public Task<bool> UpdateAsync(
         Guid workspaceId,
         int id,
         UpdateBusinessTaskDto dto,
         CancellationToken ct = default)
+    {
+        return new WorkspaceBusinessMutationTransaction(db)
+            .ExecuteAsync(
+                workspaceId,
+                () => UpdateCoreAsync(workspaceId, id, dto, ct),
+                ct);
+    }
+
+    private async Task<bool> UpdateCoreAsync(
+        Guid workspaceId,
+        int id,
+        UpdateBusinessTaskDto dto,
+        CancellationToken ct)
     {
         var task = await db.BusinessTasks.FirstOrDefaultAsync(
             t => t.Id == id && t.WorkspaceId == workspaceId,
@@ -62,10 +88,22 @@ public sealed class BusinessTaskWriteService(AppDbContext db)
         return true;
     }
 
-    public async Task<bool> DeleteAsync(
+    public Task<bool> DeleteAsync(
         Guid workspaceId,
         int id,
         CancellationToken ct = default)
+    {
+        return new WorkspaceBusinessMutationTransaction(db)
+            .ExecuteAsync(
+                workspaceId,
+                () => DeleteCoreAsync(workspaceId, id, ct),
+                ct);
+    }
+
+    private async Task<bool> DeleteCoreAsync(
+        Guid workspaceId,
+        int id,
+        CancellationToken ct)
     {
         var task = await db.BusinessTasks.FirstOrDefaultAsync(
             t => t.Id == id && t.WorkspaceId == workspaceId,

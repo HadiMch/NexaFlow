@@ -1,0 +1,50 @@
+﻿using System.Data.Common;
+using Microsoft.EntityFrameworkCore.Diagnostics;
+
+namespace NexaFlow.API.Tests.Integration.Infrastructure;
+
+public sealed class WorkspaceInvitationDeliveryClaimInterceptor
+    : DbCommandInterceptor
+{
+    private int arrivals;
+
+    private readonly TaskCompletionSource ready =
+        new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+    private readonly TaskCompletionSource released =
+        new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+    public Task WaitUntilReadyAsync(CancellationToken ct)
+    {
+        return ready.Task.WaitAsync(ct);
+    }
+
+    public void Release()
+    {
+        released.TrySetResult();
+    }
+
+    public override async ValueTask<InterceptionResult<int>>
+        NonQueryExecutingAsync(
+            DbCommand command,
+            CommandEventData eventData,
+            InterceptionResult<int> result,
+            CancellationToken cancellationToken = default)
+    {
+        if (!command.CommandText.Contains(
+                "UPDATE \"WorkspaceInvitationDeliveries\"",
+                StringComparison.OrdinalIgnoreCase))
+        {
+            return result;
+        }
+
+        if (Interlocked.Increment(ref arrivals) == 2)
+        {
+            ready.TrySetResult();
+        }
+
+        await released.Task.WaitAsync(cancellationToken);
+
+        return result;
+    }
+}

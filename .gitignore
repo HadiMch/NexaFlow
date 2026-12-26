@@ -28,3 +28,18 @@
 
 # Logs
 *.log
+
+# Cryptographic key material
+*.pfx
+*.p12
+*.pem
+*.key
+**/key-*.xml
+**/invitation-keys/
+**/data-protection-keys/
+
+# Temporary development backups
+*.bak
+
+# Generated deployment artifacts
+artifacts/

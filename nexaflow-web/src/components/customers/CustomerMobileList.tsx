@@ -1,5 +1,5 @@
 
-import { Mail, Phone } from 'lucide-react'
+import { Activity, Mail, Phone } from 'lucide-react'
 import type { Customer } from '../../types/customer'
 import CustomerRowActions from './CustomerRowActions'
 
@@ -62,6 +62,16 @@ export default function CustomerMobileList({
                 aria-hidden="true"
               />
               {customer.phone || 'No phone number'}
+            </p>
+            <p className="nf-text-secondary flex items-center gap-2 text-sm">
+              <Activity
+                size={16}
+                className="shrink-0"
+                aria-hidden="true"
+              />
+              <span className="tabular-nums">
+                {customer.activityCount} {customer.activityCount === 1 ? 'activity' : 'activities'}
+              </span>
             </p>
           </div>
 

@@ -1,11 +1,11 @@
-﻿import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 
 import {
   parsePasswordResetVerification,
 } from "../passwordResetVerification";
 
 const requestId = "27e40bd7-36d1-48b7-9fb4-808bc85d2c01";
-const token = "SyntheticVerification_123-abc";
+const token = "test-password-reset-token-0001";
 
 describe("Password reset verification parser", () => {
   it("accepts valid fragment credentials", () => {

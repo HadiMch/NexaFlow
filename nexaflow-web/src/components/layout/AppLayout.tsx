@@ -1,5 +1,6 @@
+import useDesktopNavigation from "../../hooks/useDesktopNavigation";
 
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Outlet, useLocation } from 'react-router'
 
 import Sidebar from './Sidebar'
@@ -22,6 +23,25 @@ export default function AppLayout() {
   const [mobileOpen, setMobileOpen] = useState(false)
   const location = useLocation()
 
+  const desktop = useDesktopNavigation()
+  const navigationOpen = mobileOpen && !desktop
+  const previousFocus = useRef<HTMLElement | null>(null)
+
+  const previousLocationKey = useRef(location.key)
+
+  useEffect(() => {
+    if (previousLocationKey.current === location.key) return
+
+    previousLocationKey.current = location.key
+
+    const frame = window.requestAnimationFrame(() => {
+      setMobileOpen(false)
+    })
+
+    return () => window.cancelAnimationFrame(frame)
+  }, [location.key])
+
+
   useEffect(() => {
     try {
       localStorage.setItem(
@@ -34,23 +54,79 @@ export default function AppLayout() {
   }, [collapsed])
 
   useEffect(() => {
-    if (!mobileOpen) return
+    if (!navigationOpen) return
 
-    function handleEscape(event: KeyboardEvent) {
+    const sidebar = document.getElementById('nexaflow-sidebar')
+
+    if (!sidebar) return
+
+    const closeButton = sidebar.querySelector<HTMLElement>(
+      'button[aria-label="Close menu"]'
+    )
+
+    closeButton?.focus()
+
+    function handleKeyboard(event: KeyboardEvent) {
       if (event.key === 'Escape') {
+        event.preventDefault()
         setMobileOpen(false)
+        return
+      }
+
+      if (event.key !== 'Tab' || !sidebar) return
+
+      const focusable = Array.from(
+        sidebar.querySelectorAll<HTMLElement>(
+          'a[href], button:not([disabled]), [tabindex="0"]'
+        )
+      ).filter((element) => element.getClientRects().length > 0)
+
+      const first = focusable[0]
+      const last = focusable[focusable.length - 1]
+
+      if (!first || !last) {
+        event.preventDefault()
+        return
+      }
+
+      if (!sidebar.contains(document.activeElement)) {
+        event.preventDefault()
+
+        if (event.shiftKey) {
+          last.focus()
+        } else {
+          first.focus()
+        }
+
+        return
+      }
+
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault()
+        last.focus()
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault()
+        first.focus()
       }
     }
 
-    window.addEventListener('keydown', handleEscape)
+    window.addEventListener('keydown', handleKeyboard)
 
     return () => {
-      window.removeEventListener('keydown', handleEscape)
+      window.removeEventListener('keydown', handleKeyboard)
+
+      const trigger = previousFocus.current
+
+      if (trigger?.isConnected) {
+        trigger.focus()
+      }
+
+      previousFocus.current = null
     }
-  }, [mobileOpen])
+  }, [navigationOpen])
 
   useEffect(() => {
-    if (!mobileOpen) return
+    if (!navigationOpen) return
 
     const previousOverflow = document.body.style.overflow
     document.body.style.overflow = 'hidden'
@@ -58,7 +134,17 @@ export default function AppLayout() {
     return () => {
       document.body.style.overflow = previousOverflow
     }
-  }, [mobileOpen])
+  }, [navigationOpen])
+
+  useEffect(() => {
+    if (!desktop || !mobileOpen) return
+
+    const frame = window.requestAnimationFrame(() => {
+      setMobileOpen(false)
+    })
+
+    return () => window.cancelAnimationFrame(frame)
+  }, [desktop, mobileOpen])
 
   return (
     <div
@@ -67,16 +153,23 @@ export default function AppLayout() {
     >
       <Sidebar
         collapsed={collapsed}
-        mobileOpen={mobileOpen}
+        mobileOpen={navigationOpen}
         onToggleCollapse={() =>
           setCollapsed((previous) => !previous)
         }
         onCloseMobile={() => setMobileOpen(false)}
       />
 
-      <div className="flex min-h-screen min-w-0 flex-1 flex-col">
+      <div inert={navigationOpen} className="flex min-h-screen min-w-0 flex-1 flex-col">
         <Topbar
-          onOpenMenu={() => setMobileOpen(true)}
+          onOpenMenu={() => {
+            previousFocus.current =
+              document.activeElement instanceof HTMLElement
+                ? document.activeElement
+                : null
+
+            setMobileOpen(true)
+          }}
         />
 
         <main

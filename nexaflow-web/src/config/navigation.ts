@@ -8,6 +8,7 @@ import {
   Sparkles,
   Building2,
   UserRound,
+  ShieldCheck,
 } from "lucide-react";
 
 import type { LucideIcon } from 'lucide-react'
@@ -67,5 +68,11 @@ export const navigationItems: NavigationItem[] = [
     path: "/account",
     icon: UserRound,
     description: "Personal profile and account settings",
+  },
+  {
+    name: "Security",
+    path: "/security",
+    icon: ShieldCheck,
+    description: "Authentication and account security",
   },
 ];

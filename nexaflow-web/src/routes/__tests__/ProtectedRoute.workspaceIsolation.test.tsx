@@ -80,6 +80,7 @@ function ProtectedApp({ user }: { user: AuthenticatedUser }) {
 
 describe("ProtectedRoute workspace state isolation", () => {
   beforeEach(() => {
+    localStorage.clear();
     sessionStorage.clear();
     clearWorkspace();
     initializeWorkspace(initialUser);

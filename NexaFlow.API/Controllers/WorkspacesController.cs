@@ -1,4 +1,4 @@
-﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using NexaFlow.API.DTOs.Workspaces;
@@ -14,7 +14,9 @@ namespace NexaFlow.API.Controllers;
 public sealed class WorkspacesController(
     UserManager<ApplicationUser> userManager,
     WorkspaceAccessService workspaceAccess,
-    WorkspaceService workspaceService)
+    WorkspaceService workspaceService,
+    WorkspaceDeletionRequestService deletionService,
+    WorkspaceRestorationService restorationService)
     : ControllerBase
 {
     // GET: api/workspaces
@@ -73,10 +75,28 @@ public sealed class WorkspacesController(
             });
         }
 
-        var response = await workspaceService.CreateAsync(
-            user.Id,
-            name,
-            ct);
+        WorkspaceResponseDto? response;
+        try
+        {
+            response = await workspaceService.CreateAsync(
+                user.Id,
+                name,
+                ct);
+        }
+        catch (Exception exception) when (
+            NexaFlow.API.Services.Workspaces.WorkspaceOwnershipTransferDatabaseExceptionClassifier
+                .IsWorkspaceNameConflict(exception))
+        {
+            return Conflict(new
+            {
+                message = "You already own a workspace with this name."
+            });
+        }
+
+        if (response is null)
+        {
+            return Unauthorized();
+        }
 
         return StatusCode(
             StatusCodes.Status201Created,
@@ -132,11 +152,24 @@ public sealed class WorkspacesController(
         }
 
         // Service rechecks membership within the UPDATE query.
-        var response = await workspaceService.RenameAsync(
-            workspaceId,
-            user.Id,
-            name,
-            ct);
+        WorkspaceResponseDto? response;
+        try
+        {
+            response = await workspaceService.RenameAsync(
+                workspaceId,
+                user.Id,
+                name,
+                ct);
+        }
+        catch (Exception exception) when (
+            NexaFlow.API.Services.Workspaces.WorkspaceOwnershipTransferDatabaseExceptionClassifier
+                .IsWorkspaceNameConflict(exception))
+        {
+            return Conflict(new
+            {
+                message = "You already own a workspace with this name."
+            });
+        }
 
         if (response is null)
         {
@@ -145,5 +178,75 @@ public sealed class WorkspacesController(
         }
 
         return Ok(response);
+    }
+
+    // DELETE: api/workspaces/{workspaceId}
+    [HttpDelete("{workspaceId:guid}")]
+    public async Task<IActionResult> RequestDeletion(
+        Guid workspaceId,
+        CancellationToken ct)
+    {
+        Response.Headers.CacheControl = "no-store";
+
+        if (workspaceId == Guid.Empty)
+        {
+            return BadRequest(new
+            {
+                message = "A valid workspace ID is required."
+            });
+        }
+
+        var user = await userManager.GetUserAsync(User);
+
+        if (user is null || !user.IsActive)
+        {
+            return Unauthorized();
+        }
+
+        var result = await deletionService.RequestAsync(
+            workspaceId,
+            user.Id,
+            ct);
+
+        if (result is null)
+        {
+            return Forbid();
+        }
+
+        return Accepted(result);
+    }
+    [HttpPost("{workspaceId:guid}/restore")]
+    public async Task<IActionResult> Restore(
+        Guid workspaceId,
+        CancellationToken ct)
+    {
+        Response.Headers.CacheControl = "no-store";
+
+        if (workspaceId == Guid.Empty)
+        {
+            return BadRequest(new
+            {
+                message = "A valid workspace ID is required."
+            });
+        }
+
+        var user = await userManager.GetUserAsync(User);
+
+        if (user is null || !user.IsActive)
+        {
+            return Unauthorized();
+        }
+
+        var result = await restorationService.RestoreAsync(
+            workspaceId,
+            user.Id,
+            ct);
+
+        if (result is null)
+        {
+            return Forbid();
+        }
+
+        return Ok(result);
     }
 }

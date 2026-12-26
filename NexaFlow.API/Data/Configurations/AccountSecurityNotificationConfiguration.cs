@@ -20,7 +20,7 @@ public sealed class AccountSecurityNotificationConfiguration
 
                 table.HasCheckConstraint(
                     "CK_AccountSecurityNotifications_Type",
-                    "\"Type\" IN ('EmailChanged', 'PasswordChanged', 'PasswordReset')");
+                    "\"Type\" IN ('EmailChanged', 'PasswordChanged', 'PasswordReset', 'MfaEnabled', 'MfaDisabled', 'MfaRecoveryCodesRegenerated', 'AlreadyRegistered', 'WorkspaceOwnershipRequested')");
 
                 table.HasCheckConstraint(
                     "CK_AccountSecurityNotifications_Status",
@@ -113,48 +113,48 @@ public sealed class AccountSecurityNotificationConfiguration
             .IsConcurrencyToken();
 
         entity.HasIndex(item => new
-            {
-                item.Type,
-                item.EventId
-            })
+        {
+            item.Type,
+            item.EventId
+        })
             .IsUnique()
             .HasDatabaseName(
                 "UX_AccountSecurityNotifications_Type_EventId");
 
         entity.HasIndex(item => new
-            {
-                item.Status,
-                item.NextAttemptAt,
-                item.CreatedAt,
-                item.Id
-            })
+        {
+            item.Status,
+            item.NextAttemptAt,
+            item.CreatedAt,
+            item.Id
+        })
             .HasDatabaseName(
                 "IX_AccountSecurityNotifications_DeliveryQueue");
 
         entity.HasIndex(item => new
-            {
-                item.Status,
-                item.LeaseExpiresAt,
-                item.Id
-            })
+        {
+            item.Status,
+            item.LeaseExpiresAt,
+            item.Id
+        })
             .HasDatabaseName(
                 "IX_AccountSecurityNotifications_ExpiredLease");
 
         entity.HasIndex(item => new
-            {
-                item.Status,
-                item.DeliveredAt,
-                item.Id
-            })
+        {
+            item.Status,
+            item.DeliveredAt,
+            item.Id
+        })
             .HasDatabaseName(
                 "IX_AccountSecurityNotifications_DeliveredRetention");
 
         entity.HasIndex(item => new
-            {
-                item.Status,
-                item.FailedAt,
-                item.Id
-            })
+        {
+            item.Status,
+            item.FailedAt,
+            item.Id
+        })
             .HasDatabaseName(
                 "IX_AccountSecurityNotifications_FailedRetention");
 

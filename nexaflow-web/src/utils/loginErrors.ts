@@ -1,4 +1,4 @@
-﻿interface LoginErrorResult {
+interface LoginErrorResult {
   message: string;
   lockoutSeconds?: number;
 }
@@ -26,7 +26,7 @@ export function getLoginError(error: unknown): LoginErrorResult {
 
     return {
       message:
-        "Too many unsuccessful sign-in attempts. Please wait before trying again.",
+        "Too many unsuccessful sign-in attempts.",
       lockoutSeconds:
         typeof bodySeconds === "number"
           ? bodySeconds

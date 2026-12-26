@@ -13,12 +13,23 @@ const Analytics = lazy(() => import("../pages/Analytics"));
 const AiAssistant = lazy(() => import("../pages/AiAssistant"));
 const Workspaces = lazy(() => import("../pages/Workspaces"));
 const Account = lazy(() => import("../pages/Account"));
+const Security = lazy(() => import("../pages/Security"));
 const ConfirmEmailChange = lazy(
   () => import("../pages/ConfirmEmailChange"),
 );
 
 const ForgotPassword = lazy(() => import("../pages/ForgotPassword"));
 const ResetPassword = lazy(() => import("../pages/ResetPassword"));
+
+const Register = lazy(() => import("../pages/Register"));
+const ResendRegistration = lazy(() => import("../pages/ResendRegistration"));
+const ConfirmRegistration = lazy(
+  () => import("../pages/ConfirmRegistration"),
+);
+
+const WorkspaceInvitation = lazy(
+  () => import("../pages/WorkspaceInvitation"),
+);
 
 function LazyPage({ children }: { children: React.ReactNode }) {
   return <Suspense fallback={<PageLoader />}>{children}</Suspense>;
@@ -28,6 +39,33 @@ export default function AppRoutes() {
   return (
     <Routes>
       <Route path="/login" element={<LoginRoute />} />
+
+      <Route
+        path="/register"
+        element={
+          <LazyPage>
+            <Register />
+          </LazyPage>
+        }
+      />
+
+      <Route
+        path="/register/resend"
+        element={
+          <LazyPage>
+            <ResendRegistration />
+          </LazyPage>
+        }
+      />
+
+      <Route
+        path="/account/verify-registration"
+        element={
+          <LazyPage>
+            <ConfirmRegistration />
+          </LazyPage>
+        }
+      />
 
       <Route
         path="/forgot-password"
@@ -52,6 +90,15 @@ export default function AppRoutes() {
         element={
           <LazyPage>
             <ConfirmEmailChange />
+          </LazyPage>
+        }
+      />
+
+      <Route
+        path="/workspaces/invitation"
+        element={
+          <LazyPage>
+            <WorkspaceInvitation />
           </LazyPage>
         }
       />
@@ -129,6 +176,15 @@ export default function AppRoutes() {
               </LazyPage>
             }
           />
+          <Route
+            path="/security"
+            element={
+              <LazyPage>
+                <Security />
+              </LazyPage>
+            }
+          />
+
           <Route path="*" element={<NotFound />} />
         </Route>
       </Route>

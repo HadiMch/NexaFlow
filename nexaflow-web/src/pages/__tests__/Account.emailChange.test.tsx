@@ -1,3 +1,5 @@
+import userEvent from "@testing-library/user-event";
+import { MemoryRouter } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { render, screen } from "@testing-library/react";
@@ -43,53 +45,119 @@ describe("Account email change integration", () => {
     vi.mocked(accountService.getProfile).mockResolvedValue(profile);
   });
 
-  it("displays the email change section", async () => {
-    render(<Account />);
+  it("displays the compact email management section", async () => {
+    render(<MemoryRouter initialEntries={["/account"]}><Account /></MemoryRouter>);
 
     expect(await screen.findByRole("heading", {
-      name: "Change email address",
+      name: "Email address",
     })).toBeInTheDocument();
+
+    expect(screen.getByText(profile.email)).toBeInTheDocument();
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
 
-  it("displays the current authenticated email in the email change form", async () => {
-    render(<Account />);
+  it("opens the email change modal on demand", async () => {
+    const user = userEvent.setup();
 
-    const email = await screen.findByLabelText(
-      /^Current email address$/i,
-    );
+    render(<MemoryRouter initialEntries={["/account"]}><Account /></MemoryRouter>);
+
+    await user.click(await screen.findByRole("button", {
+      name: "Change email",
+    }));
+
+    expect(screen.getByRole("dialog", {
+      name: "Change email address",
+    })).toBeInTheDocument();
+
+    const email = screen.getByLabelText(/^Current email address$/i);
 
     expect(email).toHaveValue(profile.email);
     expect(email).toHaveAttribute("readonly");
   });
 
   it("does not enable email change submission by default", async () => {
-    render(<Account />);
+    const user = userEvent.setup();
 
-    expect(await screen.findByRole("button", {
+    render(<MemoryRouter initialEntries={["/account"]}><Account /></MemoryRouter>);
+
+    await user.click(await screen.findByRole("button", {
+      name: "Change email",
+    }));
+
+    expect(screen.getByRole("button", {
       name: "Send verification email",
     })).toBeDisabled();
   });
 
-  it("keeps personal profile email editing disabled", async () => {
-    render(<Account />);
+  it("removes the duplicated editable profile email field", async () => {
+    render(<MemoryRouter initialEntries={["/account"]}><Account /></MemoryRouter>);
 
-    const email = await screen.findByLabelText(
-      /^Email address$/i,
-    );
+    await screen.findByText(profile.email);
 
-    expect(email).toHaveAttribute("readonly");
+    expect(screen.queryByRole("textbox", {
+      name: /^email address$/i,
+    })).not.toBeInTheDocument();
   });
 
-  it("keeps password management available alongside email management", async () => {
-    render(<Account />);
+  it("keeps email management separate from password management", async () => {
+    render(<MemoryRouter initialEntries={["/account"]}><Account /></MemoryRouter>);
 
     expect(await screen.findByRole("heading", {
-      name: "Change password",
+      name: "Email address",
     })).toBeInTheDocument();
 
-    expect(screen.getByRole("heading", {
-      name: "Change email address",
-    })).toBeInTheDocument();
+    expect(screen.queryByRole("heading", {
+      name: "Change password",
+    })).not.toBeInTheDocument();
+  });
+
+  it("closes the email modal and clears its sensitive fields", async () => {
+    const user = userEvent.setup();
+
+    render(<MemoryRouter initialEntries={["/account"]}><Account /></MemoryRouter>);
+
+    const trigger = await screen.findByRole("button", {
+      name: "Change email",
+    });
+
+    await user.click(trigger);
+    await user.type(screen.getByLabelText(/current password/i), "TestPassword123!");
+
+    await user.click(screen.getByRole("button", {
+      name: "Close dialog",
+    }));
+
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+
+    await user.click(trigger);
+
+    expect(screen.getByLabelText(/current password/i)).toHaveValue("");
+  });
+
+  it("supports password visibility without submitting the form", async () => {
+    const user = userEvent.setup();
+
+    render(<MemoryRouter initialEntries={["/account"]}><Account /></MemoryRouter>);
+
+    await user.click(await screen.findByRole("button", {
+      name: "Change email",
+    }));
+
+    const password = screen.getByLabelText(/current password/i);
+
+    expect(password).toHaveAttribute("type", "password");
+
+    await user.click(screen.getByRole("button", {
+      name: "Show password",
+    }));
+
+    expect(password).toHaveAttribute("type", "text");
+
+    await user.click(screen.getByRole("button", {
+      name: "Hide password",
+    }));
+
+    expect(password).toHaveAttribute("type", "password");
   });
 });
 

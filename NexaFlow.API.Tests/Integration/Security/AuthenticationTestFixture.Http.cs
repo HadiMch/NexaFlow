@@ -29,9 +29,11 @@ public sealed partial class AuthenticationTestFixture
         using var response =
             await Client.GetAsync("/api/auth/csrf");
 
-        Assert.Equal(
-            HttpStatusCode.OK,
-            response.StatusCode);
+        var responseBody = await response.Content.ReadAsStringAsync();
+
+        Assert.True(
+            response.StatusCode == HttpStatusCode.OK,
+            $"GET /api/auth/csrf returned {(int)response.StatusCode} ({response.StatusCode}). Response: {responseBody}");
 
         var result = await response.Content
             .ReadFromJsonAsync<CsrfResponse>();
@@ -45,18 +47,26 @@ public sealed partial class AuthenticationTestFixture
     public async Task<HttpResponseMessage> LoginAsync(
         string csrfToken,
         string email,
-        string password = Password)
+        string password = Password,
+        bool? rememberMe = null)
     {
         var response = await PostWithCsrfAsync(
             "/api/auth/login",
             csrfToken,
-            new
-            {
-                Email = email,
-                Password = password
-            });
+            rememberMe.HasValue
+                ? (object)new
+                {
+                    Email = email,
+                    Password = password,
+                    RememberMe = rememberMe.Value
+                }
+                : new
+                {
+                    Email = email,
+                    Password = password
+                });
 
-        if (response.IsSuccessStatusCode)
+        if (response.StatusCode == HttpStatusCode.OK)
         {
             var responseBody = await response.Content
                 .ReadAsStringAsync();

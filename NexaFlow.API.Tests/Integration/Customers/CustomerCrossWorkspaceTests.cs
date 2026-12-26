@@ -6,9 +6,11 @@ using NexaFlow.API.Models;
 
 namespace NexaFlow.API.Tests.Integration.Customers;
 
-public class CustomerCrossWorkspaceTests{
+public class CustomerCrossWorkspaceTests
+{
     [Fact]
-    public async Task OtherWorkspace_CannotReadCustomer(){
+    public async Task OtherWorkspace_CannotReadCustomer()
+    {
         await using var owner = await CustomerWorkspaceFixture.CreateAsync();
         await using var outsider = await CustomerWorkspaceFixture.CreateAsync();
         var customer = await owner.CreateCustomerAsync();
@@ -18,13 +20,15 @@ public class CustomerCrossWorkspaceTests{
     }
 
     [Fact]
-    public async Task OtherWorkspace_CannotModifyCustomer(){
+    public async Task OtherWorkspace_CannotModifyCustomer()
+    {
         await using var owner = await CustomerWorkspaceFixture.CreateAsync();
         await using var outsider =
         await CustomerWorkspaceFixture.CreateAsync(WorkspaceRole.Admin);
 
         var customer = await owner.CreateCustomerAsync();
-        var update = new UpdateCustomerDto{
+        var update = new UpdateCustomerDto
+        {
             Name = "Unauthorized Update",
             Email = "unauthorized@example.com",
             Phone = "76999999"
@@ -45,7 +49,8 @@ public class CustomerCrossWorkspaceTests{
     }
 
     [Fact]
-    public async Task OtherWorkspace_CannotDiscoverCustomers(){
+    public async Task OtherWorkspace_CannotDiscoverCustomers()
+    {
         await using var owner = await CustomerWorkspaceFixture.CreateAsync();
         await using var outsider = await CustomerWorkspaceFixture.CreateAsync();
 

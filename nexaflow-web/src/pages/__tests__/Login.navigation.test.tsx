@@ -71,7 +71,7 @@ describe("Login navigation security", () => {
 
     // The login promise resolved, but the provider never
     // confirmed a new authenticated session.
-    expect(screen.getByText("Welcome to NexaFlow")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Welcome to NexaFlow", level: 1 })).toBeInTheDocument();
 
     expect(screen.queryByText("Customers destination")).not.toBeInTheDocument();
   });

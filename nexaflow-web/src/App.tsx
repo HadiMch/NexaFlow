@@ -5,6 +5,8 @@ import AuthProvider from "./context/AuthProvider";
 import AppRoutes from "./routes/AppRoutes";
 import EmailChangeVerificationLifecycle from "./routes/EmailChangeVerificationLifecycle";
 import PasswordResetVerificationLifecycle from "./routes/PasswordResetVerificationLifecycle";
+import WorkspaceInvitationLifecycle from "./routes/WorkspaceInvitationLifecycle";
+import RegistrationVerificationLifecycle from "./routes/RegistrationVerificationLifecycle";
 import "./styles/design-system.css";
 
 export default function App() {
@@ -15,6 +17,8 @@ export default function App() {
           <AuthProvider>
             <EmailChangeVerificationLifecycle />
             <PasswordResetVerificationLifecycle />
+            <RegistrationVerificationLifecycle />
+            <WorkspaceInvitationLifecycle />
             <AppRoutes />
           </AuthProvider>
         </BrowserRouter>

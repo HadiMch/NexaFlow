@@ -1,0 +1,3 @@
+NexaFlow.API/** text=auto eol=lf
+docker-entrypoint.sh text eol=lf
+.nexaflow-build-manifest.sha256 text eol=lf

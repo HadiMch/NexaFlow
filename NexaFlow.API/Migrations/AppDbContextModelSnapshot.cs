@@ -17,7 +17,7 @@ namespace NexaFlow.API.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "10.0.0")
+                .HasAnnotation("ProductVersion", "10.0.16")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
@@ -154,6 +154,363 @@ namespace NexaFlow.API.Migrations
                     b.ToTable("AspNetUserTokens", (string)null);
                 });
 
+            modelBuilder.Entity("NexaFlow.API.Models.AccountMfaAuthenticator", b =>
+                {
+                    b.Property<string>("UserId")
+                        .HasColumnType("text");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime?>("EnabledAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime>("EnrollmentExpiresAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("EnrollmentSecurityStamp")
+                        .IsRequired()
+                        .HasMaxLength(256)
+                        .HasColumnType("character varying(256)");
+
+                    b.Property<Guid>("EnrollmentSessionId")
+                        .HasColumnType("uuid");
+
+                    b.Property<long?>("LastAcceptedTimeStep")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("ProtectedKey")
+                        .IsRequired()
+                        .HasMaxLength(2048)
+                        .HasColumnType("character varying(2048)");
+
+                    b.HasKey("UserId");
+
+                    b.ToTable("AccountMfaAuthenticators", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_MfaAuthenticator_Enabled", "\"EnabledAt\" IS NULL OR (\"EnabledAt\" >= \"CreatedAt\" AND \"EnabledAt\" < \"EnrollmentExpiresAt\")");
+
+                            t.HasCheckConstraint("CK_MfaAuthenticator_Expiration", "\"EnrollmentExpiresAt\" > \"CreatedAt\"");
+
+                            t.HasCheckConstraint("CK_MfaAuthenticator_Key", "length(btrim(\"ProtectedKey\")) > 0");
+
+                            t.HasCheckConstraint("CK_MfaAuthenticator_Session", "\"EnrollmentSessionId\" <> '00000000-0000-0000-0000-000000000000'");
+
+                            t.HasCheckConstraint("CK_MfaAuthenticator_Stamp", "length(btrim(\"EnrollmentSecurityStamp\")) > 0");
+
+                            t.HasCheckConstraint("CK_MfaAuthenticator_State", "(\"EnabledAt\" IS NULL AND \"LastAcceptedTimeStep\" IS NULL) OR (\"EnabledAt\" IS NOT NULL AND \"LastAcceptedTimeStep\" IS NOT NULL)");
+
+                            t.HasCheckConstraint("CK_MfaAuthenticator_TimeStep", "\"LastAcceptedTimeStep\" IS NULL OR \"LastAcceptedTimeStep\" >= 0");
+                        });
+                });
+
+            modelBuilder.Entity("NexaFlow.API.Models.AccountMfaChallenge", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime?>("CancelledAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime?>("ConsumedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime>("ExpiresAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("FailedAttempts")
+                        .HasColumnType("integer");
+
+                    b.Property<bool>("RememberMe")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false);
+
+                    b.Property<string>("SecurityStamp")
+                        .IsRequired()
+                        .HasMaxLength(256)
+                        .HasColumnType("character varying(256)");
+
+                    b.Property<string>("TokenHash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<string>("UserId")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ExpiresAt");
+
+                    b.HasIndex("TokenHash")
+                        .IsUnique();
+
+                    b.HasIndex("UserId", "ConsumedAt", "CancelledAt", "ExpiresAt");
+
+                    b.ToTable("AccountMfaChallenges", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_MfaChallenge_Attempts", "\"FailedAttempts\" BETWEEN 0 AND 5");
+
+                            t.HasCheckConstraint("CK_MfaChallenge_Cancellation", "\"CancelledAt\" IS NULL OR \"CancelledAt\" >= \"CreatedAt\"");
+
+                            t.HasCheckConstraint("CK_MfaChallenge_Consumption", "\"ConsumedAt\" IS NULL OR (\"ConsumedAt\" >= \"CreatedAt\" AND \"ConsumedAt\" < \"ExpiresAt\" AND \"FailedAttempts\" < 5)");
+
+                            t.HasCheckConstraint("CK_MfaChallenge_Expiration", "\"ExpiresAt\" > \"CreatedAt\"");
+
+                            t.HasCheckConstraint("CK_MfaChallenge_Identifier", "\"Id\" <> '00000000-0000-0000-0000-000000000000'");
+
+                            t.HasCheckConstraint("CK_MfaChallenge_Stamp", "length(btrim(\"SecurityStamp\")) > 0");
+
+                            t.HasCheckConstraint("CK_MfaChallenge_TerminalState", "\"ConsumedAt\" IS NULL OR \"CancelledAt\" IS NULL");
+
+                            t.HasCheckConstraint("CK_MfaChallenge_TokenHash", "\"TokenHash\" ~ '^[0-9A-F]{64}$'");
+                        });
+                });
+
+            modelBuilder.Entity("NexaFlow.API.Models.AccountMfaRecoveryCode", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("CodeHash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<DateTime?>("ConsumedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("UserId")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId", "CodeHash")
+                        .IsUnique();
+
+                    b.HasIndex("UserId", "ConsumedAt");
+
+                    b.ToTable("AccountMfaRecoveryCodes", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_MfaRecoveryCode_Consumption", "\"ConsumedAt\" IS NULL OR \"ConsumedAt\" >= \"CreatedAt\"");
+
+                            t.HasCheckConstraint("CK_MfaRecoveryCode_Hash", "\"CodeHash\" ~ '^[0-9A-F]{64}$'");
+
+                            t.HasCheckConstraint("CK_MfaRecoveryCode_Identifier", "\"Id\" <> '00000000-0000-0000-0000-000000000000'");
+                        });
+                });
+
+            modelBuilder.Entity("NexaFlow.API.Models.AccountPasskey", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("AaGuid")
+                        .HasColumnType("uuid");
+
+                    b.Property<bool>("BackupEligible")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool>("BackupState")
+                        .HasColumnType("boolean");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<byte[]>("CredentialId")
+                        .IsRequired()
+                        .HasColumnType("bytea");
+
+                    b.Property<DateTimeOffset?>("LastUsedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<byte[]>("PublicKey")
+                        .IsRequired()
+                        .HasColumnType("bytea");
+
+                    b.Property<DateTimeOffset?>("RevokedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<long>("SignatureCounter")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("Transports")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<string>("UserId")
+                        .IsRequired()
+                        .HasMaxLength(450)
+                        .HasColumnType("character varying(450)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CredentialId")
+                        .IsUnique();
+
+                    b.HasIndex("UserId", "RevokedAt");
+
+                    b.ToTable("AccountPasskeys", (string)null);
+                });
+
+            modelBuilder.Entity("NexaFlow.API.Models.AccountPasskeyCeremony", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("ChallengeHash")
+                        .IsRequired()
+                        .HasMaxLength(128)
+                        .HasColumnType("character varying(128)");
+
+                    b.Property<DateTimeOffset?>("ConsumedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTimeOffset>("ExpiresAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("OptionsJson")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<int>("Purpose")
+                        .HasColumnType("integer");
+
+                    b.Property<bool>("RememberMe")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false);
+
+                    b.Property<string>("SecurityStamp")
+                        .HasMaxLength(256)
+                        .HasColumnType("character varying(256)");
+
+                    b.Property<Guid?>("SessionId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("UserId")
+                        .HasMaxLength(450)
+                        .HasColumnType("character varying(450)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Purpose", "ExpiresAt", "ConsumedAt");
+
+                    b.HasIndex("UserId", "Purpose", "CreatedAt");
+
+                    b.ToTable("AccountPasskeyCeremonies", (string)null);
+                });
+
+            modelBuilder.Entity("NexaFlow.API.Models.AccountRegistrationDelivery", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("AttemptCount")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime?>("CancelledAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("ConcurrencyStamp")
+                        .IsConcurrencyToken()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime?>("DeliveredAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime?>("FailedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime?>("LastAttemptAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime?>("LeaseExpiresAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("LeaseId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("NextAttemptAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("ProtectedToken")
+                        .HasMaxLength(2048)
+                        .HasColumnType("character varying(2048)");
+
+                    b.Property<Guid>("RegistrationId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CancelledAt");
+
+                    b.HasIndex("DeliveredAt");
+
+                    b.HasIndex("FailedAt");
+
+                    b.HasIndex("RegistrationId")
+                        .IsUnique()
+                        .HasDatabaseName("UX_AccountRegistrationDeliveries_RegistrationId");
+
+                    b.HasIndex("Status", "LeaseExpiresAt", "Id")
+                        .HasDatabaseName("IX_AccountRegistrationDeliveries_Lease");
+
+                    b.HasIndex("Status", "NextAttemptAt", "CreatedAt", "Id")
+                        .HasDatabaseName("IX_AccountRegistrationDeliveries_Queue");
+
+                    b.ToTable("AccountRegistrationDeliveries", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_AccountRegistrationDeliveries_Attempts", "\"AttemptCount\" >= 0");
+
+                            t.HasCheckConstraint("CK_AccountRegistrationDeliveries_CancelledAt", "(\n    \"Status\" = 'Cancelled' AND\n    \"CancelledAt\" IS NOT NULL AND\n    \"CancelledAt\" >= \"CreatedAt\"\n)\nOR\n(\n    \"Status\" <> 'Cancelled' AND\n    \"CancelledAt\" IS NULL\n)");
+
+                            t.HasCheckConstraint("CK_AccountRegistrationDeliveries_DeliveredAt", "(\n    \"Status\" = 'Delivered' AND\n    \"DeliveredAt\" IS NOT NULL AND\n    \"LastAttemptAt\" IS NOT NULL AND\n    \"DeliveredAt\" >= \"LastAttemptAt\"\n)\nOR\n(\n    \"Status\" <> 'Delivered' AND\n    \"DeliveredAt\" IS NULL\n)");
+
+                            t.HasCheckConstraint("CK_AccountRegistrationDeliveries_FailedAt", "(\n    \"Status\" = 'Failed' AND\n    \"FailedAt\" IS NOT NULL AND\n    \"FailedAt\" >= \"CreatedAt\"\n)\nOR\n(\n    \"Status\" <> 'Failed' AND\n    \"FailedAt\" IS NULL\n)");
+
+                            t.HasCheckConstraint("CK_AccountRegistrationDeliveries_Identifiers", "\"Id\" <> '00000000-0000-0000-0000-000000000000' AND\n\"RegistrationId\" <> '00000000-0000-0000-0000-000000000000' AND\n\"ConcurrencyStamp\" <> '00000000-0000-0000-0000-000000000000'");
+
+                            t.HasCheckConstraint("CK_AccountRegistrationDeliveries_LastAttempt", "(\n    \"AttemptCount\" = 0 AND\n    \"LastAttemptAt\" IS NULL\n)\nOR\n(\n    \"AttemptCount\" > 0 AND\n    \"LastAttemptAt\" IS NOT NULL AND\n    \"LastAttemptAt\" >= \"CreatedAt\"\n)");
+
+                            t.HasCheckConstraint("CK_AccountRegistrationDeliveries_Lease", "(\n    \"Status\" = 'Processing' AND\n    \"LeaseId\" IS NOT NULL AND\n    \"LeaseId\" <> '00000000-0000-0000-0000-000000000000' AND\n    \"LeaseExpiresAt\" IS NOT NULL AND\n    \"LastAttemptAt\" IS NOT NULL AND\n    \"LeaseExpiresAt\" > \"LastAttemptAt\"\n)\nOR\n(\n    \"Status\" <> 'Processing' AND\n    \"LeaseId\" IS NULL AND\n    \"LeaseExpiresAt\" IS NULL\n)");
+
+                            t.HasCheckConstraint("CK_AccountRegistrationDeliveries_NextAttempt", "\"NextAttemptAt\" >= \"CreatedAt\"");
+
+                            t.HasCheckConstraint("CK_AccountRegistrationDeliveries_ProtectedToken", "(\n    \"Status\" IN ('Pending', 'Processing') AND\n    \"ProtectedToken\" IS NOT NULL AND\n    length(btrim(\"ProtectedToken\")) > 0\n)\nOR\n(\n    \"Status\" IN ('Delivered', 'Failed', 'Cancelled') AND\n    \"ProtectedToken\" IS NULL\n)");
+
+                            t.HasCheckConstraint("CK_AccountRegistrationDeliveries_Status", "\"Status\" IN\n('Pending', 'Processing', 'Delivered', 'Failed', 'Cancelled')");
+                        });
+                });
+
             modelBuilder.Entity("NexaFlow.API.Models.AccountSecurityEvent", b =>
                 {
                     b.Property<Guid>("Id")
@@ -203,7 +560,7 @@ namespace NexaFlow.API.Migrations
 
                             t.HasCheckConstraint("CK_AccountSecurityEvents_SessionIdentifier", "\"SessionId\" IS NULL OR \"SessionId\" <> '00000000-0000-0000-0000-000000000000'");
 
-                            t.HasCheckConstraint("CK_AccountSecurityEvents_Type", "\"Type\" IN (1, 2, 3, 4, 5, 6, 7, 8, 9)");
+                            t.HasCheckConstraint("CK_AccountSecurityEvents_Type", "\"Type\" IN (1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20)");
                         });
                 });
 
@@ -298,7 +655,7 @@ namespace NexaFlow.API.Migrations
 
                             t.HasCheckConstraint("CK_AccountSecurityNotifications_Status", "\"Status\" IN ('Pending', 'Processing', 'Delivered', 'Failed')");
 
-                            t.HasCheckConstraint("CK_AccountSecurityNotifications_Type", "\"Type\" IN ('EmailChanged', 'PasswordChanged', 'PasswordReset')");
+                            t.HasCheckConstraint("CK_AccountSecurityNotifications_Type", "\"Type\" IN ('EmailChanged', 'PasswordChanged', 'PasswordReset', 'MfaEnabled', 'MfaDisabled', 'MfaRecoveryCodesRegenerated', 'AlreadyRegistered', 'WorkspaceOwnershipRequested')");
                         });
                 });
 
@@ -312,6 +669,11 @@ namespace NexaFlow.API.Migrations
 
                     b.Property<DateTime>("ExpiresAt")
                         .HasColumnType("timestamp with time zone");
+
+                    b.Property<bool>("IsPersistent")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false);
 
                     b.Property<DateTime>("LastSeenAt")
                         .HasColumnType("timestamp with time zone");
@@ -351,6 +713,201 @@ namespace NexaFlow.API.Migrations
                         });
                 });
 
+            modelBuilder.Entity("NexaFlow.API.Models.AiConversation", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("ConcurrencyStamp")
+                        .IsConcurrencyToken()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<bool>("HasCustomTitle")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(2048)
+                        .HasColumnType("character varying(2048)");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("UserId")
+                        .IsRequired()
+                        .HasMaxLength(450)
+                        .HasColumnType("character varying(450)");
+
+                    b.Property<Guid>("WorkspaceId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("WorkspaceId");
+
+                    b.HasIndex("UserId", "WorkspaceId", "UpdatedAt", "Id")
+                        .IsDescending(false, false, true, true);
+
+                    b.ToTable("AiConversations", (string)null);
+                });
+
+            modelBuilder.Entity("NexaFlow.API.Models.AiConversationGenerationClaim", b =>
+                {
+                    b.Property<Guid>("ConversationId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime>("ExpiresAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("LeaseId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("RequestId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("ConversationId");
+
+                    b.HasIndex("ExpiresAt");
+
+                    b.ToTable("AiConversationGenerationClaims", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_AiGenerationClaims_Expiration", "\"ExpiresAt\" > \"CreatedAt\"");
+
+                            t.HasCheckConstraint("CK_AiGenerationClaims_LeaseId", "\"LeaseId\" <> '00000000-0000-0000-0000-000000000000'::uuid");
+
+                            t.HasCheckConstraint("CK_AiGenerationClaims_RequestId", "\"RequestId\" <> '00000000-0000-0000-0000-000000000000'::uuid");
+                        });
+                });
+
+            modelBuilder.Entity("NexaFlow.API.Models.AiConversationMessage", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<bool?>("BusinessContextRequested")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("Content")
+                        .IsRequired()
+                        .HasMaxLength(524288)
+                        .HasColumnType("character varying(524288)");
+
+                    b.Property<Guid>("ConversationId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Model")
+                        .HasMaxLength(160)
+                        .HasColumnType("character varying(160)");
+
+                    b.Property<Guid?>("RequestId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Role")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
+
+                    b.Property<int>("Sequence")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ConversationId", "Sequence")
+                        .IsUnique();
+
+                    b.HasIndex("ConversationId", "RequestId", "Role")
+                        .IsUnique()
+                        .HasFilter("\"RequestId\" IS NOT NULL");
+
+                    b.ToTable("AiConversationMessages", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_AiConversationMessages_Content", "char_length(btrim(\"Content\")) BETWEEN 1 AND 524288");
+
+                            t.HasCheckConstraint("CK_AiConversationMessages_Role", "\"Role\" IN ('user', 'assistant')");
+
+                            t.HasCheckConstraint("CK_AiConversationMessages_Sequence", "\"Sequence\" > 0");
+                        });
+                });
+
+            modelBuilder.Entity("NexaFlow.API.Models.AiGenerationUsage", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<bool>("BusinessContextRequested")
+                        .HasColumnType("boolean");
+
+                    b.Property<DateTime?>("CompletedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int?>("CompletionTokens")
+                        .HasColumnType("integer");
+
+                    b.Property<Guid>("ConversationId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("LeaseId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Model")
+                        .HasMaxLength(160)
+                        .HasColumnType("character varying(160)");
+
+                    b.Property<int?>("PromptTokens")
+                        .HasColumnType("integer");
+
+                    b.Property<Guid>("RequestId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("StartedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
+
+                    b.Property<string>("UserId")
+                        .IsRequired()
+                        .HasMaxLength(450)
+                        .HasColumnType("character varying(450)");
+
+                    b.Property<Guid>("WorkspaceId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("LeaseId")
+                        .IsUnique();
+
+                    b.HasIndex("Status", "StartedAt");
+
+                    b.HasIndex("UserId", "StartedAt");
+
+                    b.HasIndex("WorkspaceId", "StartedAt");
+
+                    b.ToTable("AiGenerationUsages", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_AiGenerationUsages_Completion", "(\"Status\" = 'Reserved' AND \"CompletedAt\" IS NULL) OR (\"Status\" <> 'Reserved' AND \"CompletedAt\" IS NOT NULL AND \"CompletedAt\" >= \"StartedAt\")");
+
+                            t.HasCheckConstraint("CK_AiGenerationUsages_Status", "\"Status\" IN ('Reserved', 'Completed', 'Failed', 'Cancelled')");
+
+                            t.HasCheckConstraint("CK_AiGenerationUsages_Tokens", "(\"PromptTokens\" IS NULL OR \"PromptTokens\" >= 0) AND (\"CompletionTokens\" IS NULL OR \"CompletionTokens\" >= 0)");
+                        });
+                });
+
             modelBuilder.Entity("NexaFlow.API.Models.ApplicationUser", b =>
                 {
                     b.Property<string>("Id")
@@ -365,6 +922,10 @@ namespace NexaFlow.API.Migrations
 
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("DisplayName")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
 
                     b.Property<string>("Email")
                         .HasMaxLength(256)
@@ -409,6 +970,15 @@ namespace NexaFlow.API.Migrations
 
                     b.Property<bool>("PhoneNumberConfirmed")
                         .HasColumnType("boolean");
+
+                    b.Property<Guid?>("PreferredWorkspaceId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("ProfilePhotoId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime?>("ProfilePhotoUpdatedAt")
+                        .HasColumnType("timestamp with time zone");
 
                     b.Property<string>("SecurityStamp")
                         .HasColumnType("text");
@@ -547,6 +1117,174 @@ namespace NexaFlow.API.Migrations
                     b.HasIndex("CustomerId");
 
                     b.ToTable("CustomerActivities");
+                });
+
+            modelBuilder.Entity("NexaFlow.API.Models.ExternalAuthenticationOperation", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("BrowserBindingHash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<DateTimeOffset?>("ConsumedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTimeOffset>("ExpiresAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Provider")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
+
+                    b.Property<int>("Purpose")
+                        .HasColumnType("integer");
+
+                    b.Property<bool>("RememberMe")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false);
+
+                    b.Property<string>("ReturnPath")
+                        .IsRequired()
+                        .HasMaxLength(2048)
+                        .HasColumnType("character varying(2048)");
+
+                    b.Property<string>("SecurityStamp")
+                        .HasMaxLength(256)
+                        .HasColumnType("character varying(256)");
+
+                    b.Property<Guid?>("SessionId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("StateHash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<string>("UserId")
+                        .HasMaxLength(450)
+                        .HasColumnType("character varying(450)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ExpiresAt");
+
+                    b.HasIndex("StateHash")
+                        .IsUnique();
+
+                    b.HasIndex("UserId", "Purpose", "ExpiresAt");
+
+                    b.ToTable("ExternalAuthenticationOperations", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_ExternalAuthOperations_BrowserHash", "\"BrowserBindingHash\" ~ '^[A-F0-9]{64}$'");
+
+                            t.HasCheckConstraint("CK_ExternalAuthOperations_Consumption", "\"ConsumedAt\" IS NULL OR (\"ConsumedAt\" >= \"CreatedAt\" AND \"ConsumedAt\" < \"ExpiresAt\")");
+
+                            t.HasCheckConstraint("CK_ExternalAuthOperations_Context", "(\"Purpose\" = 3 AND \"UserId\" IS NOT NULL AND LENGTH(\"UserId\") > 0 AND \"SessionId\" IS NOT NULL AND \"SessionId\" <> '00000000-0000-0000-0000-000000000000' AND \"SecurityStamp\" IS NOT NULL AND LENGTH(\"SecurityStamp\") > 0 AND NOT \"RememberMe\") OR (\"Purpose\" IN (1, 2) AND \"UserId\" IS NULL AND \"SessionId\" IS NULL AND \"SecurityStamp\" IS NULL)");
+
+                            t.HasCheckConstraint("CK_ExternalAuthOperations_Expiration", "\"ExpiresAt\" > \"CreatedAt\" AND \"ExpiresAt\" <= \"CreatedAt\" + INTERVAL '5 minutes'");
+
+                            t.HasCheckConstraint("CK_ExternalAuthOperations_Identifier", "\"Id\" <> '00000000-0000-0000-0000-000000000000'");
+
+                            t.HasCheckConstraint("CK_ExternalAuthOperations_Provider", "\"Provider\" IN ('Google', 'Microsoft')");
+
+                            t.HasCheckConstraint("CK_ExternalAuthOperations_Purpose", "\"Purpose\" IN (1, 2, 3)");
+
+                            t.HasCheckConstraint("CK_ExternalAuthOperations_StateHash", "\"StateHash\" ~ '^[A-F0-9]{64}$'");
+                        });
+                });
+
+            modelBuilder.Entity("NexaFlow.API.Models.PendingAccountRegistration", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime?>("CancelledAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("ConcurrencyStamp")
+                        .IsConcurrencyToken()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime?>("ConsumedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Email")
+                        .IsRequired()
+                        .HasMaxLength(254)
+                        .HasColumnType("character varying(254)");
+
+                    b.Property<DateTime>("ExpiresAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("NormalizedEmail")
+                        .IsRequired()
+                        .HasMaxLength(256)
+                        .HasColumnType("character varying(256)");
+
+                    b.Property<string>("SecurityStamp")
+                        .IsRequired()
+                        .HasMaxLength(256)
+                        .HasColumnType("character varying(256)");
+
+                    b.Property<string>("TokenHash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<string>("UserId")
+                        .IsRequired()
+                        .HasMaxLength(450)
+                        .HasColumnType("character varying(450)");
+
+                    b.Property<string>("WorkspaceName")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ExpiresAt");
+
+                    b.HasIndex("UserId");
+
+                    b.HasIndex(new[] { "UserId" }, "ActiveRegistration")
+                        .IsUnique()
+                        .HasDatabaseName("UX_PendingAccountRegistrations_ActiveUser")
+                        .HasFilter("\"ConsumedAt\" IS NULL AND \"CancelledAt\" IS NULL");
+
+                    b.HasIndex(new[] { "NormalizedEmail" }, "ActiveRegistrationEmail")
+                        .IsUnique()
+                        .HasDatabaseName("UX_PendingAccountRegistrations_ActiveEmail")
+                        .HasFilter("\"ConsumedAt\" IS NULL AND \"CancelledAt\" IS NULL");
+
+                    b.ToTable("PendingAccountRegistrations", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_PendingAccountRegistrations_CancelledAt", "\"CancelledAt\" IS NULL OR\n\"CancelledAt\" >= \"CreatedAt\"");
+
+                            t.HasCheckConstraint("CK_PendingAccountRegistrations_ConsumedAt", "\"ConsumedAt\" IS NULL OR\n(\n    \"ConsumedAt\" >= \"CreatedAt\"\n    AND \"ConsumedAt\" < \"ExpiresAt\"\n)");
+
+                            t.HasCheckConstraint("CK_PendingAccountRegistrations_Expiration", "\"ExpiresAt\" > \"CreatedAt\"");
+
+                            t.HasCheckConstraint("CK_PendingAccountRegistrations_Identifiers", "\"Id\" <> '00000000-0000-0000-0000-000000000000'\nAND\n\"ConcurrencyStamp\" <> '00000000-0000-0000-0000-000000000000'");
+
+                            t.HasCheckConstraint("CK_PendingAccountRegistrations_RequiredValues", "length(btrim(\"Email\")) > 0\nAND length(btrim(\"NormalizedEmail\")) > 0\nAND length(btrim(\"WorkspaceName\")) > 0\nAND length(btrim(\"SecurityStamp\")) > 0");
+
+                            t.HasCheckConstraint("CK_PendingAccountRegistrations_TerminalState", "\"ConsumedAt\" IS NULL OR \"CancelledAt\" IS NULL");
+
+                            t.HasCheckConstraint("CK_PendingAccountRegistrations_TokenHash", "\"TokenHash\" ~ '^[0-9A-F]{64}$'");
+                        });
                 });
 
             modelBuilder.Entity("NexaFlow.API.Models.PendingEmailChange", b =>
@@ -719,14 +1457,215 @@ namespace NexaFlow.API.Migrations
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<DateTime?>("DeletionRequestedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("DeletionRequestedByUserId")
+                        .HasMaxLength(450)
+                        .HasColumnType("character varying(450)");
+
+                    b.Property<int>("LifecycleStatus")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(0);
+
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasMaxLength(120)
                         .HasColumnType("character varying(120)");
 
+                    b.Property<DateTime?>("PurgeEligibleAt")
+                        .HasColumnType("timestamp with time zone");
+
                     b.HasKey("Id");
 
-                    b.ToTable("Workspaces");
+                    b.HasIndex("LifecycleStatus", "PurgeEligibleAt")
+                        .HasDatabaseName("IX_Workspaces_Lifecycle_PurgeEligibility")
+                        .HasFilter("\"LifecycleStatus\" = 1");
+
+                    b.ToTable("Workspaces", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_Workspaces_LifecycleState", "(\n    \"LifecycleStatus\" = 0 AND\n    \"DeletionRequestedAt\" IS NULL AND\n    \"PurgeEligibleAt\" IS NULL AND\n    \"DeletionRequestedByUserId\" IS NULL\n)\nOR\n(\n    \"LifecycleStatus\" = 1 AND\n    \"DeletionRequestedAt\" IS NOT NULL AND\n    \"PurgeEligibleAt\" IS NOT NULL AND\n    \"PurgeEligibleAt\" > \"DeletionRequestedAt\" AND\n    \"DeletionRequestedByUserId\" IS NOT NULL AND\n    length(btrim(\"DeletionRequestedByUserId\")) > 0\n)");
+                        });
+                });
+
+            modelBuilder.Entity("NexaFlow.API.Models.WorkspaceInvitation", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime?>("AcceptedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("AcceptedByUserId")
+                        .HasMaxLength(450)
+                        .HasColumnType("character varying(450)");
+
+                    b.Property<Guid>("ConcurrencyStamp")
+                        .IsConcurrencyToken()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime?>("DeclinedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime>("ExpiresAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("InvitedByUserId")
+                        .IsRequired()
+                        .HasMaxLength(450)
+                        .HasColumnType("character varying(450)");
+
+                    b.Property<string>("NormalizedRecipientEmail")
+                        .IsRequired()
+                        .HasMaxLength(256)
+                        .HasColumnType("character varying(256)");
+
+                    b.Property<string>("RecipientEmail")
+                        .IsRequired()
+                        .HasMaxLength(254)
+                        .HasColumnType("character varying(254)");
+
+                    b.Property<DateTime?>("RevokedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("TokenHash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<Guid>("WorkspaceId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AcceptedByUserId");
+
+                    b.HasIndex("ExpiresAt");
+
+                    b.HasIndex("InvitedByUserId");
+
+                    b.HasIndex("TokenHash")
+                        .IsUnique();
+
+                    b.HasIndex("WorkspaceId", "NormalizedRecipientEmail")
+                        .IsUnique()
+                        .HasDatabaseName("UX_WorkspaceInvitations_PendingRecipient")
+                        .HasFilter("\"AcceptedAt\" IS NULL AND\n\"DeclinedAt\" IS NULL AND\n\"RevokedAt\" IS NULL");
+
+                    b.ToTable("WorkspaceInvitations", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_WorkspaceInvitations_AcceptanceIdentity", "(\"AcceptedAt\" IS NULL AND \"AcceptedByUserId\" IS NULL)\nOR\n(\"AcceptedAt\" IS NOT NULL AND\n \"AcceptedByUserId\" IS NOT NULL AND\n length(btrim(\"AcceptedByUserId\")) > 0)");
+
+                            t.HasCheckConstraint("CK_WorkspaceInvitations_AcceptedAt", "\"AcceptedAt\" IS NULL OR\n(\n    \"AcceptedAt\" >= \"CreatedAt\" AND\n    \"AcceptedAt\" < \"ExpiresAt\"\n)");
+
+                            t.HasCheckConstraint("CK_WorkspaceInvitations_DeclinedAt", "\"DeclinedAt\" IS NULL OR\n(\n    \"DeclinedAt\" >= \"CreatedAt\" AND\n    \"DeclinedAt\" < \"ExpiresAt\"\n)");
+
+                            t.HasCheckConstraint("CK_WorkspaceInvitations_Expiration", "\"ExpiresAt\" > \"CreatedAt\"");
+
+                            t.HasCheckConstraint("CK_WorkspaceInvitations_Identifiers", "\"Id\" <> '00000000-0000-0000-0000-000000000000' AND\n\"WorkspaceId\" <> '00000000-0000-0000-0000-000000000000' AND\n\"ConcurrencyStamp\" <> '00000000-0000-0000-0000-000000000000'");
+
+                            t.HasCheckConstraint("CK_WorkspaceInvitations_RequiredValues", "length(btrim(\"InvitedByUserId\")) > 0 AND\nlength(btrim(\"RecipientEmail\")) > 0 AND\nlength(btrim(\"NormalizedRecipientEmail\")) > 0");
+
+                            t.HasCheckConstraint("CK_WorkspaceInvitations_RevokedAt", "\"RevokedAt\" IS NULL OR\n\"RevokedAt\" >= \"CreatedAt\"");
+
+                            t.HasCheckConstraint("CK_WorkspaceInvitations_TerminalState", "num_nonnulls(\n    \"AcceptedAt\",\n    \"DeclinedAt\",\n    \"RevokedAt\"\n) <= 1");
+
+                            t.HasCheckConstraint("CK_WorkspaceInvitations_TokenHash", "\"TokenHash\" ~ '^[0-9A-F]{64}$'");
+                        });
+                });
+
+            modelBuilder.Entity("NexaFlow.API.Models.WorkspaceInvitationDelivery", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("AttemptCount")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime?>("CancelledAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("ConcurrencyStamp")
+                        .IsConcurrencyToken()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime?>("DeliveredAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime?>("FailedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("InvitationId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime?>("LastAttemptAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime?>("LeaseExpiresAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("LeaseId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("NextAttemptAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("ProtectedToken")
+                        .HasMaxLength(2048)
+                        .HasColumnType("character varying(2048)");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CancelledAt");
+
+                    b.HasIndex("DeliveredAt");
+
+                    b.HasIndex("FailedAt");
+
+                    b.HasIndex("InvitationId")
+                        .IsUnique()
+                        .HasDatabaseName("UX_WorkspaceInvitationDeliveries_InvitationId");
+
+                    b.HasIndex("Status", "LeaseExpiresAt", "Id")
+                        .HasDatabaseName("IX_WorkspaceInvitationDeliveries_Lease");
+
+                    b.HasIndex("Status", "NextAttemptAt", "CreatedAt", "Id")
+                        .HasDatabaseName("IX_WorkspaceInvitationDeliveries_Queue");
+
+                    b.ToTable("WorkspaceInvitationDeliveries", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_WorkspaceInvitationDeliveries_Attempts", "\"AttemptCount\" >= 0");
+
+                            t.HasCheckConstraint("CK_WorkspaceInvitationDeliveries_CancelledAt", "(\n    \"Status\" = 'Cancelled' AND\n    \"CancelledAt\" IS NOT NULL AND\n    \"CancelledAt\" >= \"CreatedAt\"\n)\nOR\n(\n    \"Status\" <> 'Cancelled' AND\n    \"CancelledAt\" IS NULL\n)");
+
+                            t.HasCheckConstraint("CK_WorkspaceInvitationDeliveries_DeliveredAt", "(\n    \"Status\" = 'Delivered' AND\n    \"DeliveredAt\" IS NOT NULL AND\n    \"LastAttemptAt\" IS NOT NULL AND\n    \"DeliveredAt\" >= \"LastAttemptAt\"\n)\nOR\n(\n    \"Status\" <> 'Delivered' AND\n    \"DeliveredAt\" IS NULL\n)");
+
+                            t.HasCheckConstraint("CK_WorkspaceInvitationDeliveries_FailedAt", "(\n    \"Status\" = 'Failed' AND\n    \"FailedAt\" IS NOT NULL AND\n    \"FailedAt\" >= \"CreatedAt\"\n)\nOR\n(\n    \"Status\" <> 'Failed' AND\n    \"FailedAt\" IS NULL\n)");
+
+                            t.HasCheckConstraint("CK_WorkspaceInvitationDeliveries_Identifiers", "\"Id\" <> '00000000-0000-0000-0000-000000000000' AND\n\"InvitationId\" <> '00000000-0000-0000-0000-000000000000' AND\n\"ConcurrencyStamp\" <> '00000000-0000-0000-0000-000000000000'");
+
+                            t.HasCheckConstraint("CK_WorkspaceInvitationDeliveries_LastAttempt", "(\n    \"AttemptCount\" = 0 AND\n    \"LastAttemptAt\" IS NULL\n)\nOR\n(\n    \"AttemptCount\" > 0 AND\n    \"LastAttemptAt\" IS NOT NULL AND\n    \"LastAttemptAt\" >= \"CreatedAt\"\n)");
+
+                            t.HasCheckConstraint("CK_WorkspaceInvitationDeliveries_Lease", "(\n    \"Status\" = 'Processing' AND\n    \"LeaseId\" IS NOT NULL AND\n    \"LeaseId\" <> '00000000-0000-0000-0000-000000000000' AND\n    \"LeaseExpiresAt\" IS NOT NULL AND\n    \"LastAttemptAt\" IS NOT NULL AND\n    \"LeaseExpiresAt\" > \"LastAttemptAt\"\n)\nOR\n(\n    \"Status\" <> 'Processing' AND\n    \"LeaseId\" IS NULL AND\n    \"LeaseExpiresAt\" IS NULL\n)");
+
+                            t.HasCheckConstraint("CK_WorkspaceInvitationDeliveries_NextAttempt", "\"NextAttemptAt\" >= \"CreatedAt\"");
+
+                            t.HasCheckConstraint("CK_WorkspaceInvitationDeliveries_ProtectedToken", "(\n    \"Status\" IN ('Pending', 'Processing') AND\n    \"ProtectedToken\" IS NOT NULL AND\n    length(btrim(\"ProtectedToken\")) > 0\n)\nOR\n(\n    \"Status\" IN ('Delivered', 'Failed', 'Cancelled') AND\n    \"ProtectedToken\" IS NULL\n)");
+
+                            t.HasCheckConstraint("CK_WorkspaceInvitationDeliveries_Status", "\"Status\" IN\n('Pending', 'Processing', 'Delivered', 'Failed', 'Cancelled')");
+                        });
                 });
 
             modelBuilder.Entity("NexaFlow.API.Models.WorkspaceMembership", b =>
@@ -740,6 +1679,10 @@ namespace NexaFlow.API.Migrations
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<string>("NormalizedWorkspaceName")
+                        .HasMaxLength(240)
+                        .HasColumnType("character varying(240)");
+
                     b.Property<string>("Role")
                         .IsRequired()
                         .HasMaxLength(16)
@@ -749,7 +1692,183 @@ namespace NexaFlow.API.Migrations
 
                     b.HasIndex("UserId");
 
+                    b.HasIndex("WorkspaceId")
+                        .IsUnique()
+                        .HasDatabaseName("UX_WorkspaceMemberships_SingleOwner")
+                        .HasFilter("\"Role\" = 'Owner'");
+
+                    b.HasIndex("UserId", "NormalizedWorkspaceName")
+                        .IsUnique()
+                        .HasDatabaseName("UX_WorkspaceMemberships_Owner_NormalizedName")
+                        .HasFilter("\"Role\" = 'Owner' AND \"NormalizedWorkspaceName\" IS NOT NULL");
+
                     b.ToTable("WorkspaceMemberships");
+                });
+
+            modelBuilder.Entity("NexaFlow.API.Models.WorkspaceOwnershipTransfer", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime?>("AcceptedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime?>("CancelledAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("ConcurrencyStamp")
+                        .IsConcurrencyToken()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime?>("DeclinedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime>("ExpiresAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("RecipientUserId")
+                        .IsRequired()
+                        .HasMaxLength(450)
+                        .HasColumnType("character varying(450)");
+
+                    b.Property<string>("RequestedByUserId")
+                        .IsRequired()
+                        .HasMaxLength(450)
+                        .HasColumnType("character varying(450)");
+
+                    b.Property<Guid>("WorkspaceId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ExpiresAt");
+
+                    b.HasIndex("RecipientUserId");
+
+                    b.HasIndex("RequestedByUserId");
+
+                    b.HasIndex("WorkspaceId")
+                        .IsUnique()
+                        .HasDatabaseName("UX_WorkspaceOwnershipTransfers_PendingWorkspace")
+                        .HasFilter("\"AcceptedAt\" IS NULL AND\n\"DeclinedAt\" IS NULL AND\n\"CancelledAt\" IS NULL");
+
+                    b.ToTable("WorkspaceOwnershipTransfers", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_WorkspaceOwnershipTransfers_AcceptedAt", "\"AcceptedAt\" IS NULL OR\n(\n    \"AcceptedAt\" >= \"CreatedAt\" AND\n    \"AcceptedAt\" < \"ExpiresAt\"\n)");
+
+                            t.HasCheckConstraint("CK_WorkspaceOwnershipTransfers_CancelledAt", "\"CancelledAt\" IS NULL OR\n\"CancelledAt\" >= \"CreatedAt\"");
+
+                            t.HasCheckConstraint("CK_WorkspaceOwnershipTransfers_DeclinedAt", "\"DeclinedAt\" IS NULL OR\n(\n    \"DeclinedAt\" >= \"CreatedAt\" AND\n    \"DeclinedAt\" < \"ExpiresAt\"\n)");
+
+                            t.HasCheckConstraint("CK_WorkspaceOwnershipTransfers_Expiration", "\"ExpiresAt\" > \"CreatedAt\"");
+
+                            t.HasCheckConstraint("CK_WorkspaceOwnershipTransfers_Identifiers", "\"Id\" <> '00000000-0000-0000-0000-000000000000' AND\n\"WorkspaceId\" <> '00000000-0000-0000-0000-000000000000' AND\n\"ConcurrencyStamp\" <> '00000000-0000-0000-0000-000000000000'");
+
+                            t.HasCheckConstraint("CK_WorkspaceOwnershipTransfers_Participants", "length(btrim(\"RequestedByUserId\")) > 0 AND\nlength(btrim(\"RecipientUserId\")) > 0 AND\n\"RequestedByUserId\" <> \"RecipientUserId\"");
+
+                            t.HasCheckConstraint("CK_WorkspaceOwnershipTransfers_TerminalState", "num_nonnulls(\n    \"AcceptedAt\",\n    \"DeclinedAt\",\n    \"CancelledAt\"\n) <= 1");
+                        });
+                });
+
+            modelBuilder.Entity("NexaFlow.API.Models.WorkspaceOwnershipTransferAuditEvent", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("ActorUserId")
+                        .IsRequired()
+                        .HasMaxLength(450)
+                        .HasColumnType("character varying(450)");
+
+                    b.Property<DateTime>("OccurredAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("SessionId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("TransferId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("Type")
+                        .HasColumnType("integer");
+
+                    b.Property<Guid>("WorkspaceId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TransferId")
+                        .IsUnique()
+                        .HasDatabaseName("UX_OwnershipAudit_TerminalEvent")
+                        .HasFilter("\"Type\" IN (2, 3, 4, 5)");
+
+                    b.HasIndex("TransferId", "Type")
+                        .IsUnique();
+
+                    b.HasIndex("WorkspaceId", "TransferId");
+
+                    b.HasIndex("WorkspaceId", "OccurredAt", "Id");
+
+                    b.ToTable("WorkspaceOwnershipTransferAuditEvents", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_OwnershipAudit_Actor", "length(btrim(\"ActorUserId\")) > 0");
+
+                            t.HasCheckConstraint("CK_OwnershipAudit_Identifiers", "\"Id\" <> '00000000-0000-0000-0000-000000000000' AND\n\"WorkspaceId\" <> '00000000-0000-0000-0000-000000000000' AND\n\"TransferId\" <> '00000000-0000-0000-0000-000000000000'");
+
+                            t.HasCheckConstraint("CK_OwnershipAudit_Session", "(\"Type\" = 5 AND \"SessionId\" IS NULL) OR\n(\"Type\" <> 5 AND \"SessionId\" IS NOT NULL AND\n\"SessionId\" <> '00000000-0000-0000-0000-000000000000')");
+
+                            t.HasCheckConstraint("CK_OwnershipAudit_Type", "\"Type\" IN (1, 2, 3, 4, 5)");
+                        });
+                });
+
+            modelBuilder.Entity("NexaFlow.API.Models.WorkspacePurgeAuditEvent", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("DeletionRequestedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("DeletionRequestedByUserId")
+                        .IsRequired()
+                        .HasMaxLength(450)
+                        .HasColumnType("character varying(450)");
+
+                    b.Property<DateTime>("PurgeEligibleAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime>("PurgedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("PurgedByUserId")
+                        .IsRequired()
+                        .HasMaxLength(450)
+                        .HasColumnType("character varying(450)");
+
+                    b.Property<string>("Reason")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<Guid>("WorkspaceId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("WorkspaceName")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("PurgedAt");
+
+                    b.HasIndex("WorkspaceId");
+
+                    b.ToTable("WorkspacePurgeAuditEvents");
                 });
 
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRoleClaim<string>", b =>
@@ -803,6 +1922,61 @@ namespace NexaFlow.API.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("NexaFlow.API.Models.AccountMfaAuthenticator", b =>
+                {
+                    b.HasOne("NexaFlow.API.Models.ApplicationUser", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("User");
+                });
+
+            modelBuilder.Entity("NexaFlow.API.Models.AccountMfaChallenge", b =>
+                {
+                    b.HasOne("NexaFlow.API.Models.ApplicationUser", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("User");
+                });
+
+            modelBuilder.Entity("NexaFlow.API.Models.AccountMfaRecoveryCode", b =>
+                {
+                    b.HasOne("NexaFlow.API.Models.ApplicationUser", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("User");
+                });
+
+            modelBuilder.Entity("NexaFlow.API.Models.AccountPasskey", b =>
+                {
+                    b.HasOne("NexaFlow.API.Models.ApplicationUser", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("User");
+                });
+
+            modelBuilder.Entity("NexaFlow.API.Models.AccountRegistrationDelivery", b =>
+                {
+                    b.HasOne("NexaFlow.API.Models.PendingAccountRegistration", "Registration")
+                        .WithMany()
+                        .HasForeignKey("RegistrationId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Registration");
+                });
+
             modelBuilder.Entity("NexaFlow.API.Models.AccountSecurityEvent", b =>
                 {
                     b.HasOne("NexaFlow.API.Models.ApplicationUser", "User")
@@ -823,6 +1997,47 @@ namespace NexaFlow.API.Migrations
                         .IsRequired();
 
                     b.Navigation("User");
+                });
+
+            modelBuilder.Entity("NexaFlow.API.Models.AiConversation", b =>
+                {
+                    b.HasOne("NexaFlow.API.Models.ApplicationUser", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("NexaFlow.API.Models.Workspace", "Workspace")
+                        .WithMany()
+                        .HasForeignKey("WorkspaceId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("User");
+
+                    b.Navigation("Workspace");
+                });
+
+            modelBuilder.Entity("NexaFlow.API.Models.AiConversationGenerationClaim", b =>
+                {
+                    b.HasOne("NexaFlow.API.Models.AiConversation", "Conversation")
+                        .WithOne()
+                        .HasForeignKey("NexaFlow.API.Models.AiConversationGenerationClaim", "ConversationId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Conversation");
+                });
+
+            modelBuilder.Entity("NexaFlow.API.Models.AiConversationMessage", b =>
+                {
+                    b.HasOne("NexaFlow.API.Models.AiConversation", "Conversation")
+                        .WithMany("Messages")
+                        .HasForeignKey("ConversationId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Conversation");
                 });
 
             modelBuilder.Entity("NexaFlow.API.Models.BusinessTask", b =>
@@ -854,6 +2069,17 @@ namespace NexaFlow.API.Migrations
                         .IsRequired();
 
                     b.Navigation("Customer");
+                });
+
+            modelBuilder.Entity("NexaFlow.API.Models.PendingAccountRegistration", b =>
+                {
+                    b.HasOne("NexaFlow.API.Models.ApplicationUser", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("User");
                 });
 
             modelBuilder.Entity("NexaFlow.API.Models.PendingEmailChange", b =>
@@ -888,6 +2114,28 @@ namespace NexaFlow.API.Migrations
                     b.Navigation("Workspace");
                 });
 
+            modelBuilder.Entity("NexaFlow.API.Models.WorkspaceInvitation", b =>
+                {
+                    b.HasOne("NexaFlow.API.Models.Workspace", "Workspace")
+                        .WithMany()
+                        .HasForeignKey("WorkspaceId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Workspace");
+                });
+
+            modelBuilder.Entity("NexaFlow.API.Models.WorkspaceInvitationDelivery", b =>
+                {
+                    b.HasOne("NexaFlow.API.Models.WorkspaceInvitation", "Invitation")
+                        .WithMany()
+                        .HasForeignKey("InvitationId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Invitation");
+                });
+
             modelBuilder.Entity("NexaFlow.API.Models.WorkspaceMembership", b =>
                 {
                     b.HasOne("NexaFlow.API.Models.ApplicationUser", "User")
@@ -905,6 +2153,33 @@ namespace NexaFlow.API.Migrations
                     b.Navigation("User");
 
                     b.Navigation("Workspace");
+                });
+
+            modelBuilder.Entity("NexaFlow.API.Models.WorkspaceOwnershipTransfer", b =>
+                {
+                    b.HasOne("NexaFlow.API.Models.Workspace", "Workspace")
+                        .WithMany()
+                        .HasForeignKey("WorkspaceId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Workspace");
+                });
+
+            modelBuilder.Entity("NexaFlow.API.Models.WorkspaceOwnershipTransferAuditEvent", b =>
+                {
+                    b.HasOne("NexaFlow.API.Models.WorkspaceOwnershipTransfer", null)
+                        .WithMany()
+                        .HasForeignKey("WorkspaceId", "TransferId")
+                        .HasPrincipalKey("WorkspaceId", "Id")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("FK_OwnershipAudit_Workspace_Transfer");
+                });
+
+            modelBuilder.Entity("NexaFlow.API.Models.AiConversation", b =>
+                {
+                    b.Navigation("Messages");
                 });
 
             modelBuilder.Entity("NexaFlow.API.Models.Customer", b =>

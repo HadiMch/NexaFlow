@@ -11,34 +11,101 @@ public class AppDbContext : IdentityDbContext<ApplicationUser>
         : base(options)
     {
     }
+    public DbSet<WorkspacePurgeAuditEvent> WorkspacePurgeAuditEvents { get; set; } = null!;
 
     public DbSet<Customer> Customers { get; set; } = null!;
-
     public DbSet<Product> Products { get; set; } = null!;
-
     public DbSet<CustomerActivity> CustomerActivities { get; set; } = null!;
-
     public DbSet<BusinessTask> BusinessTasks { get; set; } = null!;
-
     public DbSet<Workspace> Workspaces { get; set; } = null!;
-
     public DbSet<WorkspaceMembership> WorkspaceMemberships { get; set; } = null!;
-
+    public DbSet<WorkspaceInvitation> WorkspaceInvitations { get; set; } = null!;
+    public DbSet<WorkspaceInvitationDelivery> WorkspaceInvitationDeliveries { get; set; } = null!;
     public DbSet<PendingEmailChange> PendingEmailChanges { get; set; } = null!;
-
     public DbSet<PendingPasswordReset> PendingPasswordResets { get; set; } = null!;
-
+    public DbSet<PendingAccountRegistration> PendingAccountRegistrations { get; set; } = null!;
+    public DbSet<AccountRegistrationDelivery> AccountRegistrationDeliveries { get; set; } = null!;
     public DbSet<AccountSecurityNotification> AccountSecurityNotifications
-        { get; set; } = null!;
-
+    { get; set; } = null!;
     public DbSet<AccountSession> AccountSessions { get; set; } = null!;
-
     public DbSet<AccountSecurityEvent> AccountSecurityEvents
-        { get; set; } = null!;
+    { get; set; } = null!;
+    public DbSet<WorkspaceOwnershipTransfer> WorkspaceOwnershipTransfers
+    { get; set; } = null!;
+    public DbSet<WorkspaceOwnershipTransferAuditEvent>
+        WorkspaceOwnershipTransferAuditEvents
+    { get; set; } = null!;
+    public DbSet<AccountMfaAuthenticator> AccountMfaAuthenticators
+    { get; set; } = null!;
+
+    public DbSet<AccountMfaRecoveryCode> AccountMfaRecoveryCodes
+    { get; set; } = null!;
+
+    public DbSet<AccountMfaChallenge> AccountMfaChallenges
+    { get; set; } = null!;
+    public DbSet<AccountPasskey> AccountPasskeys { get; set; } = null!;
+    public DbSet<AccountPasskeyCeremony> AccountPasskeyCeremonies { get; set; } = null!;
+
+    public DbSet<ExternalAuthenticationOperation>
+        ExternalAuthenticationOperations
+    { get; set; } = null!;
+
+    public DbSet<AiConversation> AiConversations => Set<AiConversation>();
+
+    public DbSet<AiConversationMessage> AiConversationMessages =>
+        Set<AiConversationMessage>();
+
+    public DbSet<AiConversationGenerationClaim> AiConversationGenerationClaims =>
+        Set<AiConversationGenerationClaim>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
+        modelBuilder.ApplyConfiguration(new NexaFlow.API.Data.Configurations.AiGenerationUsageConfiguration());
+
         base.OnModelCreating(modelBuilder);
+        modelBuilder.ApplyConfiguration(new NexaFlow.API.Data.Configurations.AiConversationGenerationClaimConfiguration());
+
+        modelBuilder.ApplyConfiguration(new NexaFlow.API.Data.Configurations.AiConversationConfiguration());
+        modelBuilder.ApplyConfiguration(new NexaFlow.API.Data.Configurations.AiConversationMessageConfiguration());
+
+        modelBuilder.ApplyConfiguration(
+            new ExternalAuthenticationOperationConfiguration());
+
+        modelBuilder.ApplyConfiguration(
+            new AccountMfaAuthenticatorConfiguration());
+
+        modelBuilder.ApplyConfiguration(
+            new AccountMfaRecoveryCodeConfiguration());
+
+        modelBuilder.ApplyConfiguration(
+            new AccountMfaChallengeConfiguration());
+
+        modelBuilder.ApplyConfiguration(
+            new AccountPasskeyConfiguration());
+
+        modelBuilder.ApplyConfiguration(
+            new AccountPasskeyCeremonyConfiguration());
+
+
+        modelBuilder.ApplyConfiguration(
+            new WorkspacePurgeAuditEventConfiguration());
+
+        modelBuilder.ApplyConfiguration(
+            new AccountRegistrationDeliveryConfiguration());
+
+        modelBuilder.ApplyConfiguration(
+            new PendingAccountRegistrationConfiguration());
+
+        modelBuilder.ApplyConfiguration(new WorkspaceOwnershipTransferAuditConfiguration());
+
+        modelBuilder.ApplyConfiguration(
+            new WorkspaceOwnershipTransferConfiguration());
+
+        modelBuilder.ApplyConfiguration(
+            new WorkspaceInvitationConfiguration());
+
+        modelBuilder.ApplyConfiguration(
+            new WorkspaceInvitationDeliveryConfiguration());
 
         modelBuilder.ApplyConfiguration(
             new AccountSessionConfiguration());
@@ -71,6 +138,8 @@ public class AppDbContext : IdentityDbContext<ApplicationUser>
             .OnDelete(DeleteBehavior.Cascade);
 
         // Workspace.
+        modelBuilder.ApplyConfiguration(new NexaFlow.API.Data.Configurations.WorkspaceLifecycleConfiguration());
+
         modelBuilder.Entity<Workspace>(entity =>
         {
             entity.HasKey(workspace => workspace.Id);
@@ -109,8 +178,25 @@ public class AppDbContext : IdentityDbContext<ApplicationUser>
 
             entity.Property(membership => membership.CreatedAt)
                 .IsRequired();
+            entity.Property(membership => membership.NormalizedWorkspaceName)
+                .HasMaxLength(240);
+
+            entity.HasIndex(membership => new
+            {
+                membership.UserId,
+                membership.NormalizedWorkspaceName
+            })
+                .IsUnique()
+                .HasFilter("\"Role\" = 'Owner' AND \"NormalizedWorkspaceName\" IS NOT NULL")
+                .HasDatabaseName("UX_WorkspaceMemberships_Owner_NormalizedName");
 
             entity.HasIndex(membership => membership.UserId);
+
+            entity.HasIndex(membership => membership.WorkspaceId)
+                .IsUnique()
+                .HasFilter("\"Role\" = 'Owner'")
+                .HasDatabaseName(
+                    "UX_WorkspaceMemberships_SingleOwner");
         });
 
         // Customers are owned by a workspace.

@@ -1,11 +1,31 @@
-import { useEffect, useState } from "react";
+import { getWorkspaceMembershipRevision } from "../utils/workspaceMembershipRevision";
+import {
+  captureOwnershipTransferScope,
+  isOwnershipTransferScopeCurrent,
+} from "../utils/ownershipTransferSessionScope";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 import { useAuth } from "../context/AuthContext";
 import { workspaceService, type Workspace } from "../services/workspaceService";
 import { isValidWorkspaceName } from "../components/workspaces/workspaceName";
 
 export default function useWorkspaces() {
-  const { refreshSession } = useAuth();
+  const { user, refreshSession } = useAuth();
+
+  const listVersion = useRef(0);
+  const membershipRevision = getWorkspaceMembershipRevision(user);
+  const membershipRevisionRef = useRef(membershipRevision);
+  const loadedMembershipRevision = useRef<string | null>(null);
+  useEffect(() => {
+    membershipRevisionRef.current = membershipRevision;
+  }, [membershipRevision]);
+
+  const pendingReload = useRef<{
+    version: number;
+    membershipRevision: string;
+    scope: ReturnType<typeof captureOwnershipTransferScope>;
+    promise: Promise<boolean>;
+  } | null>(null);
 
   const [workspaces, setWorkspaces] = useState<Workspace[]>([]);
   const [loading, setLoading] = useState(true);
@@ -13,55 +33,106 @@ export default function useWorkspaces() {
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
 
-  useEffect(() => {
-    let active = true;
+  const reloadWorkspaces = useCallback(async (): Promise<boolean> => {
+    const revision = membershipRevisionRef.current;
+    const pending = pendingReload.current;
 
-    workspaceService
-      .getAll()
-      .then((items) => {
-        if (active) {
-          setWorkspaces(items);
-          setError("");
-        }
-      })
-      .catch(() => {
-        if (active) {
-          setError("Unable to load workspaces.");
-        }
-      })
-      .finally(() => {
-        if (active) {
-          setLoading(false);
-        }
-      });
+    if (
+      pending &&
+      pending.version === listVersion.current &&
+      pending.membershipRevision === revision &&
+      isOwnershipTransferScopeCurrent(pending.scope)
+    ) {
+      return pending.promise;
+    }
 
-    return () => {
-      active = false;
-    };
-  }, []);
+    const version = ++listVersion.current;
+    const scope = captureOwnershipTransferScope();
 
-  async function reloadWorkspaces(): Promise<boolean> {
-    setLoading(true);
+    function isCurrent() {
+      return (
+        version === listVersion.current &&
+        membershipRevisionRef.current === revision &&
+        isOwnershipTransferScopeCurrent(scope)
+      );
+    }
+
+    if (loadedMembershipRevision.current !== revision) {
+      setLoading(true);
+    }
+
     setError("");
 
-    try {
-      setWorkspaces(await workspaceService.getAll());
-      return true;
-    } catch {
-      setError("Unable to load workspaces.");
-      return false;
-    } finally {
-      setLoading(false);
-    }
-  }
+    const request = (async () => {
+      try {
+        const items = await workspaceService.getAll();
 
+        if (!isCurrent()) return false;
+
+        setWorkspaces(items);
+        loadedMembershipRevision.current = revision;
+        return true;
+      } catch {
+        if (isCurrent()) {
+          if (loadedMembershipRevision.current !== revision) {
+            setWorkspaces([]);
+            loadedMembershipRevision.current = null;
+          }
+
+          setError("Unable to load workspaces.");
+        }
+
+        return false;
+      } finally {
+        if (isCurrent()) {
+          setLoading(false);
+        }
+      }
+    })();
+
+    pendingReload.current = {
+      version,
+      membershipRevision: revision,
+      scope,
+      promise: request,
+    };
+
+    try {
+      return await request;
+    } finally {
+      if (pendingReload.current?.promise === request) {
+        pendingReload.current = null;
+      }
+    }
+  }, []);
+
+  useEffect(() => {
+    void reloadWorkspaces();
+  }, [membershipRevision, reloadWorkspaces]);
+
+  function invalidateWorkspaceReload() {
+    listVersion.current += 1;
+    pendingReload.current = null;
+  }
   async function synchronizeAfterMutation(): Promise<boolean> {
+    invalidateWorkspaceReload();
     let sessionRefreshed = true;
 
+    let refreshedMembershipRevision: string | null = null;
+
     try {
-      await refreshSession();
+      const refreshedUser = await refreshSession({ preserveView: true });
+
+      if (refreshedUser) {
+        refreshedMembershipRevision =
+          getWorkspaceMembershipRevision(refreshedUser);
+      }
     } catch {
       sessionRefreshed = false;
+    }
+
+    if (refreshedMembershipRevision !== null) {
+      membershipRevisionRef.current = refreshedMembershipRevision;
     }
 
     const workspacesReloaded = await reloadWorkspaces();
@@ -156,6 +227,82 @@ export default function useWorkspaces() {
     }
   }
 
+  async function runLifecycleMutation(
+    action: () => Promise<unknown>,
+    successMessage: string,
+    failureMessage: string,
+  ): Promise<boolean> {
+    if (saving) return false;
+
+    setSaving(true);
+    setError("");
+    setSuccess("");
+
+    try {
+      try {
+        await action();
+      } catch {
+        setError(failureMessage);
+        return false;
+      }
+
+      const synchronized = await synchronizeAfterMutation();
+
+      setSuccess(successMessage);
+
+      if (!synchronized) {
+        setError(
+          "The workspace change succeeded, but session or list synchronization failed. Refresh the page before making another change.",
+        );
+      }
+
+      return true;
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function requestWorkspaceDeletion(
+    workspaceId: string,
+  ): Promise<boolean> {
+    return runLifecycleMutation(
+      () => workspaceService.requestDeletion(workspaceId),
+      "Workspace deletion requested. You can restore it during the recovery period.",
+      "Unable to request workspace deletion.",
+    );
+  }
+
+  async function restoreWorkspace(
+    workspaceId: string,
+  ): Promise<boolean> {
+    return runLifecycleMutation(
+      () => workspaceService.restore(workspaceId),
+      "Workspace restored successfully.",
+      "Unable to restore workspace. The recovery period may have expired.",
+    );
+  }
+  async function synchronizeOwnership(): Promise<void> {
+    const scope = captureOwnershipTransferScope();
+
+    invalidateWorkspaceReload();
+
+    const refreshedUser = await refreshSession({ preserveView: true });
+
+    if (!isOwnershipTransferScopeCurrent(scope)) {
+      throw new Error("Authentication changed during synchronization.");
+    }
+
+    if (refreshedUser) {
+      membershipRevisionRef.current =
+        getWorkspaceMembershipRevision(refreshedUser);
+    }
+
+    const synchronized = await reloadWorkspaces();
+
+    if (!synchronized) {
+      throw new Error("Workspace synchronization failed.");
+    }
+  }
   function clearError() {
     setError("");
   }
@@ -167,8 +314,11 @@ export default function useWorkspaces() {
     error,
     success,
     reloadWorkspaces,
+    synchronizeOwnership,
     createWorkspace,
     renameWorkspace,
+    requestWorkspaceDeletion,
+    restoreWorkspace,
     clearError,
   };
 }

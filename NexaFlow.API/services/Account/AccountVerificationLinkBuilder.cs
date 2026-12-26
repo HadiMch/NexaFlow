@@ -1,4 +1,4 @@
-﻿using System.Text;
+using System.Text;
 using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.Extensions.Options;
 using NexaFlow.API.Options;
@@ -27,6 +27,16 @@ public sealed class AccountVerificationLinkBuilder(
     {
         return BuildLink(
             "/account/reset-password",
+            requestId,
+            token);
+    }
+
+    public string BuildRegistrationLink(
+        Guid requestId,
+        string token)
+    {
+        return BuildLink(
+            "/account/verify-registration",
             requestId,
             token);
     }

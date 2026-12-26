@@ -7,15 +7,10 @@ namespace NexaFlow.API.Tests.Manual.Email;
 
 public sealed class GmailSmtpSmokeTests
 {
-    [Fact]
+    [ManualSmtpFact("NEXAFLOW_RUN_SMTP_SMOKE_TEST")]
     [Trait("Category", "Manual")]
     public async Task GmailSmtp_DeliversEmail_WhenExplicitlyEnabled()
     {
-        if (Environment.GetEnvironmentVariable(
-            "NEXAFLOW_RUN_SMTP_SMOKE_TEST") != "1")
-        {
-            return;
-        }
 
         var recipient = Environment.GetEnvironmentVariable(
             "NEXAFLOW_SMTP_TEST_RECIPIENT");

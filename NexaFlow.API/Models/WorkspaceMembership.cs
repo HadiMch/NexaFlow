@@ -14,6 +14,8 @@ public class WorkspaceMembership
 
     public ApplicationUser User { get; set; } = null!;
 
+    [MaxLength(240)]
+    public string? NormalizedWorkspaceName { get; set; }
     public WorkspaceRole Role { get; set; } = WorkspaceRole.Member;
 
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;

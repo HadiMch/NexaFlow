@@ -12,7 +12,8 @@ namespace NexaFlow.API.Extensions;
 public static class IdentitySecurityExtensions
 {
     public static IServiceCollection AddIdentitySecurity(
-        this IServiceCollection services)
+        this IServiceCollection services,
+        Microsoft.Extensions.Configuration.IConfiguration configuration)
     {
         services.AddIdentity<ApplicationUser, IdentityRole>(options =>
         {
@@ -92,6 +93,10 @@ public static class IdentitySecurityExtensions
                 new AuthorizationPolicyBuilder()
                     .RequireAuthenticatedUser()
                     .Build();
+            options.AddPolicy(
+                SystemRoles.AdministratorPolicy,
+                policy => policy.RequireRole(
+                    SystemRoles.Administrator));
         });
 
         // Server-side workspace authorization.
@@ -100,11 +105,17 @@ public static class IdentitySecurityExtensions
         services.AddHttpContextAccessor();
         services.AddScoped<WorkspaceRequestContext>();
         services.AddScoped<WorkspaceMembershipService>();
-        services.AddScoped<WorkspaceMemberAdditionService>();
-        services.AddScoped<WorkspaceMemberEmailAdditionService>();
         services.AddScoped<WorkspaceService>();
+        services.AddScoped<WorkspaceDeletionRequestService>();
+        services.AddScoped<WorkspaceRestorationService>();
+        services.AddScoped<WorkspacePurgeService>();
 
         services.AddSessionModule();
+
+        services.AddScoped<AccountRememberedTicketReader>();
+        services.AddScoped<AccountRememberedSessionService>();
+        services.AddAccountMfaModule();
+        services.AddExternalAuthenticationModule(configuration);
 
         return services;
     }

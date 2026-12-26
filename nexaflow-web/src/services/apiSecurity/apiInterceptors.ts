@@ -1,3 +1,4 @@
+import { isRecipientEndpoint } from "./recipientEndpoints";
 import {
   ACCOUNT_SESSION_HEADER,
   captureAccountSessionRevision,
@@ -24,10 +25,15 @@ import {
   StaleWorkspaceRequestError,
 } from "./workspaceRequestGuard";
 
+function isMfaLoginEndpoint(url?: string): boolean {
+  return url?.split(/[?#]/, 1)[0] === "/auth/mfa/complete";
+}
+
 function isAccountEndpoint(url?: string): boolean {
   const path = url?.split(/[?#]/, 1)[0];
   return path === "/account" || path?.startsWith("/account/") === true;
 }
+
 
 
 function isPasswordRecoveryEndpoint(url?: string): boolean {
@@ -60,10 +66,12 @@ export function registerApiInterceptors(api: AxiosInstance): void {
 
     const method = (config.method ?? "get").toLowerCase();
 
-    const isAuthEndpoint = isAuthenticationEndpoint(config.url);
+    const isAuthEndpoint = isAuthenticationEndpoint(config.url) || isMfaLoginEndpoint(config.url);
 
     const workspaceSnapshot =
-      isAuthEndpoint || isAccountEndpoint(config.url)
+      isAuthEndpoint ||
+      isAccountEndpoint(config.url) ||
+      isRecipientEndpoint(config.url)
         ? null
         : captureWorkspace();
 
@@ -179,6 +187,7 @@ export function registerApiInterceptors(api: AxiosInstance): void {
 
           if (
             !isAuthenticationEndpoint(config?.url) &&
+            !isMfaLoginEndpoint(config?.url) &&
             !isPasswordRecoveryEndpoint(config?.url)
           ) {
             notifySessionExpired();
@@ -189,7 +198,9 @@ export function registerApiInterceptors(api: AxiosInstance): void {
           status === 403 &&
           config &&
           !isAuthenticationEndpoint(config.url) &&
-          !isAccountEndpoint(config.url)
+          !isMfaLoginEndpoint(config.url) &&
+          !isAccountEndpoint(config.url) &&
+          !isRecipientEndpoint(config.url)
         ) {
           // A forbidden workspace request may indicate
           // changed membership or insufficient permissions.

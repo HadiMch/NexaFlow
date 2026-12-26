@@ -31,7 +31,7 @@ export default function WorkspaceCreateForm({
   }
 
   return (
-    <section className="nf-surface space-y-4 p-5">
+    <section className="workspace-create nf-surface space-y-4 p-5">
       <h2 className="nf-text-primary text-lg font-semibold">
         Create Workspace
       </h2>

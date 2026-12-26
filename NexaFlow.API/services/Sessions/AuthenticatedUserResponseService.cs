@@ -1,4 +1,4 @@
-﻿using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
 using NexaFlow.API.Data;
 using NexaFlow.API.DTOs.Auth;
 using NexaFlow.API.Models;
@@ -15,7 +15,9 @@ public sealed class AuthenticatedUserResponseService(
         var memberships = await db.WorkspaceMemberships
             .AsNoTracking()
             .Where(membership =>
-                membership.UserId == user.Id)
+                membership.UserId == user.Id &&
+                membership.Workspace.LifecycleStatus ==
+                    WorkspaceLifecycleStatus.Active)
             .Select(membership => new
             {
                 membership.WorkspaceId,
@@ -29,6 +31,13 @@ public sealed class AuthenticatedUserResponseService(
         {
             Id = user.Id,
             Email = user.Email ?? string.Empty,
+            DisplayName = user.DisplayName,
+            HasProfilePhoto = user.ProfilePhotoId.HasValue,
+            ProfilePhotoUpdatedAt = user.ProfilePhotoUpdatedAt,
+            PreferredWorkspaceId = memberships.Any(membership =>
+                membership.WorkspaceId == user.PreferredWorkspaceId)
+                    ? user.PreferredWorkspaceId
+                    : null,
             Workspaces = memberships
                 .Select(membership => new UserWorkspaceDto
                 {

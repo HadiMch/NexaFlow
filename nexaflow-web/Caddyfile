@@ -1,0 +1,25 @@
+{
+    auto_https off
+    admin off
+}
+
+:{$PORT:3000} {
+    @api path /api /api/*
+
+    handle @api {
+        reverse_proxy {$NEXAFLOW_API_UPSTREAM} {
+            header_up Host nexaflow.up.railway.app
+            header_up X-Forwarded-Proto https
+            header_down Cache-Control "no-store"
+            header_down CDN-Cache-Control "no-store"
+            header_down -Surrogate-Control
+        }
+    }
+
+    handle {
+        root * /app/dist
+        encode zstd gzip
+        try_files {path} /index.html
+        file_server
+    }
+}

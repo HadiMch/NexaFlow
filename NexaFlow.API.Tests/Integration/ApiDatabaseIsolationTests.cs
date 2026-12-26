@@ -5,9 +5,11 @@ using NexaFlow.API.Data;
 using NexaFlow.API.Tests.Integration.Infrastructure;
 namespace NexaFlow.API.Tests.Integration;
 
-public class ApiDatabaseIsolationTests{
+public class ApiDatabaseIsolationTests
+{
     [Fact]
-    public async Task ApiDbContext_ShouldUseTestDatabase(){
+    public async Task ApiDbContext_ShouldUseTestDatabase()
+    {
         using var factory = new NexaFlowWebApplicationFactory();
         using var client = factory.CreateClient();
         using var scope = factory.Services.CreateScope();
@@ -15,8 +17,8 @@ public class ApiDatabaseIsolationTests{
         var context = scope.ServiceProvider.GetRequiredService<AppDbContext>();
         var databaseName = context.Database.GetDbConnection().Database;
 
-        Assert.Equal("nexaflow_test_db",databaseName);
-        Assert.Equal("Npgsql.EntityFrameworkCore.PostgreSQL",context.Database.ProviderName);
+        Assert.Equal("nexaflow_test_db", databaseName);
+        Assert.Equal("Npgsql.EntityFrameworkCore.PostgreSQL", context.Database.ProviderName);
 
         var actualDatabase = await context.Database.SqlQueryRaw<string>(
                 "SELECT current_database() AS \"Value\""

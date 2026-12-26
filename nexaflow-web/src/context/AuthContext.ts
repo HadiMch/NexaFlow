@@ -6,8 +6,23 @@ export interface AuthContextValue {
   user: AuthenticatedUser | null;
   status: AuthStatus;
   login: (credentials: LoginRequest) => Promise<void>;
+  loginWithPasskey?: (rememberMe?: boolean) => Promise<void>;
+  restoreRememberedSession?: (sessionId: string) => Promise<void>;
+  presentMfaRecoveryCodes?: (codes: string[]) => void;
+  mfaPending?: boolean;
+  mfaExpiresAt?: string | null;
+  beginExternalMfa?: () => Promise<void>;
+  completeMfa?: (
+    code: string,
+    useRecoveryCode: boolean,
+  ) => Promise<void>;
+  cancelMfa?: () => void;
+  beginAddAccount?: () => void;
+  cancelAddAccount?: () => Promise<void>;
   logout: () => Promise<void>;
-  refreshSession: () => Promise<void>;
+  refreshSession: (options?: {
+    preserveView?: boolean;
+  }) => Promise<AuthenticatedUser | void>;
 }
 
 export const AuthContext = createContext<AuthContextValue | undefined>(

@@ -6,6 +6,9 @@ export interface Workspace {
   name: string;
   role: WorkspaceRole;
   createdAt: string;
+  lifecycleStatus: "Active" | "PendingDeletion";
+  deletionRequestedAt: string | null;
+  purgeEligibleAt: string | null;
 }
 
 export interface WorkspaceMember {
@@ -16,6 +19,11 @@ export interface WorkspaceMember {
 }
 
 export type AssignableWorkspaceRole = "Member" | "Admin";
+
+export interface WorkspaceRestorationResult {
+  workspaceId: string;
+  restoredAt: string;
+}
 
 function workspacePath(workspaceId: string): string {
   return `/workspaces/${encodeURIComponent(workspaceId)}`;
@@ -62,30 +70,6 @@ export const workspaceService = {
     return response.data;
   },
 
-  async addMember(
-    workspaceId: string,
-    userId: string,
-  ): Promise<WorkspaceMember> {
-    const response = await api.post<WorkspaceMember>(
-      `${workspacePath(workspaceId)}/members`,
-      { userId: userId.trim() },
-    );
-
-    return response.data;
-  },
-
-  async addMemberByEmail(
-    workspaceId: string,
-    email: string,
-  ): Promise<WorkspaceMember> {
-    const response = await api.post<WorkspaceMember>(
-      `${workspacePath(workspaceId)}/members/by-email`,
-      { email: email.trim() },
-    );
-
-    return response.data;
-  },
-
   async updateMemberRole(
     workspaceId: string,
     userId: string,
@@ -97,6 +81,33 @@ export const workspaceService = {
     );
 
     return response.data;
+  },
+
+  async requestDeletion(workspaceId: string): Promise<{
+    workspaceId: string;
+    deletionRequestedAt: string;
+    purgeEligibleAt: string;
+  }> {
+    const response = await api.delete<{
+      workspaceId: string;
+      deletionRequestedAt: string;
+      purgeEligibleAt: string;
+    }>(workspacePath(workspaceId));
+
+    return response.data;
+  },
+
+  async restore(
+    workspaceId: string,
+  ): Promise<WorkspaceRestorationResult> {
+    const response = await api.post<WorkspaceRestorationResult>(
+      `${workspacePath(workspaceId)}/restore`,
+    );
+
+    return response.data;
+  },
+  async leaveWorkspace(workspaceId: string): Promise<void> {
+    await api.delete(`${workspacePath(workspaceId)}/membership`);
   },
 
   async removeMember(

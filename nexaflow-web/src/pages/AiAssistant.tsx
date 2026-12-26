@@ -1,18 +1,45 @@
+import { useAiStudioViewport } from "../hooks/ai/useAiStudioViewport";
+import AiPersistentStudio from "../components/ai/AiPersistentStudio";
+import { useAiConversationCapabilities } from "../hooks/ai/useAiConversationCapabilities";
+
 import { useState } from "react";
-import type { CSSProperties } from "react";
-import AiPageHeader from "../components/ai/AiPageHeader";
-import AiChatToolbar from "../components/ai/AiChatToolbar";
+import {
+  PanelLeftOpen,
+  Sparkles,
+  Square,
+  Plus,
+} from "lucide-react";
+
+import AiStudioSidebar from "../components/ai/AiStudioSidebar";
+import AiStudioWelcome from "../components/ai/AiStudioWelcome";
 import AiChatConversation from "../components/ai/AiChatConversation";
 import AiChatComposer from "../components/ai/AiChatComposer";
-import AiResizeHandles from "../components/ai/AiResizeHandles";
-import { useAiChat } from "../hooks/ai/useAiChat";
-import { useResizableChat } from "../hooks/ai/useResizableChat";
-import "../styles/ai-chat-layout.css";
 
-export default function AiAssistant() {
-  const { messages, sending, error, sendMessage, clearChat } = useAiChat();
-  const { size, containerRef, startResize, adjustSize, resetSize } = useResizableChat();
+import { useAiChat } from "../hooks/ai/useAiChat";
+
+
+import "../styles/ai-studio.css";
+
+function AiTemporaryStudio() {
+  useAiStudioViewport();
+  const {
+    messages,
+    sending,
+    error,
+    sendMessage,
+    clearChat,
+    stopGeneration,
+  } = useAiChat();
+
   const [input, setInput] = useState("");
+  const [historyOpen, setHistoryOpen] = useState(() => window.matchMedia("(min-width: 768px)").matches);
+
+  const firstQuestion = messages.find(
+    (message) => message.role === "user",
+  );
+
+  const conversationTitle =
+    firstQuestion?.content.slice(0, 80) ?? "New conversation";
 
   function handleSend(value: string) {
     if (sending || !value.trim()) return;
@@ -26,52 +53,127 @@ export default function AiAssistant() {
     setInput("");
   }
 
-  const panelStyle = {
-    "--chat-width": `${size.width}px`,
-    "--chat-height": `${size.height}px`,
-  } as CSSProperties;
-
   return (
-    <main className="nexa-ai-page flex min-w-0 flex-col gap-5">
-      <AiPageHeader onResetSize={resetSize} onNewChat={handleNewChat} />
+    <section
+      className="nf-ai-studio"
+      aria-label="NexaFlow AI Studio"
+    >
+      {historyOpen && (
+        <AiStudioSidebar
+          conversationTitle={conversationTitle}
+          onNewChat={handleNewChat}
+          onCollapse={() => setHistoryOpen(false)}
+        />
+      )}
 
-      <div
-        ref={containerRef}
-        className="nexa-ai-container relative flex min-w-0 justify-center"
-      >
-        <section
-          style={panelStyle}
-          className="nexa-chat-panel relative flex min-w-0 flex-col overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-xl shadow-slate-200/40 dark:border-slate-700 dark:bg-slate-900 dark:shadow-black/20"
-          aria-label="NexaFlow AI chat workspace"
-        >
-          <AiChatToolbar />
+      <div className="nf-ai-studio-main">
+        <header className="nf-ai-studio-toolbar">
+          <div className="nf-ai-toolbar-identity">
+            {!historyOpen && (
+              <>
+                <button
+                  type="button"
+                  className="nf-ai-icon-button nf-focusable"
+                  onClick={() => setHistoryOpen(true)}
+                  aria-label="Expand conversations"
+                  aria-expanded={false}
+                >
+                  <PanelLeftOpen size={19} aria-hidden="true" />
+                </button>
 
-          <div className="flex min-h-0 flex-1 flex-col">
-            <AiChatConversation messages={messages} sending={sending} />
+                <button
+                  type="button"
+                  className="nf-ai-icon-button nf-focusable"
+                  onClick={handleNewChat}
+                  aria-label="New chat"
+                  title="New chat"
+                >
+                  <Plus size={19} aria-hidden="true" />
+                </button>
+              </>
+            )}
 
-            <AiChatComposer
-              messages={messages}
-              input={input}
-              sending={sending}
-              error={error}
-              onInputChange={setInput}
-              onSend={handleSend}
-            />
+            <div className="nf-ai-toolbar-brand">
+              <Sparkles size={20} aria-hidden="true" />
+            </div>
+
+            <div className="min-w-0">
+              <h2>NexaFlow AI</h2>
+              <p>Intelligent workspace assistant</p>
+            </div>
           </div>
 
-          <AiResizeHandles
-            onResizeStart={startResize}
-            onAdjustSize={adjustSize}
-          />
-        </section>
-      </div>
+          <span className="nf-ai-provider">Powered by Groq</span>
+        </header>
 
-      <div className="hidden items-center justify-center gap-2 text-xs text-slate-400 dark:text-slate-500 md:flex">
-        <span aria-hidden="true">↘</span>
-        <span>
-          Drag the edges or bottom-right corner to resize your workspace.
-        </span>
+        <div className="nf-ai-conversation">
+          {firstQuestion ? (
+            <AiChatConversation
+              messages={messages.filter((message, index) =>
+                index !== 0 || message.role !== "assistant"
+              )}
+              sending={sending}
+            />
+          ) : (
+            <AiStudioWelcome onSelect={handleSend} />
+          )}
+        </div>
+
+        <div className={`nf-ai-composer-area ${firstQuestion ? "" : "nf-ai-composer-empty"}`}>
+          {sending && (
+            <div className="nf-ai-generation-controls">
+              <button
+                type="button"
+                className="nf-ai-stop-button nf-focusable"
+                onClick={stopGeneration}
+              >
+                <Square size={14} aria-hidden="true" />
+                Stop generating
+              </button>
+            </div>
+          )}
+
+          <AiChatComposer
+            messages={messages}
+            input={input}
+            sending={sending}
+            error={error}
+            onInputChange={setInput}
+            onSend={handleSend}
+          />
+        </div>
       </div>
-    </main>
+    </section>
+  );
+}
+
+
+export default function AiAssistant() {
+  const { availability, streaming, businessContext } = useAiConversationCapabilities();
+
+  if (availability === "available") {
+    return <AiPersistentStudio streamingEnabled={streaming} businessContextAvailable={businessContext} />;
+  }
+
+  if (availability === "disabled") {
+    return <AiTemporaryStudio />;
+  }
+
+  return (
+    <section
+      className="nf-ai-studio"
+      aria-label="NexaFlow AI Studio"
+    >
+      <div className="nf-ai-availability">
+        {availability === "loading" ? (
+          <p role="status">Preparing NexaFlow AI...</p>
+        ) : (
+          <>
+            <h2>AI Studio is temporarily unavailable</h2>
+            <p>Please refresh the page to try again.</p>
+          </>
+        )}
+      </div>
+    </section>
   );
 }

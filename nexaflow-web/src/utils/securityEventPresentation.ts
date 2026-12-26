@@ -45,6 +45,62 @@ const presentations: Record<string, SecurityEventPresentation> = {
     description: "Your account email address was updated.",
     warning: false,
   },
+  MfaEnabled: {
+    label: "Two-factor authentication enabled",
+    description: "An authenticator was configured and previous sessions were revoked.",
+    warning: false,
+  },
+  MfaDisabled: {
+    label: "Two-factor authentication disabled",
+    description: "Authenticator protection was removed and previous sessions were revoked.",
+    warning: true,
+  },
+  MfaRecoveryCodesRegenerated: {
+    label: "Recovery codes regenerated",
+    description: "Previous recovery codes and authentication sessions were invalidated.",
+    warning: false,
+  },
+
+  PasskeyRegistered: {
+    label: "Passkey added",
+    description: "A new passkey was registered for your account.",
+    warning: false,
+  },
+  PasskeyAuthenticationSucceeded: {
+    label: "Passkey sign-in",
+    description: "Your account was signed in using a passkey.",
+    warning: false,
+  },
+  PasskeyAuthenticationFailed: {
+    label: "Unsuccessful passkey sign-in",
+    description: "A passkey authentication attempt was rejected.",
+    warning: true,
+  },
+  PasskeyRenamed: {
+    label: "Passkey renamed",
+    description: "A saved passkey's name was changed.",
+    warning: false,
+  },
+  PasskeyRevoked: {
+    label: "Passkey removed",
+    description: "A saved passkey was revoked and can no longer sign in.",
+    warning: false,
+  },
+  AccountDeactivated: {
+    label: "Account deactivated",
+    description: "Your account was deactivated and sign-in is restricted.",
+    warning: true,
+  },
+  ExternalLoginLinked: {
+    label: "External account connected",
+    description: "A Google or Microsoft account was connected to your NexaFlow account.",
+    warning: false,
+  },
+  ExternalLoginUnlinked: {
+    label: "External account disconnected",
+    description: "An external sign-in method was disconnected from your account.",
+    warning: true,
+  },
   AccountLocked: {
     label: "Account temporarily locked",
     description: "Sign-in was temporarily restricted.",

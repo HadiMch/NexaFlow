@@ -18,20 +18,57 @@ export function isValidAccountSessionId(
   );
 }
 
+function consumeExternalSessionHandoff(): void {
+  if (typeof window === "undefined") return;
+
+  const match =
+    /^#nexaflow-session=([0-9a-f]{32})$/.exec(
+      window.location.hash
+    );
+
+  if (!match || !isValidAccountSessionId(match[1])) {
+    return;
+  }
+
+  selectedSession = match[1];
+  initialized = true;
+  selectionRevision += 1;
+
+  try {
+    sessionStorage.setItem(STORAGE_KEY, selectedSession);
+  } catch {
+    // In-memory selection remains available.
+  }
+
+  try {
+    window.history.replaceState(
+      window.history.state,
+      "",
+      `${window.location.pathname}${window.location.search}`,
+    );
+  } catch {
+    // Session selection is already established.
+  }
+}
+
 export function getSelectedAccountSession(): string | null {
   if (!initialized) {
-    initialized = true;
+    consumeExternalSessionHandoff();
 
-    try {
-      const stored = sessionStorage.getItem(STORAGE_KEY);
+    if (!initialized) {
+      initialized = true;
 
-      if (isValidAccountSessionId(stored)) {
-        selectedSession = stored;
-      } else {
-        sessionStorage.removeItem(STORAGE_KEY);
+      try {
+        const stored = sessionStorage.getItem(STORAGE_KEY);
+
+        if (isValidAccountSessionId(stored)) {
+          selectedSession = stored;
+        } else {
+          sessionStorage.removeItem(STORAGE_KEY);
+        }
+      } catch {
+        // Continue with in-memory selection.
       }
-    } catch {
-      // Continue with in-memory selection.
     }
   }
 
