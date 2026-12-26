@@ -288,11 +288,11 @@ Potential upcoming improvements include:
 - Observability and monitoring.
 - Production deployment and hosting.
 
-## Project Status
+## Project Status and Source Snapshot
 
-NexaFlow is an actively developed full-stack portfolio project.
+This public repository currently represents the source snapshot last published on **November 30, 2026**. It documents the six original business modules and their development setup. Subsequent Phase 6 account security, authentication, workspace administration, and production-readiness work has not yet been synchronized into this public repository.
 
-Its six core functional modules are implemented, and the backend has undergone dedicated reliability and API documentation improvements.
+The documentation above describes this published snapshot only. Do not interpret it as a complete description of the latest local Phase 6 implementation or as evidence of a production-certified deployment. The repository will be updated after the authoritative Phase 6 source has been reconciled and its final contents have been verified.
 
 ## Author
 
