@@ -1,11 +1,16 @@
-import { Building2 } from "lucide-react";
-import { useState } from "react";
+import { Building2, ChevronDown } from "lucide-react";
+import { useId, useState } from "react";
+
 import { useAuth } from "../../context/AuthContext";
-import {getWorkspaceId, selectWorkspace,} from "../../services/workspaceSelection";
+import {
+  getWorkspaceId,
+  selectWorkspaceAndPersist,
+} from "../../services/workspaceSelection";
 
 export default function WorkspaceSelector() {
   const { user } = useAuth();
   const [error, setError] = useState("");
+  const selectId = useId();
 
   if (!user || user.workspaces.length === 0) {
     return null;
@@ -13,18 +18,14 @@ export default function WorkspaceSelector() {
 
   const selectedId = getWorkspaceId() ?? "";
 
-  function handleChange(workspaceId: string) {
-    if (workspaceId === selectedId) return;
+  async function handleChange(workspaceId: string) {
+    if (workspaceId === selectedId || !user) return;
 
     try {
       setError("");
 
-      selectWorkspace(user!, workspaceId);
+      await selectWorkspaceAndPersist(user, workspaceId);
 
-      // Discard existing page state, pending UI
-      // updates and workspace-specific in-memory data.
-      // The new page initializes the selected workspace
-      // from the validated session preference.
       window.location.reload();
     } catch {
       setError("Unable to switch workspace.");
@@ -32,30 +33,25 @@ export default function WorkspaceSelector() {
   }
 
   return (
-    <div className="min-w-0">
-      <div className="flex items-center gap-2">
+    <div className="nf-topbar-workspace-control">
+      <label htmlFor={selectId} className="sr-only">
+        Active workspace
+      </label>
+
+      <div className="nf-topbar-workspace-field">
         <Building2
           size={17}
+          strokeWidth={1.8}
           aria-hidden="true"
-          className="nf-text-muted shrink-0"
+          className="nf-topbar-workspace-symbol"
         />
 
-        <label htmlFor="nexaflow-workspace-select" className="sr-only">
-          Active workspace
-        </label>
-
         <select
-          id="nexaflow-workspace-select"
+          id={selectId}
           aria-label="Active workspace"
           value={selectedId}
           onChange={(event) => handleChange(event.target.value)}
-          disabled={user.workspaces.length === 1}
-          className="nf-focusable max-w-40 min-w-0 rounded-lg border px-2 py-2 text-xs font-semibold sm:max-w-52"
-          style={{
-            color: "var(--nf-text-primary)",
-            background: "var(--nf-surface)",
-            borderColor: "var(--nf-border)",
-          }}
+          className="nf-topbar-workspace-select nf-focusable"
         >
           {user.workspaces.map((workspace) => (
             <option key={workspace.id} value={workspace.id}>
@@ -63,10 +59,16 @@ export default function WorkspaceSelector() {
             </option>
           ))}
         </select>
+
+        <ChevronDown
+            size={14}
+            aria-hidden="true"
+            className="nf-topbar-workspace-chevron"
+          />
       </div>
 
       {error && (
-        <p role="alert" className="mt-1 text-xs text-red-600 dark:text-red-400">
+        <p role="alert" className="nf-topbar-workspace-error">
           {error}
         </p>
       )}

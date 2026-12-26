@@ -1,4 +1,4 @@
-﻿using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using NexaFlow.API.Models;
 
@@ -50,6 +50,10 @@ public sealed class AccountMfaChallengeConfiguration
         });
 
         builder.HasKey(item => item.Id);
+
+        builder.Property(challenge => challenge.RememberMe)
+            .HasDefaultValue(false)
+            .IsRequired();
 
         builder.Property(item => item.Id)
             .ValueGeneratedNever();

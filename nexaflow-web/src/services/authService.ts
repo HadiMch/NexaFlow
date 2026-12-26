@@ -10,7 +10,7 @@ import {
 } from "./apiSecurity/accountSessionSelection";
 import api, { clearCsrfToken } from "./api";
 
-export interface UserWorkspace {
+interface UserWorkspace {
   id: string;
   name: string;
   role: string;
@@ -20,12 +20,23 @@ export interface AuthenticatedUser {
   sessionId: string;
   id: string;
   email: string;
+  displayName?: string | null;
+  hasProfilePhoto?: boolean;
+  profilePhotoUpdatedAt?: string | null;
+  preferredWorkspaceId?: string | null;
   workspaces: UserWorkspace[];
+}
+
+export interface RememberedAccountSession {
+  sessionId: string;
+  email: string;
+  expiresAt: string;
 }
 
 export interface LoginRequest {
   email: string;
   password: string;
+  rememberMe?: boolean;
 }
 
 export type LoginResponse = AuthenticatedUser | MfaLoginChallenge;
@@ -57,6 +68,19 @@ export const authService = {
 
     // Do not reuse the previous CSRF token after login.
     clearCsrfToken();
+
+    return response.data;
+  },
+
+  async getExternalMfaChallenge(): Promise<MfaLoginChallenge> {
+    const response = await api.get<unknown>(
+      "/auth/mfa/external-challenge",
+    );
+
+    if (response.status !== 200 ||
+        !isMfaLoginChallenge(response.data)) {
+      throw new Error("External MFA challenge is unavailable.");
+    }
 
     return response.data;
   },

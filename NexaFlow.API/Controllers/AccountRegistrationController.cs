@@ -1,4 +1,4 @@
-﻿using Microsoft.AspNetCore.Antiforgery;
+using Microsoft.AspNetCore.Antiforgery;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
@@ -48,6 +48,90 @@ public sealed class AccountRegistrationController(
             .GetRequiredService<AccountRegistrationSubmissionService>();
 
         var result = await service.SubmitAsync(request, ct);
+
+        return result switch
+        {
+            AccountRegistrationSubmissionStatus.Accepted =>
+                GenericAcceptance(),
+
+            AccountRegistrationSubmissionStatus.InvalidRequest =>
+                BadRequest(new
+                {
+                    message = "Invalid registration details."
+                }),
+
+            _ => Unavailable()
+        };
+    }
+
+    [HttpPost("with-photo")]
+    [Consumes("multipart/form-data")]
+    [EnableRateLimiting(
+        AccountRateLimitingExtensions.RegistrationSubmissionPolicy)]
+    [RequestSizeLimit(6L * 1024 * 1024)]
+    [RequestFormLimits(
+        MultipartBodyLengthLimit = 6L * 1024 * 1024)]
+    public async Task<IActionResult> RegisterWithPhoto(
+        [FromForm] RegisterRequestDto request,
+        [FromForm(Name = "photo")] IFormFile? photo,
+        CancellationToken ct)
+    {
+        Response.Headers.CacheControl = "no-store";
+
+        if (!await antiforgery.IsRequestValidAsync(HttpContext))
+        {
+            return BadRequest(new
+            {
+                message = "Invalid or missing CSRF token."
+            });
+        }
+
+        if (!availability.IsAvailable)
+        {
+            return Unavailable();
+        }
+
+        if (!AccountRegistrationValidation.IsValidRequest(request) ||
+            photo is null ||
+            photo.Length == 0)
+        {
+            return BadRequest(new
+            {
+                message = "Invalid registration details."
+            });
+        }
+
+        ct.ThrowIfCancellationRequested();
+
+        var processor = HttpContext.RequestServices
+            .GetRequiredService<AccountProfilePhotoImageProcessor>();
+
+        byte[] image;
+
+        try
+        {
+            await using var stream = photo.OpenReadStream();
+
+            image = processor.Process(stream, photo.Length);
+        }
+        catch (InvalidProfilePhotoException)
+        {
+            return BadRequest(new
+            {
+                message = "Choose a valid JPEG, PNG or WebP profile photo."
+            });
+        }
+
+        ct.ThrowIfCancellationRequested();
+
+        var storage = HttpContext.RequestServices
+            .GetRequiredService<IAccountProfilePhotoStorage>();
+
+        var service = HttpContext.RequestServices
+            .GetRequiredService<AccountRegistrationSubmissionService>();
+
+        var result = await service.SubmitAsync(
+            request, ct, image, storage);
 
         return result switch
         {

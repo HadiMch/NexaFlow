@@ -1,4 +1,4 @@
-﻿using NexaFlow.API.Services.Account;
+using NexaFlow.API.Services.Account;
 using Microsoft.Extensions.Options;
 using NexaFlow.API.Options;
 
@@ -22,6 +22,7 @@ public static class AccountRegistrationModuleExtensions
         services.AddScoped<AccountRegistrationTokenService>();
         services.AddScoped<PendingAccountRegistrationFactory>();
         services.AddScoped<AccountRegistrationUserFactory>();
+        services.AddScoped<AlreadyRegisteredNotificationService>();
         services.AddScoped<AccountRegistrationSubmissionService>();
         services.AddScoped<AccountRegistrationAvailability>();
         services.AddScoped<AccountRegistrationConfirmationValidator>();

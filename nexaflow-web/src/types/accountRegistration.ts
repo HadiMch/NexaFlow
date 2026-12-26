@@ -1,8 +1,10 @@
-﻿export interface RegisterAccountRequest {
+export interface RegisterAccountRequest {
   email: string;
   password: string;
   confirmPassword: string;
   workspaceName: string;
+  displayName?: string;
+  profilePhoto?: File | null;
 }
 
 export interface ConfirmRegistrationRequest {

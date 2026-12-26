@@ -1,4 +1,4 @@
-﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using NexaFlow.API.DTOs.Workspaces;
@@ -75,10 +75,23 @@ public sealed class WorkspacesController(
             });
         }
 
-        var response = await workspaceService.CreateAsync(
-            user.Id,
-            name,
-            ct);
+        WorkspaceResponseDto? response;
+        try
+        {
+            response = await workspaceService.CreateAsync(
+                user.Id,
+                name,
+                ct);
+        }
+        catch (Exception exception) when (
+            NexaFlow.API.Services.Workspaces.WorkspaceOwnershipTransferDatabaseExceptionClassifier
+                .IsWorkspaceNameConflict(exception))
+        {
+            return Conflict(new
+            {
+                message = "You already own a workspace with this name."
+            });
+        }
 
         if (response is null)
         {
@@ -139,11 +152,24 @@ public sealed class WorkspacesController(
         }
 
         // Service rechecks membership within the UPDATE query.
-        var response = await workspaceService.RenameAsync(
-            workspaceId,
-            user.Id,
-            name,
-            ct);
+        WorkspaceResponseDto? response;
+        try
+        {
+            response = await workspaceService.RenameAsync(
+                workspaceId,
+                user.Id,
+                name,
+                ct);
+        }
+        catch (Exception exception) when (
+            NexaFlow.API.Services.Workspaces.WorkspaceOwnershipTransferDatabaseExceptionClassifier
+                .IsWorkspaceNameConflict(exception))
+        {
+            return Conflict(new
+            {
+                message = "You already own a workspace with this name."
+            });
+        }
 
         if (response is null)
         {

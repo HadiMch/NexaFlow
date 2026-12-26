@@ -1,4 +1,5 @@
-﻿import type { FormEvent } from "react";
+import { useState, type FormEvent } from "react";
+import { Eye, EyeOff } from "lucide-react";
 
 import Input from "../ui/Input";
 import Button from "../ui/Button";
@@ -31,6 +32,9 @@ export default function PasswordResetForm({
     onCompleted,
   );
 
+  const [showNewPassword, setShowNewPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     await recovery.submit();
@@ -41,40 +45,80 @@ export default function PasswordResetForm({
       onSubmit={handleSubmit}
       className="w-full space-y-5 text-left"
     >
-      <Input
-        label="New password"
-        name="newPassword"
-        type="password"
-        autoComplete="new-password"
-        required
-        minLength={MIN_PASSWORD_LENGTH}
-        maxLength={MAX_PASSWORD_LENGTH}
-        disabled={recovery.submitting}
-        value={recovery.newPassword}
-        onChange={(event) =>
-          recovery.setNewPassword(event.target.value)
-        }
-      />
+      <div className="relative">
+        <Input
+          label="New password"
+          name="newPassword"
+          type={showNewPassword ? "text" : "password"}
+          autoComplete="new-password"
+          autoCapitalize="none"
+          spellCheck={false}
+          required
+          minLength={MIN_PASSWORD_LENGTH}
+          maxLength={MAX_PASSWORD_LENGTH}
+          disabled={recovery.submitting}
+          value={recovery.newPassword}
+          className="nf-auth-field pr-12"
+          onChange={(event) =>
+            recovery.setNewPassword(event.target.value)
+          }
+        />
 
-      <Input
-        label="Confirm new password"
-        name="confirmNewPassword"
-        type="password"
-        autoComplete="new-password"
-        required
-        maxLength={MAX_PASSWORD_LENGTH}
-        disabled={recovery.submitting}
-        value={recovery.confirmNewPassword}
-        onChange={(event) =>
-          recovery.setConfirmNewPassword(event.target.value)
-        }
-        error={
-          recovery.confirmNewPassword &&
-          !recovery.validation.passwordsMatch
-            ? "Passwords do not match."
-            : undefined
-        }
-      />
+        <button
+          type="button"
+          disabled={recovery.submitting}
+          aria-label={showNewPassword ? "Hide new password" : "Show new password"}
+          aria-pressed={showNewPassword}
+          onClick={() => setShowNewPassword((current) => !current)}
+          className="nf-auth-password-toggle nf-focusable absolute right-1.5 top-[2.1rem] inline-flex h-10 w-10 items-center justify-center text-[var(--nf-text-muted)]"
+        >
+          {showNewPassword ? (
+            <EyeOff size={19} aria-hidden="true" />
+          ) : (
+            <Eye size={19} aria-hidden="true" />
+          )}
+        </button>
+      </div>
+
+      <div className="relative">
+        <Input
+          label="Confirm new password"
+          name="confirmNewPassword"
+          type={showConfirmPassword ? "text" : "password"}
+          autoComplete="new-password"
+          autoCapitalize="none"
+          spellCheck={false}
+          required
+          maxLength={MAX_PASSWORD_LENGTH}
+          disabled={recovery.submitting}
+          value={recovery.confirmNewPassword}
+          className="nf-auth-field pr-12"
+          onChange={(event) =>
+            recovery.setConfirmNewPassword(event.target.value)
+          }
+          error={
+            recovery.confirmNewPassword &&
+            !recovery.validation.passwordsMatch
+              ? "Passwords do not match."
+              : undefined
+          }
+        />
+
+        <button
+          type="button"
+          disabled={recovery.submitting}
+          aria-label={showConfirmPassword ? "Hide confirmation password" : "Show confirmation password"}
+          aria-pressed={showConfirmPassword}
+          onClick={() => setShowConfirmPassword((current) => !current)}
+          className="nf-auth-password-toggle nf-focusable absolute right-1.5 top-[2.1rem] inline-flex h-10 w-10 items-center justify-center text-[var(--nf-text-muted)]"
+        >
+          {showConfirmPassword ? (
+            <EyeOff size={19} aria-hidden="true" />
+          ) : (
+            <Eye size={19} aria-hidden="true" />
+          )}
+        </button>
+      </div>
 
       <PasswordRequirements
         meetsLengthRequirement={
@@ -90,17 +134,22 @@ export default function PasswordResetForm({
       />
 
       {recovery.error && (
-        <p role="alert" className="text-sm text-red-600 dark:text-red-400">
+        <p
+          role="alert"
+          className="text-sm"
+          style={{ color: "var(--nf-danger)" }}
+        >
           {recovery.error}
         </p>
       )}
 
-      <div className="flex flex-wrap justify-end gap-3">
+      <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
         <Button
           variant="outline"
           type="button"
           disabled={recovery.submitting}
           onClick={onCancel}
+          className="w-full sm:w-auto"
         >
           Cancel
         </Button>
@@ -109,6 +158,7 @@ export default function PasswordResetForm({
           type="submit"
           loading={recovery.submitting}
           disabled={!recovery.validation.isValid}
+          className="w-full sm:w-auto"
         >
           Reset password
         </Button>

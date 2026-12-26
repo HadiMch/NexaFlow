@@ -72,6 +72,13 @@ public sealed partial class AuthenticationTestFixture
             Client.Dispose();
             _scope.Dispose();
             _factory.Dispose();
+
+            if (System.IO.Directory.Exists(_factory.ProfilePhotoStoragePath))
+            {
+                System.IO.Directory.Delete(
+                    _factory.ProfilePhotoStoragePath,
+                    recursive: true);
+            }
         }
     }
 }

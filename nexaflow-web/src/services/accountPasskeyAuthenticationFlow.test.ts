@@ -119,6 +119,24 @@ describe("Passkey authentication flow", () => {
     expect(api.post).toHaveBeenCalledTimes(1);
   });
 
+  it("recognizes WebAuthn cancellation without requiring a DOMException instance", async () => {
+    vi.mocked(api.post).mockResolvedValueOnce({
+      data: { ceremonyId, publicKey },
+    } as never);
+
+    const cancellation = Object.assign(
+      new Error("The operation either timed out or was not allowed."),
+      { name: "NotAllowedError" },
+    );
+
+    vi.mocked(startAuthentication).mockRejectedValueOnce(cancellation);
+
+    await expect(
+      accountPasskeyService.authenticate(),
+    ).rejects.toThrow("Passkey sign-in was cancelled.");
+
+    expect(api.post).toHaveBeenCalledTimes(1);
+  });
   it("preserves server authentication errors", async () => {
     const serverError = new Error("Authentication failed");
 
@@ -137,5 +155,35 @@ describe("Passkey authentication flow", () => {
     ).rejects.toBe(serverError);
 
     expect(api.post).toHaveBeenCalledTimes(2);
+  });
+
+  it("binds Remember me to ceremony creation only", async () => {
+    vi.mocked(api.post)
+      .mockResolvedValueOnce({
+        data: { ceremonyId, publicKey },
+      } as never)
+      .mockResolvedValueOnce({
+        data: authenticatedUser,
+      } as never);
+
+    vi.mocked(startAuthentication).mockResolvedValueOnce(
+      assertionResponse as never,
+    );
+
+    const result = await accountPasskeyService.authenticate(true);
+
+    expect(api.post).toHaveBeenNthCalledWith(
+      1,
+      "/auth/passkeys/options",
+      { rememberMe: true },
+    );
+
+    expect(api.post).toHaveBeenNthCalledWith(
+      2,
+      "/auth/passkeys/complete",
+      { ceremonyId, assertionResponse },
+    );
+
+    expect(result).toEqual(authenticatedUser);
   });
 });

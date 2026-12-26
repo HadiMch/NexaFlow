@@ -16,7 +16,8 @@ public sealed class AccountDeactivationRequest
     public Guid? PasskeyCeremonyId { get; set; }
 
     public Fido2NetLib.AuthenticatorAssertionRawResponse?
-        PasskeyAssertion { get; set; }
+        PasskeyAssertion
+    { get; set; }
 
     public bool ConfirmDeactivation { get; set; }
 }

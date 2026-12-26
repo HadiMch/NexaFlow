@@ -11,15 +11,17 @@ import CustomerActivityTable from "./CustomerActivityTable";
 interface CustomerActivitiesContentProps {
   customer: Customer;
   onClose: () => void;
+  onActivityCountChanged?: () => void;
   onRetry: () => void;
 }
 
 export default function CustomerActivitiesContent({
   customer,
   onClose,
+  onActivityCountChanged,
   onRetry,
 }: CustomerActivitiesContentProps) {
-  const workspace = useCustomerActivityWorkspace(customer, onClose);
+  const workspace = useCustomerActivityWorkspace(customer, onClose, onActivityCountChanged);
 
   return (
     <>

@@ -1,4 +1,4 @@
-﻿import {
+import {
   ShieldCheck,
   TriangleAlert,
 } from "lucide-react";
@@ -34,7 +34,7 @@ export default function AccountSecurityActivityItem({
     : ShieldCheck;
 
   return (
-    <li className="nf-surface rounded-xl border border-slate-200 p-4 dark:border-slate-700">
+    <li className="nf-security-activity-item">
       <div className="flex items-start gap-3">
         <Icon
           size={20}

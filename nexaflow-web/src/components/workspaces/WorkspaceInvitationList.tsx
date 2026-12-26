@@ -1,4 +1,4 @@
-﻿import Button from "../ui/Button";
+import Button from "../ui/Button";
 
 import type {
   WorkspaceInvitation,
@@ -8,6 +8,23 @@ interface Props {
   invitations: WorkspaceInvitation[];
   disabled: boolean;
   onRevoke: (invitation: WorkspaceInvitation) => void;
+}
+
+function deliveryLabel(invitation: WorkspaceInvitation): string {
+  switch (invitation.deliveryStatus) {
+    case "Pending":
+      return "Queued for delivery";
+    case "Processing":
+      return "Sending";
+    case "Delivered":
+      return "Sent to mail server";
+    case "Failed":
+      return "Delivery failed";
+    case "Cancelled":
+      return "Delivery cancelled";
+    default:
+      return "Delivery information unavailable";
+  }
 }
 
 function formatDate(value: string): string {
@@ -50,6 +67,36 @@ export default function WorkspaceInvitationList({
 
             <p className="nf-text-muted text-xs">
               Created: {formatDate(invitation.createdAt)}
+            </p>
+
+            <p
+              className={`text-xs font-medium ${
+                invitation.deliveryStatus === "Delivered"
+                  ? "text-emerald-600 dark:text-emerald-400"
+                  : invitation.deliveryStatus === "Failed"
+                    ? "text-red-600 dark:text-red-400"
+                    : invitation.deliveryStatus === "Pending" ||
+                        invitation.deliveryStatus === "Processing"
+                      ? "text-amber-600 dark:text-amber-400"
+                      : "nf-text-muted"
+              }`}
+            >
+              Email: {deliveryLabel(invitation)}
+            </p>
+
+            {invitation.deliveryStatus === "Delivered" &&
+              invitation.deliveredAt && (
+                <p className="nf-text-muted text-xs">
+                  Sent: {formatDate(invitation.deliveredAt)}
+                </p>
+              )}
+
+            <p className="nf-text-muted text-xs">
+              {invitation.deliveryStatus === "Delivered"
+                ? "Ask the recipient to check their inbox or spam folder."
+                : invitation.deliveryStatus === "Failed"
+                  ? "Email delivery could not be completed."
+                  : ""}
             </p>
 
             <p className="nf-text-muted text-xs">

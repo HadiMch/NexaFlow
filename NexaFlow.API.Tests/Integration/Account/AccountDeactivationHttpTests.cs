@@ -12,12 +12,12 @@ public sealed class AccountDeactivationHttpTests
     private static object ValidRequest(
         string password = AuthenticationTestFixture.Password,
         bool confirm = true) => new
-    {
-        Password = password,
-        ConfirmDeactivation = confirm,
-        Code = (string?)null,
-        UseRecoveryCode = false
-    };
+        {
+            Password = password,
+            ConfirmDeactivation = confirm,
+            Code = (string?)null,
+            UseRecoveryCode = false
+        };
 
     private static async Task<string> LoginAndGetCsrfAsync(
         AuthenticationTestFixture fixture,

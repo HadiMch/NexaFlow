@@ -2,6 +2,8 @@ using System.Data;
 using Microsoft.EntityFrameworkCore;
 using NexaFlow.API.Data;
 using NexaFlow.API.Models;
+using NexaFlow.API.Services.Account;
+using NexaFlow.API.Services.Email;
 
 namespace NexaFlow.API.Services.Workspaces;
 
@@ -86,6 +88,27 @@ public sealed class WorkspaceOwnershipTransferIssuanceService(
                 WorkspaceOwnershipTransferAuditType.Requested,
                 sessionId,
                 transfer.CreatedAt);
+
+            var recipientEmail = await db.Users
+                .AsNoTracking()
+                .Where(user =>
+                    user.Id == recipientId &&
+                    user.IsActive &&
+                    user.EmailConfirmed)
+                .Select(user => user.Email)
+                .SingleOrDefaultAsync(ct);
+
+            if (recipientEmail is not null &&
+                EmailAddressValidator.IsValid(recipientEmail))
+            {
+                await new AccountSecurityNotificationOutboxWriter(
+                        db, timeProvider)
+                    .EnqueueWorkspaceOwnershipRequestedAsync(
+                        transfer.Id,
+                        recipientId!,
+                        recipientEmail,
+                        ct);
+            }
 
             await db.SaveChangesAsync(ct);
 

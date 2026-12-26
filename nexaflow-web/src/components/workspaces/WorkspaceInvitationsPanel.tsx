@@ -56,7 +56,7 @@ function InvitationManagement({ workspaceId }: Props) {
   return (
     <section
       aria-label="Invitation management"
-      className="space-y-4 rounded-xl border p-4"
+      className="workspace-invitations-panel space-y-4 rounded-xl border p-4"
       style={{ borderColor: "var(--nf-border)" }}
     >
       <div className="flex flex-wrap items-center justify-between gap-3">

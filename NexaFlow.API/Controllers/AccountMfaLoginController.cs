@@ -4,12 +4,15 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.Extensions.Options;
+using Microsoft.EntityFrameworkCore;
+using NexaFlow.API.Data;
 using NexaFlow.API.DTOs.Auth;
 using NexaFlow.API.DTOs.Mfa;
 using NexaFlow.API.Extensions;
 using NexaFlow.API.Models;
 using NexaFlow.API.Options;
 using NexaFlow.API.Services.Mfa;
+using NexaFlow.API.Services.ExternalAuthentication;
 using NexaFlow.API.Services.Sessions;
 
 namespace NexaFlow.API.Controllers;
@@ -27,6 +30,51 @@ public sealed class AccountMfaLoginController(
     AccountSessionRevocationService revocation)
     : ControllerBase
 {
+    [AllowAnonymous]
+    [HttpGet("external-challenge")]
+    public async Task<IActionResult> GetExternalChallenge(
+        [FromServices] AppDbContext db,
+        [FromServices] AccountMfaChallengeEligibility eligibility,
+        CancellationToken ct)
+    {
+        Response.Headers.CacheControl = "no-store";
+
+        if (!options.Value.Enabled)
+            return NotFound();
+
+        var hasCookie = Request.Cookies.TryGetValue(
+            ExternalAuthenticationMfaCookie.Name,
+            out var challengeToken);
+
+        Response.Cookies.Delete(
+            ExternalAuthenticationMfaCookie.Name,
+            ExternalAuthenticationMfaCookie.DeleteOptions());
+
+        if (!hasCookie ||
+            !AccountMfaChallengeTokenService.TryHash(
+                challengeToken, out var hash))
+        {
+            return Unauthorized();
+        }
+
+        var challenge = await db.AccountMfaChallenges
+            .AsNoTracking()
+            .Include(item => item.User)
+            .SingleOrDefaultAsync(
+                item => item.TokenHash == hash, ct);
+
+        if (challenge is null ||
+            !eligibility.IsEligible(challenge, challenge.User) ||
+            await signInManager.UserManager.IsLockedOutAsync(challenge.User))
+        {
+            return Unauthorized();
+        }
+
+        return Ok(new AccountMfaChallengeResult(
+            challengeToken!,
+            challenge.ExpiresAt));
+    }
+
     [AllowAnonymous]
     [HttpPost("complete")]
     [EnableRateLimiting(

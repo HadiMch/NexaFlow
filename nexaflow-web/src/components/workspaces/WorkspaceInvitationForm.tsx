@@ -49,7 +49,9 @@ export default function WorkspaceInvitationForm({
       );
 
       setEmail("");
-      setSuccess("Invitation request received.");
+      setSuccess(
+        `Invitation request submitted for ${recipient}. The invitation will be sent by email if eligible. Ask the recipient to check their inbox or spam folder.`,
+      );
       onRequested();
     } catch (error: unknown) {
       const status = axios.isAxiosError(error)
@@ -82,7 +84,7 @@ export default function WorkspaceInvitationForm({
     <form
       aria-label="Invite workspace member"
       onSubmit={(event) => void handleSubmit(event)}
-      className="space-y-3 rounded-xl border p-4"
+      className="workspace-invitation-form space-y-3 rounded-xl border p-4"
       style={{ borderColor: "var(--nf-border)" }}
     >
       <div className="flex items-center gap-2">

@@ -1,5 +1,7 @@
+import { useState } from "react";
+import Modal from "../ui/Modal";
 import type { FormEvent } from "react";
-import { Mail, TriangleAlert } from "lucide-react";
+import { Eye, EyeOff, Mail, TriangleAlert } from "lucide-react";
 
 import Input from "../ui/Input";
 import Button from "../ui/Button";
@@ -11,10 +13,12 @@ import { MAX_PASSWORD_LENGTH } from "../../utils/passwordValidation";
 
 interface AccountEmailChangeFormProps {
   currentEmail: string;
+  onClose?: () => void;
 }
 
 export default function AccountEmailChangeForm({
   currentEmail,
+  onClose,
 }: AccountEmailChangeFormProps) {
   const {
     newEmail,
@@ -31,14 +35,17 @@ export default function AccountEmailChangeForm({
     requestEmailChange,
   } = useAccountEmailChange(currentEmail);
 
+  const [passwordVisible, setPasswordVisible] = useState(false);
+
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
 
     await requestEmailChange();
   }
 
-  return (
-    <section className="nf-surface space-y-6 p-5 sm:p-6">
+  const formContent = (
+    <section className={onClose ? "space-y-6" : "nf-surface space-y-6 p-5 sm:p-6"}>
+      {!onClose && (
       <header className="flex items-center gap-3">
         <Mail size={22} className="text-indigo-500" aria-hidden="true" />
 
@@ -52,6 +59,7 @@ export default function AccountEmailChangeForm({
           </p>
         </div>
       </header>
+      )}
 
       <div className="flex items-start gap-3 rounded-xl border border-amber-500/30 bg-amber-500/10 p-4">
         <TriangleAlert
@@ -92,10 +100,11 @@ export default function AccountEmailChangeForm({
           }
         />
 
+        <div className="space-y-2">
         <Input
           label="Current password"
           name="emailChangeCurrentPassword"
-          type="password"
+          type={passwordVisible ? "text" : "password"}
           autoComplete="current-password"
           value={currentPassword}
           maxLength={MAX_PASSWORD_LENGTH}
@@ -103,6 +112,17 @@ export default function AccountEmailChangeForm({
           disabled={saving}
           required
         />
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            disabled={saving}
+            icon={passwordVisible ? <EyeOff size={16} /> : <Eye size={16} />}
+            onClick={() => setPasswordVisible((current) => !current)}
+          >
+            {passwordVisible ? "Hide password" : "Show password"}
+          </Button>
+        </div>
 
         {error && (
           <p role="alert" className="text-sm text-red-600 dark:text-red-400">
@@ -135,7 +155,7 @@ export default function AccountEmailChangeForm({
             type="button"
             variant="outline"
             disabled={saving || (!hasInput && !requestedEmail && !error)}
-            onClick={reset}
+            onClick={() => { setPasswordVisible(false); reset(); }}
           >
             Reset email change
           </Button>
@@ -151,5 +171,20 @@ export default function AccountEmailChangeForm({
         </div>
       </form>
     </section>
+  );
+
+  if (!onClose) return formContent;
+
+  return (
+    <Modal
+      open
+      size="md"
+      title="Change email address"
+      description="Verify a new email address for your NexaFlow account."
+      disableClose={saving}
+      onClose={onClose}
+    >
+      {formContent}
+    </Modal>
   );
 }

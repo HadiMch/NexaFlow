@@ -1,4 +1,4 @@
-﻿import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { aiAssistantService } from '../../services/aiAssistantService'
 import { getAiChatErrorMessage } from '../../utils/ai/chatErrors'
 import {
@@ -106,6 +106,12 @@ export function useAiChat() {
     [messages]
   )
 
+  const stopGeneration = useCallback(() => {
+    cancelPendingRequest()
+    setSending(false)
+    setError('')
+  }, [cancelPendingRequest])
+
   const clearChat = useCallback(() => {
     cancelPendingRequest()
 
@@ -120,5 +126,6 @@ export function useAiChat() {
     error,
     sendMessage,
     clearChat,
+    stopGeneration,
   }
 }

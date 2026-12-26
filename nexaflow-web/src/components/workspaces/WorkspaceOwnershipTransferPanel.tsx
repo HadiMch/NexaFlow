@@ -34,7 +34,7 @@ export default function WorkspaceOwnershipTransferPanel({
   return (
     <section
       aria-label="Workspace ownership transfer"
-      className="mt-4 space-y-3 border-t pt-4"
+      className="workspace-ownership-panel mt-4 space-y-3 border-t pt-4"
       style={{ borderColor: "var(--nf-border)" }}
     >
       <div className="flex items-center justify-between gap-3">

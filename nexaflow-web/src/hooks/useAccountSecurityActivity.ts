@@ -1,4 +1,5 @@
-﻿import { useEffect, useState } from "react";
+import { localCalendarDate, securityActivityDateRange } from "../utils/securityActivityDate";
+import { useCallback, useEffect, useState } from "react";
 import axios from "axios";
 
 import {
@@ -23,11 +24,12 @@ interface ActivityResult {
 
 export default function useAccountSecurityActivity() {
   const [page, setPage] = useState(1);
+  const [date, setDate] = useState(() => localCalendarDate());
   const [revision, setRevision] = useState(0);
   const [result, setResult] = useState<ActivityResult | null>(null);
 
   const generation = captureSessionGeneration();
-  const requestKey = `${generation}:${page}:${revision}`;
+  const requestKey = `${generation}:${date}:${page}:${revision}`;
 
   useEffect(() => {
     const controller = new AbortController();
@@ -45,6 +47,7 @@ export default function useAccountSecurityActivity() {
           page,
           20,
           controller.signal,
+          date,
         );
 
         if (isCurrent()) {
@@ -70,7 +73,7 @@ export default function useAccountSecurityActivity() {
     void load();
 
     return () => controller.abort();
-  }, [generation, page, requestKey]);
+  }, [generation, date, page, requestKey]);
 
   const current =
     result?.generation === generation &&
@@ -80,6 +83,22 @@ export default function useAccountSecurityActivity() {
 
   const data = current?.data ?? null;
   const loading = current === null;
+
+  const selectDate = useCallback((value: string) => {
+    if (
+      !/^\d{4}-\d{2}-\d{2}$/.test(value) ||
+      value > localCalendarDate()
+    ) return;
+
+    try {
+      securityActivityDateRange(value);
+    } catch {
+      return;
+    }
+
+    setDate(value);
+    setPage(1);
+  }, []);
 
   function refresh() {
     setPage(1);
@@ -100,6 +119,8 @@ export default function useAccountSecurityActivity() {
 
   return {
     items: data?.items ?? [],
+    date,
+    selectDate,
     loading,
     loaded: data !== null,
     error: current?.error ?? "",

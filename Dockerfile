@@ -9,6 +9,10 @@ RUN dotnet restore "NexaFlow.API/NexaFlow.API.csproj"
 
 # Copy application source
 COPY NexaFlow.API/. NexaFlow.API/
+COPY docker-entrypoint.sh /src/docker-entrypoint.sh
+COPY .nexaflow-build-manifest.sha256 /tmp/nexaflow-build-manifest.sha256
+
+RUN cd /src && sha256sum -c /tmp/nexaflow-build-manifest.sha256
 
 WORKDIR /src/NexaFlow.API
 
@@ -37,6 +41,9 @@ RUN mkdir -p /out \
 # Runtime stage
 FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS runtime
 
+ARG SOURCE_TREE_SHA256
+LABEL org.opencontainers.image.source-tree-sha256=$SOURCE_TREE_SHA256
+
 RUN apt-get update \
     && apt-get install -y --no-install-recommends curl util-linux \
     && rm -rf /var/lib/apt/lists/*
@@ -47,19 +54,19 @@ ENV ASPNETCORE_HTTP_PORTS=8080
 ENV ASPNETCORE_ENVIRONMENT=Production
 
 ENV DataProtection__KeyDirectory=/var/lib/nexaflow/data-protection-keys
-ENV DataProtection__CertificatePath=/run/secrets/nexaflow-dataprotection.pfx
+ENV DataProtection__CertificatePath=/var/lib/nexaflow/secrets/nexaflow-dataprotection.pfx
 
 ENV AccountRegistrationKeys__KeyDirectory=/var/lib/nexaflow/account-registration-keys
-ENV AccountRegistrationKeys__CertificatePath=/run/secrets/nexaflow-account-registration.pfx
+ENV AccountRegistrationKeys__CertificatePath=/var/lib/nexaflow/secrets/nexaflow-account-registration.pfx
 
 ENV AiConversationKeys__KeyDirectory=/var/lib/nexaflow/ai-conversation-keys
-ENV AiConversationKeys__CertificatePath=/run/secrets/nexaflow-ai-conversations.pfx
+ENV AiConversationKeys__CertificatePath=/var/lib/nexaflow/secrets/nexaflow-ai-conversations.pfx
 
 ENV AccountMfaKeys__KeyDirectory=/var/lib/nexaflow/account-mfa-keys
-ENV AccountMfaKeys__CertificatePath=/run/secrets/nexaflow-account-mfa.pfx
+ENV AccountMfaKeys__CertificatePath=/var/lib/nexaflow/secrets/nexaflow-account-mfa.pfx
 
 ENV WorkspaceInvitationKeys__KeyDirectory=/var/lib/nexaflow/workspace-invitation-keys
-ENV WorkspaceInvitationKeys__CertificatePath=/run/secrets/nexaflow-workspace-invitations.pfx
+ENV WorkspaceInvitationKeys__CertificatePath=/var/lib/nexaflow/secrets/nexaflow-workspace-invitations.pfx
 
 ENV AccountProfilePhoto__StoragePath=/var/lib/nexaflow/profile-photos
 
@@ -75,6 +82,11 @@ RUN mkdir -p \
     && chmod -R 750 /var/lib/nexaflow
 
 # Copy API and migration bundle from the same build stage
+RUN mkdir -p /var/lib/nexaflow/bundle-extract \
+    && chown 1654:1654 /var/lib/nexaflow/bundle-extract \
+    && chmod 750 /var/lib/nexaflow/bundle-extract
+
+ENV DOTNET_BUNDLE_EXTRACT_BASE_DIR=/var/lib/nexaflow/bundle-extract
 COPY --from=build /app/publish .
 COPY --from=build --chown=0:0 /out/efbundle /app/efbundle
 

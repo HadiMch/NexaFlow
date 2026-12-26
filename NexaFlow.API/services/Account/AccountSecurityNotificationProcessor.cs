@@ -1,3 +1,6 @@
+using Microsoft.EntityFrameworkCore;
+using NexaFlow.API.Data;
+using NexaFlow.API.Models;
 using NexaFlow.API.Services.Email;
 
 namespace NexaFlow.API.Services.Account;
@@ -10,7 +13,8 @@ public sealed class AccountSecurityNotificationProcessor(
     AccountSecurityNotificationMessageFactory messages,
     IEmailSender sender,
     TimeProvider timeProvider,
-    ILogger<AccountSecurityNotificationProcessor> logger)
+    ILogger<AccountSecurityNotificationProcessor> logger,
+    AppDbContext db)
 {
     public async Task<AccountSecurityNotificationProcessingResult>
         ProcessNextAsync(
@@ -25,6 +29,81 @@ public sealed class AccountSecurityNotificationProcessor(
         {
             return AccountSecurityNotificationProcessingResult
                 .NoNotification;
+        }
+
+        if (claim.Type ==
+            AccountSecurityNotificationType.AlreadyRegistered)
+        {
+            var eligible = await db.Users
+                .AsNoTracking()
+                .AnyAsync(user =>
+                    user.Id == claim.UserId &&
+                    user.IsActive &&
+                    user.EmailConfirmed &&
+                    user.Email == claim.RecipientEmail,
+                    cancellationToken);
+
+            if (!eligible)
+            {
+                var failed = await failures.MarkFailedAsync(
+                    claim.NotificationId,
+                    claim.LeaseId,
+                    permanentFailure: true,
+                    cancellationToken: cancellationToken);
+
+                return failed
+                    ? AccountSecurityNotificationProcessingResult.InvalidMessage
+                    : AccountSecurityNotificationProcessingResult.LeaseLost;
+            }
+        }
+
+        if (claim.Type ==
+            AccountSecurityNotificationType.WorkspaceOwnershipRequested)
+        {
+            var now = timeProvider.GetUtcNow().UtcDateTime;
+
+            var eligible = await db.WorkspaceOwnershipTransfers
+                .AsNoTracking()
+                .AnyAsync(item =>
+                    item.Id == claim.EventId &&
+                    item.RecipientUserId == claim.UserId &&
+                    item.CreatedAt <= now &&
+                    item.ExpiresAt > now &&
+                    item.AcceptedAt == null &&
+                    item.DeclinedAt == null &&
+                    item.CancelledAt == null &&
+                    item.Workspace.LifecycleStatus ==
+                        WorkspaceLifecycleStatus.Active &&
+                    db.WorkspaceMemberships.Any(member =>
+                        member.WorkspaceId == item.WorkspaceId &&
+                        member.UserId == claim.UserId &&
+                        member.User.IsActive &&
+                        member.User.EmailConfirmed &&
+                        member.User.Email == claim.RecipientEmail &&
+                        (member.Role == WorkspaceRole.Member ||
+                         member.Role == WorkspaceRole.Admin)) &&
+                    db.WorkspaceMemberships.Any(member =>
+                        member.WorkspaceId == item.WorkspaceId &&
+                        member.UserId == item.RequestedByUserId &&
+                        member.User.IsActive &&
+                        member.Role == WorkspaceRole.Owner) &&
+                    db.WorkspaceMemberships.Count(member =>
+                        member.WorkspaceId == item.WorkspaceId &&
+                        member.Role == WorkspaceRole.Owner) == 1,
+                    cancellationToken);
+
+            if (!eligible)
+            {
+                var failed = await failures.MarkFailedAsync(
+                    claim.NotificationId,
+                    claim.LeaseId,
+                    permanentFailure: true,
+                    cancellationToken: cancellationToken);
+
+                return failed
+                    ? AccountSecurityNotificationProcessingResult.InvalidMessage
+                    : AccountSecurityNotificationProcessingResult.LeaseLost;
+            }
         }
 
         EmailMessage message;

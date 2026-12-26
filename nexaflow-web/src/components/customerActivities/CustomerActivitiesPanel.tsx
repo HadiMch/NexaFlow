@@ -7,11 +7,13 @@ import CustomerActivitiesContent from "./CustomerActivitiesContent";
 interface CustomerActivitiesPanelProps {
   customer: Customer;
   onClose: () => void;
+  onActivityCountChanged?: () => void;
 }
 
 export default function CustomerActivitiesPanel({
   customer,
   onClose,
+  onActivityCountChanged,
 }: CustomerActivitiesPanelProps) {
   const [attempt, setAttempt] = useState(0);
 
@@ -20,6 +22,7 @@ export default function CustomerActivitiesPanel({
       key={`${customer.id}-${attempt}`}
       customer={customer}
       onClose={onClose}
+      onActivityCountChanged={onActivityCountChanged}
       onRetry={() => setAttempt((current) => current + 1)}
     />
   );

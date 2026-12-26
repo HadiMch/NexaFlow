@@ -16,7 +16,20 @@ public sealed class AccountSessionSignInService(
     public async Task<bool> SignInAsync(
         ApplicationUser user,
         string? userAgent,
-        CancellationToken ct)
+        CancellationToken ct,
+        bool rememberMe = false)
+    {
+        var sessionId = await SignInWithSessionAsync(
+            user, userAgent, ct, rememberMe);
+
+        return sessionId.HasValue;
+    }
+
+    public async Task<Guid?> SignInWithSessionAsync(
+        ApplicationUser user,
+        string? userAgent,
+        CancellationToken ct,
+        bool rememberMe = false)
     {
         await using var transaction =
             await db.Database.BeginTransactionAsync(ct);
@@ -48,13 +61,14 @@ public sealed class AccountSessionSignInService(
                 user.PasswordHash,
                 StringComparison.Ordinal))
         {
-            return false;
+            return null;
         }
 
         var session = await sessionCreation.CreateAsync(
             user.Id,
             userAgent,
-            ct);
+            ct,
+            isPersistent: rememberMe);
 
         eventWriter.Add(
             user.Id,
@@ -66,10 +80,12 @@ public sealed class AccountSessionSignInService(
 
         await transaction.CommitAsync(CancellationToken.None);
 
-        return await AccountSessionSignInCookieIssuer.IssueAsync(
+        await AccountSessionSignInCookieIssuer.IssueAsync(
             user,
             session,
             signInManager,
             sessionRevocation);
+
+        return session.Id;
     }
 }

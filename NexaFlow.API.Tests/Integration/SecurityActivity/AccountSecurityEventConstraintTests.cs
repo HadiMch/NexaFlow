@@ -137,4 +137,5 @@ public sealed class AccountSecurityEventConstraintTests
         Assert.Equal(
             PostgresErrorCodes.UniqueViolation,
             postgres.SqlState);
-    }}
+    }
+}

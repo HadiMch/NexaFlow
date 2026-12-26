@@ -167,7 +167,7 @@ describe("useAccountProfile", () => {
     expect(accountService.updateProfile).not.toHaveBeenCalled();
 
     expect(result.current.error).toBe(
-      "Valid first and last names are required.",
+      "Valid profile information is required.",
     );
   });
 
@@ -213,4 +213,70 @@ describe("useAccountProfile", () => {
 
     expect(accountService.updateProfile).toHaveBeenCalledOnce();
   });
+
+  it("updates only the display name and preserves existing names", async () => {
+    vi.mocked(accountService.updateProfile).mockResolvedValueOnce({
+      ...profile,
+      displayName: "New Identity",
+    });
+
+    const { result } = renderHook(() => useAccountProfile());
+
+    await waitFor(() => {
+      expect(result.current.loading).toBe(false);
+    });
+
+    await act(async () => {
+      expect(await result.current.updateProfile({
+        displayName: "  New Identity  ",
+      })).toBe(true);
+    });
+
+    expect(accountService.updateProfile).toHaveBeenCalledExactlyOnceWith({
+      displayName: "New Identity",
+    });
+
+    expect(result.current.profile?.displayName).toBe("New Identity");
+    expect(result.current.profile?.firstName).toBe(profile.firstName);
+    expect(result.current.profile?.lastName).toBe(profile.lastName);
+  });
+
+  it.each([
+    "",
+    "   ",
+    "Invalid\nName",
+    "A".repeat(101),
+  ])("rejects invalid display names: %j", async (displayName) => {
+    const { result } = renderHook(() => useAccountProfile());
+
+    await waitFor(() => {
+      expect(result.current.loading).toBe(false);
+    });
+
+    await act(async () => {
+      expect(await result.current.updateProfile({
+        displayName,
+      })).toBe(false);
+    });
+
+    expect(accountService.updateProfile).not.toHaveBeenCalled();
+    expect(result.current.error).toBe(
+      "Valid profile information is required.",
+    );
+  });
+
+  it("rejects an empty profile update request", async () => {
+    const { result } = renderHook(() => useAccountProfile());
+
+    await waitFor(() => {
+      expect(result.current.loading).toBe(false);
+    });
+
+    await act(async () => {
+      expect(await result.current.updateProfile({})).toBe(false);
+    });
+
+    expect(accountService.updateProfile).not.toHaveBeenCalled();
+  });
+
 });

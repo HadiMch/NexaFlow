@@ -5,9 +5,11 @@ using NexaFlow.API.Models;
 
 namespace NexaFlow.API.Tests.Integration.Customers;
 
-public class CustomerWorkspaceIsolationTests{
+public class CustomerWorkspaceIsolationTests
+{
     [Fact]
-    public async Task Member_CanReadOwnCustomer(){
+    public async Task Member_CanReadOwnCustomer()
+    {
         await using var fixture = await CustomerWorkspaceFixture.CreateAsync();
         var customer = await fixture.CreateCustomerAsync();
 
@@ -20,7 +22,8 @@ public class CustomerWorkspaceIsolationTests{
     }
 
     [Fact]
-    public async Task Member_CannotSelectUnauthorizedWorkspace(){
+    public async Task Member_CannotSelectUnauthorizedWorkspace()
+    {
         await using var fixture = await CustomerWorkspaceFixture.CreateAsync();
 
         fixture.Client.DefaultRequestHeaders.Remove("X-Workspace-Id");

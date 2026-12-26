@@ -1,3 +1,7 @@
+import useSearchRecordNavigation from "../hooks/useSearchRecordNavigation";
+import searchRecordApi from "../services/api";
+import type { Customer as SearchRecordType } from "../types/customer";
+
 import { useState } from "react";
 
 import { useCustomerWorkspace } from "../hooks/customers/useCustomerWorkspace";
@@ -8,6 +12,23 @@ import CustomerDialogs from "../components/customers/CustomerDialogs";
 
 function CustomerWorkspacePage({ onRetry }: { onRetry: () => void }) {
   const workspace = useCustomerWorkspace();
+
+  useSearchRecordNavigation<SearchRecordType>({
+    loadRecord: async (id, signal) => {
+      const response = await searchRecordApi.get<SearchRecordType>(
+        `/customers/${id}`,
+        { signal },
+      );
+
+      return response.data;
+    },
+    openRecord: workspace.openActivities,
+    blocked:
+      workspace.formOpen ||
+      workspace.formDirty ||
+      workspace.discardOpen ||
+      workspace.saving,
+  });
 
   return (
     <div className="nf-page space-y-6 pb-6">
@@ -47,6 +68,7 @@ function CustomerWorkspacePage({ onRetry }: { onRetry: () => void }) {
         onDiscard={workspace.discardForm}
         onCancelDiscard={workspace.closeDiscardDialog}
         onCloseActivities={workspace.closeActivities}
+        onActivityCountChanged={workspace.fetchCustomers}
         onConfirmDelete={() => void workspace.confirmDelete()}
         onCancelDelete={workspace.closeDeleteDialog}
       />

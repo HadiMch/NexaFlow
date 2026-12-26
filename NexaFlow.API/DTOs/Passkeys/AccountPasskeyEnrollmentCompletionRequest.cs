@@ -10,5 +10,5 @@ public sealed class AccountPasskeyEnrollmentCompletionRequest
     public string Name { get; set; } = string.Empty;
 
     public AuthenticatorAttestationRawResponse AttestationResponse
-        { get; set; } = null!;
+    { get; set; } = null!;
 }

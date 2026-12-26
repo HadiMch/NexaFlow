@@ -1,3 +1,4 @@
+import { MemoryRouter } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { render, screen, waitFor } from "@testing-library/react";
@@ -31,6 +32,7 @@ const profile: AccountProfile = {
   email: "account@example.com",
   firstName: "Test",
   lastName: "User",
+  displayName: "Test User",
   emailConfirmed: true,
   createdAt: "2026-11-20T10:00:00Z",
   lastLoginAt: "2026-11-25T12:00:00Z",
@@ -44,31 +46,32 @@ describe("Account Profile page", () => {
   });
 
   it("loads and displays the authenticated user's profile", async () => {
-    render(<Account />);
+    render(<MemoryRouter initialEntries={["/account"]}><Account /></MemoryRouter>);
 
-    expect(await screen.findByLabelText(/first name/i)).toHaveValue("Test");
+    expect(await screen.findByLabelText(/display name/i)).toHaveValue("Test User");
 
-    expect(screen.getByLabelText(/last name/i)).toHaveValue("User");
+    expect(screen.queryByLabelText(/first name/i)).not.toBeInTheDocument();
+    expect(screen.queryByLabelText(/last name/i)).not.toBeInTheDocument();
 
-    expect(screen.getByLabelText(/^email address$/i)).toHaveValue(
-      "account@example.com",
-    );
+    expect(screen.getByText("account@example.com")).toBeInTheDocument();
 
     expect(screen.getByText("Verified")).toBeInTheDocument();
   });
 
   it("keeps the email address read-only", async () => {
-    render(<Account />);
+    render(<MemoryRouter initialEntries={["/account"]}><Account /></MemoryRouter>);
 
-    const email = await screen.findByLabelText(/^email address$/i);
+    expect(await screen.findByText(profile.email)).toBeInTheDocument();
 
-    expect(email).toHaveAttribute("readonly");
+    expect(
+      screen.queryByRole("textbox", { name: /^email address$/i }),
+    ).not.toBeInTheDocument();
   });
 
   it("disables saving when profile information is unchanged", async () => {
-    render(<Account />);
+    render(<MemoryRouter initialEntries={["/account"]}><Account /></MemoryRouter>);
 
-    await screen.findByLabelText(/first name/i);
+    await screen.findByLabelText(/display name/i);
 
     expect(
       screen.getByRole("button", {
@@ -77,26 +80,61 @@ describe("Account Profile page", () => {
     ).toBeDisabled();
   });
 
-  it("updates the profile with trimmed names", async () => {
+  it("updates a trimmed display name without requiring first or last names", async () => {
+    const user = userEvent.setup();
+
+    vi.mocked(accountService.getProfile).mockResolvedValue({
+      ...profile,
+      firstName: null,
+      lastName: null,
+    });
+
+    vi.mocked(accountService.updateProfile).mockResolvedValue({
+      ...profile,
+      firstName: null,
+      lastName: null,
+      displayName: "Updated Profile",
+    });
+
+    render(<MemoryRouter initialEntries={["/account"]}><Account /></MemoryRouter>);
+
+    const displayName = await screen.findByLabelText(/display name/i);
+
+    await user.clear(displayName);
+    await user.type(displayName, "  Updated Profile  ");
+
+    await user.click(screen.getByRole("button", {
+      name: /save changes/i,
+    }));
+
+    await waitFor(() => {
+      expect(accountService.updateProfile).toHaveBeenCalledExactlyOnceWith({
+        displayName: "Updated Profile",
+      });
+    });
+
+    expect(await screen.findByText(
+      "Your profile has been updated successfully.",
+    )).toBeInTheDocument();
+
+    expect(screen.getByLabelText(/display name/i))
+      .toHaveValue("Updated Profile");
+  });
+
+  it("updates the display name without changing the sign-in email", async () => {
     const user = userEvent.setup();
 
     vi.mocked(accountService.updateProfile).mockResolvedValue({
       ...profile,
-      firstName: "Updated",
-      lastName: "Profile",
+      displayName: "Hadi",
     });
 
-    render(<Account />);
+    render(<MemoryRouter initialEntries={["/account"]}><Account /></MemoryRouter>);
 
-    const firstName = await screen.findByLabelText(/first name/i);
+    const displayName = await screen.findByLabelText(/display name/i);
 
-    const lastName = screen.getByLabelText(/last name/i);
-
-    await user.clear(firstName);
-    await user.type(firstName, "  Updated  ");
-
-    await user.clear(lastName);
-    await user.type(lastName, "  Profile  ");
+    await user.clear(displayName);
+    await user.type(displayName, "Hadi");
 
     await user.click(
       screen.getByRole("button", {
@@ -106,8 +144,7 @@ describe("Account Profile page", () => {
 
     await waitFor(() => {
       expect(accountService.updateProfile).toHaveBeenCalledExactlyOnceWith({
-        firstName: "Updated",
-        lastName: "Profile",
+        displayName: "Hadi",
       });
     });
 
@@ -115,20 +152,17 @@ describe("Account Profile page", () => {
       await screen.findByText("Your profile has been updated successfully."),
     ).toBeInTheDocument();
 
-    expect(screen.getByLabelText(/first name/i)).toHaveValue("Updated");
-
-    expect(screen.getByLabelText(/last name/i)).toHaveValue("Profile");
+    expect(screen.getByText("account@example.com")).toBeInTheDocument();
   });
-
-  it("rejects empty or whitespace-only names", async () => {
+  it("rejects an empty or whitespace-only display name", async () => {
     const user = userEvent.setup();
 
-    render(<Account />);
+    render(<MemoryRouter initialEntries={["/account"]}><Account /></MemoryRouter>);
 
-    const firstName = await screen.findByLabelText(/first name/i);
+    const displayName = await screen.findByLabelText(/display name/i);
 
-    await user.clear(firstName);
-    await user.type(firstName, "   ");
+    await user.clear(displayName);
+    await user.type(displayName, "   ");
 
     expect(
       screen.getByRole("button", {
@@ -142,12 +176,12 @@ describe("Account Profile page", () => {
   it("resets unsaved profile changes", async () => {
     const user = userEvent.setup();
 
-    render(<Account />);
+    render(<MemoryRouter initialEntries={["/account"]}><Account /></MemoryRouter>);
 
-    const firstName = await screen.findByLabelText(/first name/i);
+    const displayName = await screen.findByLabelText(/display name/i);
 
-    await user.clear(firstName);
-    await user.type(firstName, "Unsaved");
+    await user.clear(displayName);
+    await user.type(displayName, "Unsaved");
 
     await user.click(
       screen.getByRole("button", {
@@ -155,7 +189,7 @@ describe("Account Profile page", () => {
       }),
     );
 
-    expect(firstName).toHaveValue("Test");
+    expect(displayName).toHaveValue("Test User");
 
     expect(accountService.updateProfile).not.toHaveBeenCalled();
   });
@@ -167,12 +201,12 @@ describe("Account Profile page", () => {
       new Error("Request failed"),
     );
 
-    render(<Account />);
+    render(<MemoryRouter initialEntries={["/account"]}><Account /></MemoryRouter>);
 
-    const firstName = await screen.findByLabelText(/first name/i);
+    const displayName = await screen.findByLabelText(/display name/i);
 
-    await user.clear(firstName);
-    await user.type(firstName, "Unsaved");
+    await user.clear(displayName);
+    await user.type(displayName, "Unsaved");
 
     await user.click(
       screen.getByRole("button", {
@@ -183,7 +217,7 @@ describe("Account Profile page", () => {
     expect(await screen.findByText("Unable to update your profile. Please try again."),
     );
 
-    expect(firstName).toHaveValue("Unsaved");
+    expect(displayName).toHaveValue("Unsaved");
 
     expect(
       screen.getByRole("button", {
@@ -202,5 +236,9 @@ vi.mock("../../components/account/AccountSecurityActivityPanel", () => ({
 }));
 
 vi.mock("../../components/account/AccountMfaPanel", () => ({
+  default: () => null,
+}));
+
+vi.mock("../../components/account/AccountConnectedAccountsPanel", () => ({
   default: () => null,
 }));

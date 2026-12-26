@@ -1,5 +1,6 @@
-﻿import { useState } from "react";
-import { AlertTriangle } from "lucide-react";
+import Modal from "../ui/Modal";
+import { useState } from "react";
+import { AlertTriangle, Eye, EyeOff } from "lucide-react";
 import { isAxiosError } from "axios";
 
 import Button from "../ui/Button";
@@ -46,8 +47,15 @@ function getErrorMessage(error: unknown): string {
   return "Unable to deactivate your account. Please try again.";
 }
 
-export default function AccountDeactivationPanel() {
+interface AccountDeactivationPanelProps {
+  onClose?: () => void;
+}
+
+export default function AccountDeactivationPanel({
+  onClose,
+}: AccountDeactivationPanelProps = {}) {
   const [password, setPassword] = useState("");
+  const [passwordVisible, setPasswordVisible] = useState(false);
   const [code, setCode] = useState("");
   const [useRecoveryCode, setUseRecoveryCode] = useState(false);
 
@@ -96,8 +104,9 @@ export default function AccountDeactivationPanel() {
     }
   }
 
-  return (
-    <section className="nf-surface space-y-5 border-l-4 border-red-500 p-5 sm:p-6">
+  const panelContent = (
+    <section className={onClose ? "space-y-5" : "nf-surface space-y-5 border-l-4 border-red-500 p-5 sm:p-6"}>
+      {!onClose && (
       <header className="flex items-center gap-3">
         <AlertTriangle size={23} className="text-red-500" />
 
@@ -111,6 +120,7 @@ export default function AccountDeactivationPanel() {
           </p>
         </div>
       </header>
+      )}
 
       <div className="space-y-2">
         <p className="nf-text-secondary text-sm">
@@ -139,17 +149,29 @@ export default function AccountDeactivationPanel() {
           Confirm your password
         </label>
 
+        <div className="relative">
         <input
           id="deactivation-password"
-          type="password"
+          type={passwordVisible ? "text" : "password"}
           autoComplete="current-password"
           value={password}
           onChange={(event) => setPassword(event.target.value)}
           maxLength={256}
           disabled={busy}
-          className="nf-input w-full"
+          className="nf-input w-full pr-12"
           placeholder="Enter your current password"
         />
+          <button
+            type="button"
+            aria-label={passwordVisible ? "Hide password" : "Show password"}
+            aria-controls="deactivation-password"
+            disabled={busy}
+            className="nf-focusable nf-text-muted absolute inset-y-0 right-0 flex items-center px-3"
+            onClick={() => setPasswordVisible((current) => !current)}
+          >
+            {passwordVisible ? <EyeOff size={18} /> : <Eye size={18} />}
+          </button>
+        </div>
       </div>
 
       <div className="space-y-3">
@@ -219,5 +241,20 @@ export default function AccountDeactivationPanel() {
         }}
       />
     </section>
+  );
+
+  if (!onClose) return panelContent;
+
+  return (
+    <Modal
+      open
+      size="md"
+      title="Deactivate account"
+      description="Verify your identity before continuing."
+      disableClose={busy || confirmationOpen}
+      onClose={onClose}
+    >
+      {panelContent}
+    </Modal>
   );
 }

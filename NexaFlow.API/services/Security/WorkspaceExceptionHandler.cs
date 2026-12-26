@@ -4,9 +4,12 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace NexaFlow.API.Services.Security;
 
-public sealed class WorkspaceExceptionHandler : IExceptionHandler{
-    public async ValueTask<bool> TryHandleAsync(HttpContext context,Exception exception,CancellationToken cancellationToken){
-        if (exception is not BadHttpRequestException error || error.StatusCode is not (400 or 401 or 403)){
+public sealed class WorkspaceExceptionHandler : IExceptionHandler
+{
+    public async ValueTask<bool> TryHandleAsync(HttpContext context, Exception exception, CancellationToken cancellationToken)
+    {
+        if (exception is not BadHttpRequestException error || error.StatusCode is not (400 or 401 or 403))
+        {
             return false;
         }
 
@@ -15,9 +18,11 @@ public sealed class WorkspaceExceptionHandler : IExceptionHandler{
 
         context.Response.StatusCode = error.StatusCode;
 
-        var problem = new ProblemDetails{
+        var problem = new ProblemDetails
+        {
             Status = error.StatusCode,
-            Title = error.StatusCode switch{
+            Title = error.StatusCode switch
+            {
                 400 => "Bad Request",
                 401 => "Unauthorized",
                 403 => "Forbidden",

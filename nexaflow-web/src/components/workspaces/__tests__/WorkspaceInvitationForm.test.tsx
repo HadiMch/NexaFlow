@@ -61,7 +61,9 @@ describe("WorkspaceInvitationForm", () => {
     });
 
     expect(screen.getByRole("status"))
-      .toHaveTextContent("Invitation request received.");
+      .toHaveTextContent(
+        "Invitation request submitted for member@example.com. The invitation will be sent by email if eligible. Ask the recipient to check their inbox or spam folder.",
+      );
 
     expect(screen.getByRole("textbox"))
       .toHaveValue("");

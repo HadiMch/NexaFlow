@@ -1,4 +1,4 @@
-﻿namespace NexaFlow.API.DTOs.Workspaces;
+namespace NexaFlow.API.DTOs.Workspaces;
 
 public sealed record WorkspaceOwnershipTransferDto(
     Guid Id,
@@ -8,4 +8,5 @@ public sealed record WorkspaceOwnershipTransferDto(
     string RecipientUserId,
     DateTime CreatedAt,
     DateTime ExpiresAt,
-    bool IsExpired);
+    bool IsExpired,
+    string? RecipientEmail = null);

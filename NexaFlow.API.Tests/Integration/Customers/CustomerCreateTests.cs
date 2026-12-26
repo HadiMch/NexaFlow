@@ -6,15 +6,18 @@ using NexaFlow.API.Models;
 
 namespace NexaFlow.API.Tests.Integration.Customers;
 
-public class CustomerCreateTests{
-    private static CreateCustomerDto ValidDto() => new(){
+public class CustomerCreateTests
+{
+    private static CreateCustomerDto ValidDto() => new()
+    {
         Name = "Test Customer",
         Email = "customer@example.com",
         Phone = "76999999"
     };
 
     [Fact]
-    public async Task CreateCustomer_ValidData_ReturnsCreated(){
+    public async Task CreateCustomer_ValidData_ReturnsCreated()
+    {
         await using var fixture = await CustomerWorkspaceFixture.CreateAsync();
 
         var dto = ValidDto();
@@ -32,7 +35,8 @@ public class CustomerCreateTests{
     }
 
     [Fact]
-    public async Task CreateCustomer_InvalidEmail_ReturnsBadRequest(){
+    public async Task CreateCustomer_InvalidEmail_ReturnsBadRequest()
+    {
         await using var fixture = await CustomerWorkspaceFixture.CreateAsync();
 
         var dto = ValidDto();
@@ -43,7 +47,8 @@ public class CustomerCreateTests{
     }
 
     [Fact]
-    public async Task CreateCustomer_EmptyName_ReturnsBadRequest(){
+    public async Task CreateCustomer_EmptyName_ReturnsBadRequest()
+    {
         await using var fixture = await CustomerWorkspaceFixture.CreateAsync();
 
         var dto = ValidDto();

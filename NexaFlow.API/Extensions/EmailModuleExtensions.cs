@@ -18,7 +18,34 @@ public static class EmailModuleExtensions
             .Bind(configuration.GetSection(EmailOptions.SectionName))
             .ValidateOnStart();
 
-        services.AddScoped<IEmailSender, SmtpEmailSender>();
+        services.AddScoped<SmtpEmailSender>();
+
+        services.AddHttpClient<GmailApiEmailSender>(client =>
+        {
+            client.Timeout = Timeout.InfiniteTimeSpan;
+            client.MaxResponseContentBufferSize = 65536;
+        })
+        .ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler
+        {
+            AllowAutoRedirect = false,
+            UseCookies = false
+        })
+        .RemoveAllLoggers();
+
+        services.AddScoped<IEmailSender>(provider =>
+        {
+            var options = provider.GetRequiredService<IOptions<EmailOptions>>().Value;
+
+            if (string.Equals(
+                options.Transport,
+                EmailOptions.GmailApiTransport,
+                StringComparison.OrdinalIgnoreCase))
+            {
+                return provider.GetRequiredService<GmailApiEmailSender>();
+            }
+
+            return provider.GetRequiredService<SmtpEmailSender>();
+        });
 
         return services;
     }

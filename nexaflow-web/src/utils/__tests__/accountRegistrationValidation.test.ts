@@ -1,4 +1,4 @@
-﻿import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 
 import {
   isValidRegistrationEmail,
@@ -57,16 +57,16 @@ describe("registration password validation", () => {
 
 describe("registration workspace validation", () => {
   it.each([
+    "",
+    " ",
     "My Workspace",
     " My Workspace ",
     "a".repeat(120),
-  ])("accepts valid workspace name", (name) => {
+  ])("accepts valid or omitted workspace name", (name) => {
     expect(isValidRegistrationWorkspaceName(name)).toBe(true);
   });
 
   it.each([
-    "",
-    " ",
     "a".repeat(121),
     "Workspace\nName",
     "Workspace\u0000",
@@ -77,6 +77,7 @@ describe("registration workspace validation", () => {
 
 describe("registration request validation", () => {
   const validRequest = {
+    displayName: "Example User",
     email: "person@example.com",
     password: "StrongPassword123!",
     confirmPassword: "StrongPassword123!",
@@ -112,7 +113,7 @@ describe("registration request validation", () => {
   it("rejects invalid workspace name", () => {
     expect(isValidRegistrationRequest({
       ...validRequest,
-      workspaceName: "",
+      workspaceName: "A".repeat(121),
     })).toBe(false);
   });
 });

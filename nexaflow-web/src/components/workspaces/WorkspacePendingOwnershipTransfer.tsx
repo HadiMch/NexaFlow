@@ -26,7 +26,7 @@ export default function WorkspacePendingOwnershipTransfer({
   const expired = transfer.isExpired;
 
   return (
-    <div className="space-y-3">
+    <div className="workspace-transfer-pending space-y-3">
       <p className="nf-text-primary text-sm font-semibold">
         {expired
           ? "Ownership transfer expired"
@@ -34,7 +34,7 @@ export default function WorkspacePendingOwnershipTransfer({
       </p>
 
       <p className="nf-text-secondary break-all text-sm">
-        Recipient: {recipientEmail ?? transfer.recipientUserId}
+        Recipient: {recipientEmail ?? transfer.recipientEmail ?? "Recipient unavailable"}
       </p>
 
       <p className="nf-text-muted text-xs">

@@ -1,4 +1,4 @@
-﻿import type { ReactNode } from "react";
+import type { ReactNode } from "react";
 
 import AuthProvider from "../AuthProvider";
 
@@ -6,10 +6,10 @@ import type {
   AuthenticatedUser,
 } from "../../services/authService";
 
-export const workspaceId =
+const workspaceId =
   "11111111-1111-4111-8111-111111111111";
 
-export const sessionId =
+const sessionId =
   "1234567890abcdef1234567890abcdef";
 
 export function makeUser(

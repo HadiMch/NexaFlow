@@ -1,0 +1,2077 @@
+.nf-auth-page {
+  isolation: isolate;
+  overflow-x: clip;
+}
+
+.nf-auth-atmosphere {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse at 8% 8%, var(--nf-primary-soft), transparent 34%),
+    radial-gradient(ellipse at 92% 88%, var(--nf-primary-soft), transparent 32%);
+  opacity: 0.72;
+}
+
+.nf-auth-header {
+  position: relative;
+  z-index: 1;
+  min-height: 64px;
+}
+
+.nf-auth-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  flex-shrink: 0;
+}
+
+.nf-auth-brand-mark {
+  display: inline-flex;
+  width: 46px;
+  height: 46px;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--nf-border);
+  border-radius: 14px;
+  background: var(--nf-primary-soft);
+  color: var(--nf-primary-text);
+  box-shadow: 0 7px 20px color-mix(in srgb, var(--nf-primary) 13%, transparent);
+}
+
+.nf-auth-brand-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.nf-auth-brand-name {
+  color: var(--nf-text);
+  font-size: 19px;
+  font-weight: 750;
+  letter-spacing: -0.045em;
+  line-height: 1.2;
+}
+
+.nf-auth-brand-caption {
+  color: var(--nf-text-muted);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.015em;
+}
+
+.nf-auth-main {
+  position: relative;
+  z-index: 0;
+  padding-top: clamp(8px, 1.5vh, 16px);
+  padding-bottom: clamp(20px, 3vh, 30px);
+}
+
+.nf-auth-content {
+  margin-inline: auto;
+}
+
+.nf-auth-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  position: relative;
+  z-index: 1;
+  line-height: 1.4;
+  white-space: nowrap;
+}
+
+.nf-auth-page input {
+  border-color: color-mix(
+    in srgb,
+    var(--nf-border) 75%,
+    var(--nf-text-muted)
+  );
+}
+
+.nf-auth-about-trigger {
+  min-height: 48px;
+  padding-inline: 18px;
+  font-size: 15px;
+  border-color: var(--nf-border);
+  background: var(--nf-surface);
+  color: var(--nf-text);
+  transition:
+    background 160ms ease,
+    border-color 160ms ease,
+    transform 160ms ease;
+}
+
+.nf-auth-about-trigger:hover {
+  background: var(--nf-primary-soft);
+  border-color: var(--nf-primary);
+}
+
+.nf-auth-about-trigger:active {
+  transform: translateY(1px);
+}
+
+.nf-auth-about-drawer {
+  position: fixed;
+  inset-block: 0;
+  inset-inline-start: 0;
+  margin: 0;
+  padding: 0;
+  width: min(92vw, 560px);
+  max-width: 100vw;
+  height: 100dvh;
+  max-height: 100dvh;
+  border: 0;
+  border-inline-end: 1px solid var(--nf-border);
+  border-radius: 0;
+  background: var(--nf-surface);
+  color: var(--nf-text);
+  box-shadow: 20px 0 70px rgba(0, 0, 0, 0.18);
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+
+.nf-auth-about-drawer[open] {
+  display: block;
+  animation: nf-auth-drawer-enter 220ms ease-out;
+}
+
+.nf-auth-about-drawer::backdrop {
+  background: rgba(8, 15, 30, 0.48);
+  backdrop-filter: blur(3px);
+}
+
+.nf-auth-about-content {
+  display: flex;
+  min-height: 100%;
+  flex-direction: column;
+  padding: clamp(22px, 5vw, 34px);
+}
+
+.nf-auth-about-close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--nf-border);
+  background: var(--nf-background);
+  color: var(--nf-text);
+  transition: background 160ms ease, border-color 160ms ease;
+}
+
+.nf-auth-about-close:hover {
+  background: var(--nf-primary-soft);
+  border-color: var(--nf-primary);
+}
+
+.nf-auth-about-intro {
+  margin-top: clamp(42px, 8vh, 72px);
+}
+
+.nf-auth-about-eyebrow {
+  color: var(--nf-primary-text);
+  font-size: 11px;
+  font-weight: 750;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+}
+
+.nf-auth-about-title {
+  margin-top: 18px;
+  color: var(--nf-text);
+  font-size: clamp(36px, 7vw, 48px);
+  font-weight: 800;
+  letter-spacing: -0.055em;
+  line-height: 1.08;
+}
+
+.nf-auth-about-title span {
+  display: block;
+  color: var(--nf-primary-text);
+}
+
+.nf-auth-about-description {
+  max-width: 360px;
+  margin-top: 20px;
+  color: var(--nf-text-muted);
+  font-size: 14px;
+  line-height: 1.8;
+}
+
+.nf-auth-about-features {
+  display: grid;
+  gap: 12px;
+  margin-top: 36px;
+}
+
+.nf-auth-about-feature {
+  display: flex;
+  align-items: flex-start;
+  gap: 15px;
+  padding: 15px;
+  border: 1px solid var(--nf-border);
+  border-radius: 15px;
+  background: var(--nf-background);
+}
+
+.nf-auth-about-feature-icon {
+  display: inline-flex;
+  width: 42px;
+  height: 42px;
+  flex: 0 0 42px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 12px;
+  background: var(--nf-primary-soft);
+  color: var(--nf-primary-text);
+}
+
+.nf-auth-about-copyright {
+  margin-top: auto;
+  padding-top: 36px;
+  color: var(--nf-text-muted);
+  font-size: 11px;
+}
+
+/* External authentication providers */
+
+.nf-auth-provider-button {
+  min-height: 48px;
+  background: var(--nf-surface);
+  color: var(--nf-text);
+  transition:
+    background 160ms ease,
+    border-color 160ms ease,
+    transform 160ms ease,
+    box-shadow 160ms ease;
+}
+
+.nf-auth-provider-button:hover:not(:disabled) {
+  background: var(--nf-background);
+  border-color: var(--nf-primary);
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.06);
+}
+
+.nf-auth-provider-button:active:not(:disabled) {
+  transform: translateY(0);
+}
+
+.nf-auth-provider-button:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+.nf-focusable:focus-visible {
+  outline: 3px solid var(--nf-primary);
+  outline-offset: 3px;
+}
+
+@keyframes nf-auth-drawer-enter {
+  from {
+    opacity: 0;
+    transform: translateX(-18px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+body:has(.nf-auth-about-drawer[open]) {
+  overflow: hidden;
+}
+
+@media (max-width: 480px) {
+  .nf-auth-header {
+    min-height: 68px;
+    padding-top: 16px;
+    padding-bottom: 16px;
+  }
+
+  .nf-auth-brand {
+    gap: 8px;
+  }
+
+  .nf-auth-brand-mark {
+    width: 39px;
+    height: 39px;
+    border-radius: 12px;
+  }
+
+  .nf-auth-brand-name {
+    font-size: 16px;
+  }
+
+  .nf-auth-brand-caption {
+    font-size: 10px;
+  }
+
+  .nf-auth-about-trigger {
+    min-height: 44px;
+    padding-inline: 14px;
+    font-size: 13px;
+  }
+
+  .nf-auth-footer {
+    gap: 5px;
+    font-size: 10px;
+    white-space: normal;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nf-auth-about-drawer[open] {
+    animation: none;
+  }
+
+  .nf-auth-about-trigger,
+  .nf-auth-about-close,
+  .nf-auth-provider-button {
+    transition: none;
+  }
+
+  .nf-auth-provider-button:hover:not(:disabled) {
+    transform: none;
+  }
+}
+
+/* Login page visual refinement */
+
+.nf-auth-login-heading {
+  margin-inline: auto;
+}
+
+.nf-auth-login-title {
+  color: var(--nf-text);
+  letter-spacing: -0.045em;
+  line-height: 1.15;
+}
+
+.nf-auth-login-card {
+  width: 100%;
+  border-radius: 24px;
+  box-shadow:
+    0 18px 50px color-mix(in srgb, var(--nf-text) 7%, transparent),
+    0 2px 8px color-mix(in srgb, var(--nf-text) 3%, transparent);
+  transition: box-shadow 180ms ease;
+}
+
+.nf-auth-login-form {
+  min-width: 0;
+}
+
+.nf-auth-field-label {
+  display: inline-block;
+  color: var(--nf-text);
+}
+
+.nf-auth-field {
+  min-height: 49px;
+  border-radius: 12px;
+  transition:
+    border-color 150ms ease,
+    box-shadow 150ms ease,
+    background 150ms ease;
+}
+
+.nf-auth-field:hover:not(:disabled) {
+  border-color: var(--nf-primary);
+}
+
+.nf-auth-page .nf-auth-field:focus-visible {
+  border-color: var(--nf-primary);
+  outline: 3px solid var(--nf-primary-text);
+  outline-offset: 3px;
+  box-shadow: 0 0 0 1px var(--nf-background);
+}
+
+.nf-auth-field:disabled {
+  cursor: not-allowed;
+  opacity: 0.65;
+}
+
+.nf-auth-password-toggle {
+  min-width: 44px;
+  justify-content: center;
+  border-radius: 10px;
+  transition: background 150ms ease;
+}
+
+/* Use our accessible custom password toggle instead of the browser's duplicate reveal control. */
+.nf-auth-field[type="password"]::-ms-reveal,
+.nf-auth-field[type="password"]::-ms-clear {
+  display: none;
+}
+
+.nf-auth-password-toggle:hover:not(:disabled) {
+  background: var(--nf-primary-soft);
+}
+
+.nf-auth-remember-option {
+  width: fit-content;
+  min-height: 28px;
+  user-select: none;
+}
+
+.nf-auth-remember-option input {
+  flex: 0 0 16px;
+  cursor: pointer;
+}
+
+.nf-auth-submit {
+  min-height: 50px;
+  border-radius: 13px;
+  transition:
+    transform 150ms ease,
+    box-shadow 150ms ease,
+    opacity 150ms ease;
+}
+
+.nf-auth-submit:hover:not(:disabled) {
+  transform: translateY(-1px);
+  box-shadow: 0 7px 18px color-mix(in srgb, var(--nf-primary) 22%, transparent);
+}
+
+.nf-auth-passkey {
+  min-height: 49px;
+  border-radius: 12px;
+  background: var(--nf-surface);
+  transition:
+    background 150ms ease,
+    border-color 150ms ease;
+}
+
+.nf-auth-passkey:hover:not(:disabled) {
+  background: var(--nf-primary-soft);
+  border-color: var(--nf-primary);
+}
+
+.nf-auth-register-prompt {
+  line-height: 1.7;
+}
+
+@media (max-width: 480px) {
+  .nf-auth-login-card {
+    padding: 22px 18px;
+    border-radius: 20px;
+  }
+
+  .nf-auth-login-heading {
+    margin-bottom: 24px;
+  }
+
+  .nf-auth-login-form {
+    gap: 17px;
+  }
+
+  .nf-auth-field {
+    min-height: 47px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nf-auth-login-card,
+  .nf-auth-field,
+  .nf-auth-password-toggle,
+  .nf-auth-submit,
+  .nf-auth-passkey {
+    transition: none;
+  }
+
+  .nf-auth-submit:hover:not(:disabled) {
+    transform: none;
+  }
+}
+
+/* NexaFlow login professional refinement */
+
+.nf-auth-page {
+  min-height: 100svh;
+}
+
+.nf-auth-header {
+  min-height: 56px;
+  flex: 0 0 auto;
+}
+
+.nf-auth-main {
+  padding-top: 0;
+  padding-bottom: 8px;
+}
+
+.nf-auth-content {
+  width: 100%;
+  max-width: 448px;
+}
+
+.nf-auth-about-trigger {
+  min-height: 48px;
+  border-radius: 13px;
+  font-size: 15px;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+  box-shadow: 0 3px 12px rgba(0, 0, 0, 0.08);
+}
+
+.nf-auth-about-drawer {
+  width: min(94vw, 640px);
+}
+
+.nf-auth-login-heading {
+  margin-bottom: 18px;
+}
+
+.nf-auth-login-title {
+  font-size: clamp(30px, 3vw, 36px);
+  font-weight: 760;
+  letter-spacing: -0.055em;
+  line-height: 1.12;
+}
+
+.nf-auth-login-card {
+  padding: 22px 24px;
+  border-radius: 22px;
+  border-color: color-mix(in srgb, var(--nf-border) 82%, var(--nf-text));
+  box-shadow:
+    0 22px 55px rgba(0, 0, 0, 0.17),
+    0 2px 8px rgba(0, 0, 0, 0.08),
+    inset 0 1px 0 rgba(255, 255, 255, 0.025);
+}
+
+.nf-auth-login-form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.nf-auth-login-form > :not([hidden]) ~ :not([hidden]) {
+  margin-top: 0;
+}
+
+.nf-auth-field {
+  min-height: 46px;
+  border-radius: 11px;
+}
+
+.nf-auth-field-label {
+  font-size: 13px;
+  font-weight: 650;
+}
+
+.nf-auth-remember-option {
+  min-height: 32px;
+  gap: 10px;
+  font-size: 13px;
+  font-weight: 550;
+}
+
+.nf-auth-submit {
+  min-height: 48px;
+  border-radius: 12px;
+  font-size: 14px;
+  font-weight: 650;
+}
+
+.nf-auth-passkey {
+  min-height: 46px;
+  border-radius: 12px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.nf-auth-remembered-button {
+  min-height: 42px;
+  border-color: var(--nf-border);
+  background: transparent;
+  color: var(--nf-primary-text);
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+  transition:
+    background 150ms ease,
+    border-color 150ms ease;
+}
+
+.nf-auth-remembered-button:hover:not(:disabled) {
+  background: var(--nf-primary-soft);
+  border-color: var(--nf-primary);
+  text-decoration: none;
+}
+
+.nf-auth-provider-button {
+  width: 48px;
+  height: 48px;
+  min-height: 48px;
+  border-radius: 14px;
+  background: var(--nf-background);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+}
+
+.nf-auth-provider-button svg {
+  flex-shrink: 0;
+}
+
+.nf-auth-provider-button:hover:not(:disabled) {
+  background: var(--nf-primary-soft);
+  transform: translateY(-2px);
+}
+
+.nf-auth-register-prompt {
+  margin-top: 16px;
+  font-size: 13px;
+}
+
+.nf-auth-footer {
+  flex: 0 0 auto;
+  padding-top: 8px;
+  padding-bottom: 12px;
+  gap: 7px;
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+.nf-auth-page .nf-focusable:focus-visible {
+  outline: 3px solid var(--nf-primary-text);
+  outline-offset: 3px;
+  box-shadow: 0 0 0 2px var(--nf-background);
+}
+
+@media (max-height: 820px) and (min-width: 481px) {
+  .nf-auth-header {
+    min-height: 48px;
+  }
+
+  .nf-auth-main {
+    padding-top: 0;
+    padding-bottom: 3px;
+  }
+
+  .nf-auth-login-heading {
+    margin-bottom: 13px;
+  }
+
+  .nf-auth-login-card {
+    padding: 18px 22px;
+  }
+
+  .nf-auth-login-form {
+    gap: 9px;
+  }
+
+  .nf-auth-field {
+    min-height: 43px;
+  }
+
+  .nf-auth-submit {
+    min-height: 45px;
+  }
+
+  .nf-auth-passkey {
+    min-height: 43px;
+  }
+
+  .nf-auth-remembered-button {
+    min-height: 38px;
+  }
+
+  .nf-auth-provider-button {
+    width: 44px;
+    height: 44px;
+    min-height: 44px;
+  }
+
+  .nf-auth-footer {
+    padding-top: 5px;
+    padding-bottom: 7px;
+  }
+}
+
+@media (max-width: 480px) {
+  .nf-auth-header {
+    min-height: 58px;
+    padding-top: 10px;
+    padding-bottom: 10px;
+  }
+
+  .nf-auth-main {
+    align-items: flex-start;
+    padding-top: 18px;
+    padding-bottom: 20px;
+  }
+
+  .nf-auth-login-heading {
+    margin-bottom: 16px;
+  }
+
+  .nf-auth-login-title {
+    font-size: 29px;
+  }
+
+  .nf-auth-login-card {
+    padding: 20px 18px;
+    border-radius: 19px;
+  }
+
+  .nf-auth-login-form {
+    gap: 12px;
+  }
+
+  .nf-auth-footer {
+    white-space: normal;
+    line-height: 1.6;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nf-auth-remembered-button,
+  .nf-auth-provider-button {
+    transition: none;
+  }
+
+  .nf-auth-provider-button:hover:not(:disabled) {
+    transform: none;
+  }
+}
+/* NexaFlow final login registration emphasis */
+.nf-auth-register-prompt {
+  margin-top: 20px;
+  font-size: 15px;
+  line-height: 1.6;
+}
+
+.nf-auth-register-prompt a {
+  font-size: 15px;
+  font-weight: 750;
+  text-underline-offset: 3px;
+}
+
+/* Unified password recovery experience */
+
+.nf-auth-recovery-card {
+  width: 100%;
+  gap: 1.25rem;
+  padding: clamp(24px, 5vw, 34px);
+  border-radius: 24px;
+  border-color: color-mix(in srgb, var(--nf-border) 82%, var(--nf-text));
+  box-shadow:
+    0 22px 55px rgba(0, 0, 0, 0.14),
+    0 2px 8px rgba(0, 0, 0, 0.06);
+}
+
+.nf-auth-recovery-card h1 {
+  color: var(--nf-text);
+  font-size: clamp(28px, 4vw, 32px);
+  font-weight: 760;
+  letter-spacing: -0.05em;
+  line-height: 1.15;
+}
+
+.nf-auth-recovery-card > p {
+  max-width: 35rem;
+  line-height: 1.7;
+}
+
+.nf-auth-recovery-card form {
+  width: 100%;
+  text-align: left;
+}
+
+.nf-auth-recovery-card input {
+  min-height: 48px;
+  border-radius: 12px;
+}
+
+.nf-auth-recovery-card .nf-button-primary {
+  min-height: 48px;
+  border-radius: 12px;
+}
+
+.nf-auth-recovery-card a {
+  text-underline-offset: 3px;
+}
+
+.nf-auth-recovery-card a:hover {
+  text-decoration: underline;
+}
+
+@media (max-width: 480px) {
+  .nf-auth-recovery-card {
+    padding: 22px 18px;
+    border-radius: 20px;
+  }
+
+  .nf-auth-recovery-card h1 {
+    font-size: 27px;
+  }
+}
+/* NexaFlow registration experience */
+
+.nf-auth-content.nf-auth-content-wide {
+  width: 100%;
+  max-width: 680px;
+}
+
+.nf-registration-heading {
+  margin-bottom: 22px;
+  text-align: center;
+}
+
+.nf-registration-heading h1 {
+  color: var(--nf-text);
+  font-size: clamp(26px, 4vw, 32px);
+  font-weight: 760;
+  letter-spacing: -0.045em;
+  line-height: 1.2;
+}
+
+.nf-registration-heading p {
+  margin-top: 8px;
+  font-size: 13px;
+  line-height: 1.65;
+}
+
+.nf-registration-form {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  min-width: 0;
+}
+
+.nf-registration-section {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 14px;
+  padding: 0 0 18px;
+  border: 0;
+  border-bottom: 1px solid var(--nf-border);
+}
+
+.nf-registration-section .nf-auth-field {
+  min-height: 44px;
+}
+
+.nf-registration-section .nf-auth-password-toggle {
+  min-width: 40px;
+}
+
+.nf-registration-section:last-of-type {
+  padding-bottom: 0;
+  border-bottom: none;
+}
+
+.nf-registration-security-note {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  color: var(--nf-text-muted);
+  font-size: 12px;
+  line-height: 1.6;
+  text-align: center;
+}
+
+.nf-registration-security-note svg {
+  flex-shrink: 0;
+  color: var(--nf-primary-text);
+}
+
+.nf-registration-footer {
+  margin-top: 15px;
+  text-align: center;
+}
+
+.nf-registration-link {
+  color: var(--nf-primary-text);
+  font-size: 13px;
+  font-weight: 650;
+  text-underline-offset: 4px;
+}
+
+.nf-registration-link:hover {
+  text-decoration: underline;
+}
+
+@media (min-width: 481px) {
+  .nf-registration-section [aria-label="Password requirements checklist"] {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 16px;
+  }
+
+  .nf-registration-section [aria-label="Password requirements checklist"] > li {
+    margin: 0;
+  }
+}
+
+@media (max-width: 480px) {
+
+  .nf-registration-heading {
+    margin-bottom: 18px;
+  }
+
+  .nf-registration-form {
+    gap: 16px;
+  }
+
+  .nf-registration-section {
+    gap: 12px;
+    padding-bottom: 16px;
+  }
+}
+
+/* Registration compact refinement */
+
+.nf-auth-page:has(.nf-registration-layout) .nf-auth-about-trigger {
+  font-size: 16px;
+  font-weight: 700;
+  min-height: 48px;
+}
+
+.nf-auth-content.nf-auth-content-wide {
+  max-width: 700px;
+}
+
+.nf-registration-heading {
+  margin-bottom: 18px;
+}
+
+.nf-registration-heading h1 {
+  font-size: clamp(27px, 4vw, 32px);
+}
+
+.nf-registration-form {
+  gap: 13px;
+}
+
+.nf-registration-section {
+  gap: 11px;
+  padding-bottom: 13px;
+}
+
+.nf-registration-password-requirements {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 7px 16px;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.nf-registration-security-note {
+  color: var(--nf-text);
+  font-size: 13px;
+  font-weight: 550;
+}
+
+.nf-registration-security-note svg {
+  width: 19px;
+  height: 19px;
+}
+
+.nf-registration-footer {
+  margin-top: 12px;
+}
+
+.nf-registration-footer .nf-registration-link {
+  font-size: 15px;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+@media (max-height: 900px) and (min-width: 640px) {
+
+  .nf-registration-heading {
+    margin-bottom: 13px;
+  }
+
+  .nf-registration-form {
+    gap: 10px;
+  }
+
+  .nf-registration-section {
+    gap: 9px;
+    padding-bottom: 10px;
+  }
+
+  .nf-registration-section .nf-auth-field {
+    min-height: 42px;
+    padding-top: 8px;
+    padding-bottom: 8px;
+  }
+
+  .nf-registration-footer {
+    margin-top: 9px;
+  }
+}
+
+@media (max-width: 480px) {
+
+  .nf-auth-page:has(.nf-registration-layout) .nf-auth-about-trigger {
+    font-size: 14px;
+    padding-inline: 12px;
+  }
+
+  .nf-registration-password-requirements {
+    gap: 7px 12px;
+  }
+}
+
+/* Registration no-card layout refinement */
+
+.nf-registration-layout {
+  width: 100%;
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 4px 6px 0;
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  border-radius: 0;
+}
+
+.nf-auth-page:has(.nf-registration-layout) .nf-auth-main {
+  align-items: flex-start;
+  padding-top: 10px;
+  padding-bottom: 8px;
+}
+
+.nf-auth-page:has(.nf-registration-layout) .nf-auth-content.nf-auth-content-wide {
+  max-width: 760px;
+}
+
+.nf-auth-page:has(.nf-registration-layout) .nf-auth-footer {
+  padding-top: 6px;
+}
+
+.nf-registration-layout .nf-registration-heading {
+  margin-bottom: 14px;
+}
+
+.nf-registration-layout .nf-registration-heading h1 {
+  font-size: clamp(24px, 3.8vw, 30px);
+}
+
+.nf-registration-layout .nf-registration-form {
+  gap: 10px;
+}
+
+.nf-registration-layout .nf-registration-section {
+  gap: 9px;
+  padding-bottom: 10px;
+}
+
+.nf-registration-layout .nf-registration-footer {
+  margin-top: 10px;
+}
+
+@media (min-width: 900px) {
+  .nf-auth-page:has(.nf-registration-layout) .nf-auth-main {
+    padding-top: 2px;
+  }
+
+  .nf-registration-layout {
+    padding-top: 0;
+  }
+}
+
+@media (max-width: 640px) {
+  .nf-registration-layout {
+    padding-inline: 0;
+  }
+
+  .nf-auth-page:has(.nf-registration-layout) .nf-auth-main {
+    padding-top: 10px;
+  }
+}
+
+/* Registration compact spacing */
+
+.nf-registration-layout .nf-auth-field,
+.nf-registration-layout .nf-input {
+  min-height: 40px;
+}
+
+.nf-registration-layout .nf-registration-password-requirements {
+  font-size: 11.5px;
+  gap: 6px 14px;
+}
+
+.nf-registration-layout .nf-registration-security-note {
+  margin-top: 2px;
+  font-size: 12.5px;
+}
+
+.nf-registration-layout .nf-registration-footer .nf-registration-link {
+  font-size: 14px;
+}
+
+.nf-registration-layout [aria-label="Choose a profile photo"],
+.nf-registration-layout [aria-label="Enlarge profile photo"] {
+  height: 82px;
+  width: 82px;
+}
+
+@media (min-width: 640px) {
+  .nf-registration-layout [aria-label="Choose a profile photo"],
+  .nf-registration-layout [aria-label="Enlarge profile photo"] {
+    height: 88px;
+    width: 88px;
+  }
+}
+
+/* Enterprise registration refinement */
+
+.nf-auth-page:has(.nf-registration-layout) .nf-auth-content {
+  max-width: 680px;
+}
+
+.nf-auth-page:has(.nf-registration-layout) .nf-auth-atmosphere {
+  opacity: 0.32;
+}
+
+.nf-auth-page:has(.nf-registration-layout) .nf-auth-main {
+  align-items: flex-start;
+  padding-top: clamp(12px, 3vh, 36px);
+  padding-bottom: 20px;
+}
+
+.nf-registration-layout {
+  max-width: 680px;
+  padding: 0;
+}
+
+.nf-registration-layout .nf-registration-heading {
+  margin-bottom: 26px;
+}
+
+.nf-registration-layout .nf-registration-heading h1 {
+  font-size: clamp(28px, 4vw, 35px);
+  font-weight: 750;
+  letter-spacing: -0.045em;
+  line-height: 1.2;
+}
+
+.nf-registration-layout .nf-registration-form {
+  gap: 18px;
+}
+
+.nf-registration-layout .nf-registration-section {
+  gap: 14px;
+  padding-bottom: 0;
+  border: none;
+}
+
+.nf-registration-identity-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+}
+
+.nf-registration-photo {
+  margin-bottom: 6px;
+  padding-bottom: 18px;
+  border-bottom: 1px solid var(--nf-border);
+}
+
+.nf-registration-photo [aria-label="Choose a profile photo"],
+.nf-registration-photo [aria-label="Enlarge profile photo"] {
+  width: 78px;
+  height: 78px;
+}
+
+.nf-registration-camera {
+  background: var(--nf-primary);
+}
+
+.nf-registration-layout .nf-auth-field,
+.nf-registration-layout .nf-input {
+  min-height: 46px;
+  border-radius: 9px;
+  background: var(--nf-surface);
+  font-size: 14px;
+}
+
+.nf-registration-layout label {
+  color: var(--nf-text);
+  font-size: 13px;
+  font-weight: 650;
+}
+
+.nf-registration-layout input::placeholder {
+  color: var(--nf-text-muted);
+}
+
+.nf-registration-layout .nf-auth-password-toggle {
+  border-radius: 7px;
+}
+
+.nf-registration-layout .nf-registration-password-requirements {
+  gap: 8px 18px;
+  font-size: 12px;
+}
+
+.nf-registration-layout .nf-auth-submit {
+  min-height: 48px;
+  border-radius: 10px;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.nf-registration-layout .nf-registration-security-note {
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.nf-registration-layout .nf-registration-footer {
+  margin-top: 16px;
+}
+
+.nf-registration-layout .nf-registration-footer .nf-registration-link {
+  font-size: 14px;
+  font-weight: 650;
+}
+
+@media (min-width: 640px) {
+  .nf-registration-identity-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-height: 820px) and (min-width: 640px) {
+  .nf-auth-page:has(.nf-registration-layout) .nf-auth-main {
+    padding-top: 8px;
+    padding-bottom: 10px;
+  }
+
+  .nf-registration-layout .nf-registration-heading {
+    margin-bottom: 20px;
+  }
+
+  .nf-registration-layout .nf-registration-form {
+    gap: 14px;
+  }
+
+  .nf-registration-photo {
+    padding-bottom: 14px;
+  }
+}
+
+@media (max-width: 639px) {
+  .nf-registration-layout .nf-registration-heading {
+    margin-bottom: 20px;
+  }
+
+  .nf-registration-layout .nf-registration-form {
+    gap: 16px;
+  }
+}
+
+/* Minimal circular photo lightbox */
+
+.nf-photo-lightbox {
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  padding: 0;
+  width: fit-content;
+  max-width: none;
+  max-height: none;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  overflow: visible;
+}
+
+.nf-photo-lightbox::backdrop {
+  background: rgba(3, 7, 18, 0.78);
+  backdrop-filter: blur(5px);
+}
+
+.nf-photo-lightbox-image {
+  display: block;
+  width: min(340px, 82vw, 75dvh);
+  aspect-ratio: 1;
+  padding: 0;
+  overflow: hidden;
+  border: none;
+  border-radius: 50%;
+  background: transparent;
+  cursor: zoom-out;
+  box-shadow: none;
+}
+
+.nf-photo-lightbox-image img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 50%;
+}
+
+body:has(.nf-photo-lightbox[open]) {
+  overflow: hidden;
+}
+
+/* NexaFlow enterprise onboarding */
+
+.nf-auth-page:has(.nf-register-enterprise) {
+  background: var(--nf-background);
+}
+
+.nf-auth-page:has(.nf-register-enterprise) .nf-auth-atmosphere {
+  display: none;
+}
+
+.nf-auth-page:has(.nf-register-enterprise) .nf-auth-header {
+  min-height: 72px;
+  padding-inline: clamp(24px, 5vw, 80px);
+  border-bottom: 1px solid var(--nf-border);
+}
+
+.nf-auth-page:has(.nf-register-enterprise) .nf-auth-about-trigger {
+  min-height: 44px;
+  padding-inline: 16px;
+  font-size: 14px;
+  box-shadow: none;
+  border-radius: 8px;
+}
+
+.nf-auth-page:has(.nf-register-enterprise) .nf-auth-main {
+  align-items: stretch;
+  padding: 0;
+}
+
+.nf-auth-page:has(.nf-register-enterprise) .nf-auth-content {
+  width: 100%;
+  max-width: none;
+  margin: 0;
+  display: flex;
+}
+
+.nf-register-enterprise {
+  display: grid;
+  grid-template-columns: minmax(360px, 42%) minmax(0, 1fr);
+  width: 100%;
+}
+
+/* Product introduction */
+
+.nf-register-brand-panel {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  color: #f4f5ff;
+  background:
+    radial-gradient(
+      ellipse at 100% 85%,
+      rgba(99, 73, 214, 0.24),
+      transparent 60%
+    ),
+    linear-gradient(145deg, #10162b, #191c3d);
+  border-inline-end: 1px solid rgba(140, 149, 220, 0.16);
+}
+
+.nf-register-brand-inner {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  max-width: 610px;
+  margin-inline: auto;
+  padding: clamp(32px, 5vw, 72px);
+}
+
+.nf-register-wordmark {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 27px;
+  line-height: 1;
+  font-weight: 750;
+  letter-spacing: -0.055em;
+}
+
+.nf-register-brand-symbol {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border: 1px solid rgba(170, 162, 255, 0.25);
+  border-radius: 12px;
+  background: rgba(143, 124, 255, 0.10);
+  color: #b2a7ff;
+}
+
+.nf-register-brand-intro {
+  margin-top: clamp(30px, 6vh, 65px);
+}
+
+.nf-register-eyebrow {
+  font-size: 10px;
+  font-weight: 750;
+  letter-spacing: 0.17em;
+  color: #aca3f0;
+}
+
+.nf-register-brand-intro h2 {
+  margin-top: 14px;
+  font-size: clamp(34px, 3.5vw, 53px);
+  font-weight: 750;
+  letter-spacing: -0.055em;
+  line-height: 1.13;
+  text-wrap: balance;
+}
+
+.nf-register-brand-intro h2 span {
+  display: block;
+  margin-top: 4px;
+  color: #b1a7ff;
+}
+
+.nf-register-brand-description {
+  max-width: 430px;
+  margin-top: 20px;
+  color: #b7bed5;
+  font-size: 14px;
+  line-height: 1.8;
+}
+
+.nf-register-benefits {
+  display: grid;
+  gap: 24px;
+  margin-top: clamp(28px, 5vh, 48px);
+}
+
+.nf-register-benefit {
+  display: flex;
+  align-items: flex-start;
+  gap: 15px;
+}
+
+.nf-register-benefit-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 44px;
+  height: 44px;
+  border-radius: 10px;
+  background: rgba(159, 151, 255, 0.09);
+  border: 1px solid rgba(159, 151, 255, 0.14);
+  color: #b5a9ff;
+}
+
+.nf-register-benefit h3 {
+  margin-bottom: 4px;
+  font-size: 14px;
+  font-weight: 650;
+  color: #f1f2fc;
+}
+
+.nf-register-benefit p {
+  max-width: 370px;
+  color: #aeb6ce;
+  font-size: 12px;
+  line-height: 1.7;
+}
+
+.nf-register-brand-security {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin-top: 36px;
+  color: #aeb6ce;
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+.nf-register-brand-security svg {
+  color: #b1a7ff;
+  flex-shrink: 0;
+}
+
+.nf-register-decoration {
+  position: absolute;
+  z-index: -1;
+  inset-inline: 0;
+  bottom: -55px;
+  height: 250px;
+  color: #9280ff;
+  pointer-events: none;
+}
+
+.nf-register-decoration svg {
+  width: 100%;
+  height: 100%;
+}
+
+/* Registration form */
+
+.nf-register-form-panel {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  padding: clamp(24px, 4vw, 64px);
+  background: var(--nf-background);
+}
+
+.nf-register-form-panel .nf-registration-layout {
+  width: 100%;
+  max-width: 620px;
+  margin: 0;
+  padding: 0;
+}
+
+.nf-register-form-panel .nf-registration-heading {
+  margin-bottom: 28px;
+  text-align: left;
+}
+
+.nf-register-form-panel .nf-registration-heading h1 {
+  font-size: clamp(29px, 3vw, 38px);
+  font-weight: 760;
+  line-height: 1.15;
+  letter-spacing: -0.05em;
+}
+
+.nf-register-form-panel .nf-registration-form {
+  gap: 20px;
+}
+
+.nf-register-form-panel .nf-registration-section {
+  gap: 15px;
+  padding: 0;
+  border: 0;
+}
+
+.nf-register-form-panel .nf-registration-photo {
+  margin: 0 0 5px;
+  padding-bottom: 22px;
+}
+
+.nf-register-form-panel .nf-registration-photo
+[aria-label="Choose a profile photo"],
+.nf-register-form-panel .nf-registration-photo
+[aria-label="Enlarge profile photo"] {
+  width: 78px;
+  height: 78px;
+}
+
+.nf-register-form-panel .nf-registration-identity-grid {
+  gap: 18px;
+}
+
+.nf-register-form-panel label {
+  color: var(--nf-text);
+  font-size: 13px;
+  font-weight: 650;
+}
+
+.nf-register-form-panel .nf-auth-field,
+.nf-register-form-panel .nf-input {
+  min-height: 48px;
+  border-radius: 8px;
+  background: var(--nf-surface);
+  border-color: color-mix(
+    in srgb,
+    var(--nf-border) 78%,
+    var(--nf-text-muted)
+  );
+  font-size: 14px;
+  transition:
+    border-color 150ms ease,
+    box-shadow 150ms ease;
+}
+
+.nf-register-form-panel .nf-input:hover:not(:disabled) {
+  border-color: var(--nf-text-muted);
+}
+
+.nf-register-form-panel .nf-input:focus-visible {
+  border-color: var(--nf-primary);
+  outline: 2px solid var(--nf-primary-text);
+  outline-offset: 2px;
+}
+
+.nf-register-form-panel .nf-registration-password-requirements {
+  gap: 7px 15px;
+  font-size: 11.5px;
+}
+
+.nf-register-form-panel .nf-auth-submit {
+  min-height: 50px;
+  border-radius: 9px;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.nf-register-form-panel .nf-registration-security-note {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--nf-text);
+}
+
+.nf-register-form-panel .nf-registration-footer {
+  margin-top: 16px;
+}
+
+.nf-register-form-panel .nf-registration-footer .nf-registration-link {
+  font-size: 14px;
+  text-decoration: none;
+}
+
+.nf-register-form-panel .nf-registration-footer .nf-registration-link:hover {
+  text-decoration: underline;
+}
+
+.nf-auth-page:has(.nf-register-enterprise) .nf-auth-footer {
+  padding-block: 12px;
+  border-top: 1px solid var(--nf-border);
+  font-size: 11px;
+}
+
+/* Compact desktop */
+
+@media (max-height: 900px) and (min-width: 1024px) {
+  .nf-auth-page:has(.nf-register-enterprise) .nf-auth-header {
+    min-height: 60px;
+  }
+
+  .nf-register-brand-inner {
+    padding-block: 25px;
+  }
+
+  .nf-register-brand-intro {
+    margin-top: 30px;
+  }
+
+  .nf-register-brand-intro h2 {
+    font-size: clamp(32px, 3.2vw, 45px);
+  }
+
+  .nf-register-benefits {
+    gap: 18px;
+    margin-top: 28px;
+  }
+
+  .nf-register-brand-security {
+    margin-top: 24px;
+  }
+
+  .nf-register-form-panel {
+    padding-block: 22px;
+  }
+
+  .nf-register-form-panel .nf-registration-heading {
+    margin-bottom: 20px;
+  }
+
+  .nf-register-form-panel .nf-registration-form {
+    gap: 14px;
+  }
+
+  .nf-register-form-panel .nf-registration-section {
+    gap: 12px;
+  }
+
+  .nf-register-form-panel .nf-registration-photo {
+    padding-bottom: 14px;
+  }
+
+  .nf-register-form-panel .nf-input,
+  .nf-register-form-panel .nf-auth-field {
+    min-height: 44px;
+  }
+
+  .nf-register-form-panel .nf-registration-footer {
+    margin-top: 12px;
+  }
+}
+
+/* Tablet and mobile */
+
+@media (max-width: 1023px) {
+  .nf-register-enterprise {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .nf-register-brand-panel {
+    display: none;
+  }
+
+  .nf-register-form-panel {
+    padding: 32px 24px;
+  }
+
+  .nf-register-form-panel .nf-registration-layout {
+    max-width: 620px;
+  }
+
+  .nf-register-form-panel .nf-registration-heading {
+    text-align: center;
+  }
+}
+
+@media (max-width: 639px) {
+  .nf-auth-page:has(.nf-register-enterprise) .nf-auth-header {
+    min-height: 60px;
+    padding-inline: 16px;
+    gap: 12px;
+  }
+
+  .nf-register-form-panel {
+    align-items: flex-start;
+    padding: 24px 20px 32px;
+  }
+
+  .nf-register-form-panel .nf-registration-heading {
+    margin-bottom: 24px;
+  }
+
+  .nf-register-form-panel .nf-registration-form {
+    gap: 16px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nf-register-form-panel .nf-input,
+  .nf-register-form-panel .nf-auth-field {
+    transition: none;
+  }
+}
+
+/* Enterprise registration layout correction */
+
+.nf-auth-page:has(.nf-register-enterprise) .nf-auth-main {
+  width: 100%;
+  max-width: none;
+  padding: 0;
+}
+
+.nf-auth-page:has(.nf-register-enterprise)
+.nf-auth-content.nf-auth-content-wide {
+  display: flex;
+  flex: 1 1 auto;
+  width: 100%;
+  max-width: none;
+  min-width: 0;
+  margin: 0;
+}
+
+.nf-register-enterprise {
+  width: 100%;
+  min-width: 0;
+  grid-template-columns: minmax(0, 40%) minmax(0, 60%);
+}
+
+.nf-register-brand-panel,
+.nf-register-form-panel {
+  min-width: 0;
+  width: 100%;
+}
+
+.nf-register-brand-inner {
+  max-width: 580px;
+  padding-inline: clamp(32px, 4vw, 64px);
+}
+
+.nf-register-form-panel {
+  padding-inline: clamp(32px, 5vw, 80px);
+}
+
+.nf-register-form-panel .nf-registration-layout {
+  width: 100%;
+  max-width: 680px;
+  min-width: 0;
+}
+
+@media (max-width: 1100px) {
+  .nf-register-enterprise {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .nf-register-brand-panel {
+    display: none;
+  }
+
+  .nf-register-form-panel {
+    padding: 24px;
+  }
+}
+
+/* Registration immersive layout */
+
+.nf-auth-page:has(.nf-register-enterprise) {
+  min-height: 100dvh;
+}
+
+.nf-auth-page:has(.nf-register-enterprise) .nf-auth-main {
+  flex: 1 1 auto;
+  align-items: stretch;
+  padding: 0;
+}
+
+.nf-register-enterprise {
+  min-height: 100%;
+  align-items: stretch;
+}
+
+.nf-register-form-panel {
+  position: relative;
+  padding-top: 80px;
+  padding-bottom: 36px;
+}
+
+.nf-register-signin-position {
+  position: absolute;
+  top: 26px;
+  right: clamp(24px, 5vw, 80px);
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 9px;
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+.nf-register-signin-position .nf-registration-link {
+  font-size: 16px;
+  font-weight: 750;
+}
+
+.nf-register-brand-panel {
+  border-inline-end: 0;
+}
+
+@media (max-height: 900px) and (min-width: 1101px) {
+  .nf-register-form-panel {
+    padding-top: 64px;
+    padding-bottom: 24px;
+  }
+
+  .nf-register-signin-position {
+    top: 22px;
+  }
+}
+
+@media (max-width: 1100px) {
+  .nf-register-form-panel {
+    padding-top: 76px;
+    padding-bottom: 28px;
+  }
+
+  .nf-register-signin-position {
+    top: 24px;
+    right: 24px;
+  }
+}
+
+@media (max-width: 639px) {
+  .nf-register-signin-position {
+    top: 20px;
+    right: 20px;
+    font-size: 13px;
+  }
+
+  .nf-register-signin-position .nf-registration-link {
+    font-size: 14px;
+  }
+
+  .nf-register-form-panel {
+    padding-top: 68px;
+    padding-inline: 20px;
+  }
+}
+
+/* Interactive profile photo editor */
+
+.nf-register-form-panel .nf-registration-photo
+[aria-label="Choose a profile photo"],
+.nf-register-form-panel .nf-registration-photo
+[aria-label="Enlarge profile photo"] {
+  width: 112px;
+  height: 112px;
+  flex-shrink: 0;
+}
+
+.nf-register-form-panel .nf-registration-photo {
+  padding-bottom: 18px;
+}
+
+.nf-photo-crop-dialog {
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  width: min(460px, calc(100vw - 32px));
+  max-width: none;
+  max-height: calc(100dvh - 32px);
+  padding: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  border: 1px solid var(--nf-border);
+  border-radius: 18px;
+  background: var(--nf-surface);
+  color: var(--nf-text);
+  box-shadow: 0 24px 90px rgba(0, 0, 0, 0.28);
+}
+
+.nf-photo-crop-dialog::backdrop {
+  background: rgba(3, 7, 18, 0.76);
+  backdrop-filter: blur(5px);
+}
+
+.nf-photo-crop-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--nf-border);
+}
+
+.nf-photo-crop-header h2 {
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+}
+
+.nf-photo-crop-body {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 18px;
+  padding: 24px;
+}
+
+.nf-photo-crop-frame {
+  position: relative;
+  isolation: isolate;
+  display: block;
+  width: min(320px, 100%, 52dvh);
+  aspect-ratio: 1;
+  overflow: hidden;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: #ffffff;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+
+.nf-photo-crop-frame:active {
+  cursor: grabbing;
+}
+
+.nf-photo-crop-frame img {
+  position: absolute;
+  display: block;
+  max-width: none;
+  max-height: none;
+  object-fit: fill;
+  pointer-events: none;
+  user-select: none;
+}
+
+.nf-photo-crop-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  flex-shrink: 0;
+  border-radius: 8px;
+  color: var(--nf-text-muted);
+  transition: background 150ms ease;
+}
+
+.nf-photo-crop-icon:hover:not(:disabled) {
+  background: var(--nf-primary-soft);
+  color: var(--nf-text);
+}
+
+.nf-photo-crop-icon:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.nf-photo-crop-zoom {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  gap: 12px;
+}
+
+.nf-photo-crop-zoom input {
+  width: 100%;
+  min-width: 0;
+  height: 24px;
+  accent-color: var(--nf-primary);
+  cursor: pointer;
+}
+
+.nf-photo-crop-tools {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  font-size: 12px;
+  color: var(--nf-text-muted);
+}
+
+.nf-photo-crop-tools button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 8px;
+  border-radius: 6px;
+  color: var(--nf-primary-text);
+  font-weight: 600;
+}
+
+.nf-photo-crop-actions {
+  display: grid;
+  grid-template-columns: 1fr 1.4fr;
+  gap: 12px;
+  padding: 16px 20px;
+  border-top: 1px solid var(--nf-border);
+}
+
+body:has(.nf-photo-crop-dialog[open]) {
+  overflow: hidden;
+}
+
+@media (max-width: 639px) {
+  .nf-register-form-panel .nf-registration-photo
+  [aria-label="Choose a profile photo"],
+  .nf-register-form-panel .nf-registration-photo
+  [aria-label="Enlarge profile photo"] {
+    width: 96px;
+    height: 96px;
+  }
+
+  .nf-photo-crop-body {
+    padding: 18px;
+  }
+}
+
+@media (max-height: 780px) and (min-width: 1101px) {
+  .nf-register-form-panel .nf-registration-form {
+    gap: 11px;
+  }
+
+  .nf-register-form-panel .nf-registration-photo {
+    padding-bottom: 12px;
+  }
+
+  .nf-register-form-panel .nf-registration-heading {
+    margin-bottom: 15px;
+  }
+}

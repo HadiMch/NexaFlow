@@ -20,12 +20,33 @@ public sealed class AccountMfaChallengeIssuanceService(
     UserManager<ApplicationUser> users,
     TimeProvider timeProvider)
 {
-    public async Task<
+    public Task<
         AccountMfaOperationResult<AccountMfaChallengeResult>>
         IssueAsync(
             string userId,
             string? password,
-            CancellationToken ct)
+            CancellationToken ct,
+            bool rememberMe = false) =>
+        IssueCoreAsync(
+            userId, password, ct, rememberMe, requirePassword: true);
+
+    public Task<
+        AccountMfaOperationResult<AccountMfaChallengeResult>>
+        IssueAfterExternalAuthenticationAsync(
+            string userId,
+            bool rememberMe,
+            CancellationToken ct) =>
+        IssueCoreAsync(
+            userId, null, ct, rememberMe, requirePassword: false);
+
+    private async Task<
+        AccountMfaOperationResult<AccountMfaChallengeResult>>
+        IssueCoreAsync(
+            string userId,
+            string? password,
+            CancellationToken ct,
+            bool rememberMe,
+            bool requirePassword)
     {
         if (!options.Value.Enabled)
             return Failure(AccountMfaOperationStatus.Disabled);
@@ -61,8 +82,9 @@ public sealed class AccountMfaChallengeIssuanceService(
                         remainingSeconds);
                 }
 
-                if (!await reauthentication.VerifyPasswordAsync(
-                    account, password))
+                if (requirePassword &&
+                    !await reauthentication.VerifyPasswordAsync(
+                        account, password))
                 {
                     eventWriter.Add(
                         account.Id,
@@ -121,6 +143,7 @@ public sealed class AccountMfaChallengeIssuanceService(
                     UserId = userId,
                     TokenHash = hash,
                     SecurityStamp = account.SecurityStamp,
+                    RememberMe = rememberMe,
                     CreatedAt = now,
                     ExpiresAt =
                         now.Add(AccountMfaSecurity.ChallengeLifetime)

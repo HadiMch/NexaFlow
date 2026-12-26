@@ -1,4 +1,4 @@
-﻿using System.Data;
+using System.Data;
 using Microsoft.EntityFrameworkCore;
 using NexaFlow.API.Data;
 
@@ -29,10 +29,10 @@ internal sealed class WorkspaceMembershipMutationTransaction(
 
         try
         {
-            var ownerLock =
-                new WorkspaceInvitationOwnerLockService(db);
+            var actorLock =
+                new WorkspaceMembershipActorLockService(db);
 
-            if (!await ownerLock.AcquireAsync(
+            if (!await actorLock.AcquireAsync(
                     workspaceId, actorUserId, ct))
             {
                 return rejected;

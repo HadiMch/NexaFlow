@@ -1,13 +1,16 @@
+import type { ReactNode } from "react";
+import AuthLayout from "../auth/AuthLayout";
+
 export default function VerificationLayout({
   children,
 }: {
-  children: React.ReactNode;
+  children: ReactNode;
 }) {
   return (
-    <main className="flex min-h-screen items-center justify-center px-4 py-10">
-      <section className="nf-surface flex w-full max-w-lg flex-col items-center gap-5 p-6 text-center sm:p-8">
+    <AuthLayout>
+      <section className="nf-surface nf-auth-recovery-card flex w-full flex-col items-center text-center">
         {children}
       </section>
-    </main>
+    </AuthLayout>
   );
 }

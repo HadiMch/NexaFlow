@@ -1,4 +1,4 @@
-﻿using System.Security.Claims;
+using System.Security.Claims;
 using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.RateLimiting;
 
@@ -6,8 +6,12 @@ namespace NexaFlow.API.Extensions;
 
 public static class AccountRateLimitingExtensions
 {
+    public const string RememberedSessionPolicy =
+        "account-remembered-sessions";
+
     public const string MfaManagementPolicy =
         "account-mfa-management";
+    public const string PasskeyReadPolicy = "account-passkey-read";
 
     public const string MfaLoginPolicy =
         "account-mfa-login";
@@ -48,11 +52,20 @@ public static class AccountRateLimitingExtensions
         services.AddRateLimiter(options =>
         {
             options.AddPolicy(
+                RememberedSessionPolicy,
+                context => CreateIpPartition(
+                    context,
+                    permitLimit: 20,
+                    window: TimeSpan.FromMinutes(5)));
+
+            options.AddPolicy(
                 MfaManagementPolicy,
                 context => CreatePartition(
                     context,
                     permitLimit: 10,
                     window: TimeSpan.FromMinutes(5)));
+
+            options.AddPolicy(PasskeyReadPolicy, context => CreatePartition(context, permitLimit: 60, window: TimeSpan.FromMinutes(5)));
 
             options.AddPolicy(
                 MfaLoginPolicy,
@@ -60,12 +73,12 @@ public static class AccountRateLimitingExtensions
                     context,
                     permitLimit: 20,
                     window: TimeSpan.FromMinutes(5)));
-options.AddPolicy(
-                PasskeyLoginPolicy,
-                context => CreateIpPartition(
-                    context,
-                    permitLimit: 10,
-                    window: TimeSpan.FromMinutes(5)));
+            options.AddPolicy(
+                            PasskeyLoginPolicy,
+                            context => CreateIpPartition(
+                                context,
+                                permitLimit: 10,
+                                window: TimeSpan.FromMinutes(5)));
 
             options.AddPolicy(
                 RegistrationSubmissionPolicy,

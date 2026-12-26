@@ -13,7 +13,7 @@ internal sealed class AccountRegistrationDeliveryBatchTestHelper
     : IAsyncDisposable
 {
     public AccountRegistrationDeliveryPreparationTestHelper Preparation
-        { get; } = new();
+    { get; } = new();
 
     public TestEmailSender Sender { get; } = new();
 

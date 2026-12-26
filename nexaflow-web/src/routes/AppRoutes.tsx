@@ -13,6 +13,7 @@ const Analytics = lazy(() => import("../pages/Analytics"));
 const AiAssistant = lazy(() => import("../pages/AiAssistant"));
 const Workspaces = lazy(() => import("../pages/Workspaces"));
 const Account = lazy(() => import("../pages/Account"));
+const Security = lazy(() => import("../pages/Security"));
 const ConfirmEmailChange = lazy(
   () => import("../pages/ConfirmEmailChange"),
 );
@@ -175,6 +176,15 @@ export default function AppRoutes() {
               </LazyPage>
             }
           />
+          <Route
+            path="/security"
+            element={
+              <LazyPage>
+                <Security />
+              </LazyPage>
+            }
+          />
+
           <Route path="*" element={<NotFound />} />
         </Route>
       </Route>

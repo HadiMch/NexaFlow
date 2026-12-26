@@ -1,4 +1,4 @@
-﻿namespace NexaFlow.API.Models;
+namespace NexaFlow.API.Models;
 
 public sealed class AccountMfaChallenge
 {
@@ -15,6 +15,8 @@ public sealed class AccountMfaChallenge
     public DateTime CreatedAt { get; set; }
 
     public DateTime ExpiresAt { get; set; }
+
+    public bool RememberMe { get; set; }
 
     public int FailedAttempts { get; set; }
 

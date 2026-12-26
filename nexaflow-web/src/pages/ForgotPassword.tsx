@@ -1,4 +1,4 @@
-﻿import type { FormEvent } from "react";
+import type { FormEvent } from "react";
 
 import { Link } from "react-router";
 import { MailCheck, LockKeyhole } from "lucide-react";
@@ -59,6 +59,7 @@ export default function ForgotPassword() {
               type="email"
               autoComplete="email"
               maxLength={254}
+              className="nf-auth-field"
               required
               value={recovery.email}
               disabled={recovery.submitting}
@@ -68,7 +69,11 @@ export default function ForgotPassword() {
             />
 
             {recovery.error && (
-              <p role="alert" className="text-sm text-red-600 dark:text-red-400">
+              <p
+                role="alert"
+                className="text-sm"
+                style={{ color: "var(--nf-danger)" }}
+              >
                 {recovery.error}
               </p>
             )}

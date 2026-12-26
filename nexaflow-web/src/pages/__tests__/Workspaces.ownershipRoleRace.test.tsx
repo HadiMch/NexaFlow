@@ -1,3 +1,4 @@
+import { MemoryRouter } from "react-router";
 import { act, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
@@ -61,11 +62,11 @@ describe("workspace role response ordering", () => {
       }))
       .mockResolvedValueOnce([updated]);
 
-    const { rerender } = render(<Workspaces />);
+    const { rerender } = render(<MemoryRouter><Workspaces /></MemoryRouter>);
 
     authenticate(updated);
 
-    rerender(<Workspaces />);
+    rerender(<MemoryRouter><Workspaces /></MemoryRouter>);
 
     await screen.findByText("Your role: Admin");
 

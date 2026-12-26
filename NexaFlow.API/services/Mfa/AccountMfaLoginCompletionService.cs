@@ -151,7 +151,7 @@ internal sealed class AccountMfaLoginCompletionService(
                 var session = await sessionCreation.CreateAsync(
                     userId,
                     userAgent,
-                    token);
+                    token, isPersistent: challenge.RememberMe);
 
                 eventWriter.Add(
                     userId,

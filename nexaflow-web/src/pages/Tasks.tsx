@@ -1,3 +1,7 @@
+import useSearchRecordNavigation from "../hooks/useSearchRecordNavigation";
+import searchRecordApi from "../services/api";
+import type { BusinessTask as SearchRecordType } from "../types/businessTask";
+
 import { RefreshCw } from "lucide-react";
 
 import { useTaskWorkspace } from "../hooks/tasks/useTaskWorkspace";
@@ -13,6 +17,23 @@ import Skeleton from "../components/ui/Skeleton";
 
 export default function Tasks() {
   const workspace = useTaskWorkspace();
+
+  useSearchRecordNavigation<SearchRecordType>({
+    loadRecord: async (id, signal) => {
+      const response = await searchRecordApi.get<SearchRecordType>(
+        `/BusinessTasks/${id}`,
+        { signal },
+      );
+
+      return response.data;
+    },
+    openRecord: workspace.openEditForm,
+    blocked:
+      workspace.formOpen ||
+      workspace.formDirty ||
+      workspace.discardOpen ||
+      workspace.saving,
+  });
 
   return (
     <div className="nf-page space-y-6 pb-6">

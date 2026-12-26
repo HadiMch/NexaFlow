@@ -1,4 +1,4 @@
-﻿import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import api from "../api";
 import { accountRegistrationService } from "../accountRegistrationService";
@@ -24,6 +24,7 @@ describe("accountRegistrationService", () => {
 
     const result = await accountRegistrationService.register({
       email: " person@example.com ",
+      displayName: " Example User ",
       password: " StrongPassword123! ",
       confirmPassword: " StrongPassword123! ",
       workspaceName: " My Workspace ",
@@ -33,6 +34,7 @@ describe("accountRegistrationService", () => {
       "/auth/register",
       {
         email: "person@example.com",
+        displayName: "Example User",
         password: " StrongPassword123! ",
         confirmPassword: " StrongPassword123! ",
         workspaceName: "My Workspace",

@@ -1,4 +1,4 @@
-﻿import {
+import {
   afterEach,
   beforeEach,
   describe,
@@ -42,6 +42,11 @@ const operations = [
     endpoint: "/auth/register",
     execute: () =>
       accountRegistrationService.register(registration),
+  },
+  {
+    endpoint: "/auth/register/with-photo",
+    execute: () =>
+      accountRegistrationService.register({ ...registration, profilePhoto: new File(["image"], "profile-photo.jpg", { type: "image/jpeg" }) }),
   },
   {
     endpoint: "/auth/register/confirm",

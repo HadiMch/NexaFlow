@@ -1,4 +1,4 @@
-﻿using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging.Abstractions;
 using NexaFlow.API.Models;
@@ -12,17 +12,12 @@ namespace NexaFlow.API.Tests.Manual.Email;
 [Collection("AccountSecurityNotificationQueue")]
 public sealed class GmailNotificationOutboxSmokeTests
 {
-    [Fact]
+    [ManualSmtpFact("NEXAFLOW_RUN_OUTBOX_SMOKE_TEST")]
     [Trait("Category", "Manual")]
     public async Task NotificationOutbox_DeliversThroughGmail()
     {
-        Assert.True(
-            Environment.GetEnvironmentVariable(
-                "NEXAFLOW_RUN_OUTBOX_SMOKE_TEST") == "1",
-            "Explicit SMTP outbox test activation is required.");
-
         var recipient = Environment.GetEnvironmentVariable(
-            "NEXAFLOW_SMTP_TEST_RECIPIENT");
+                    "NEXAFLOW_SMTP_TEST_RECIPIENT");
 
         Assert.True(
             EmailAddressValidator.IsValid(recipient),

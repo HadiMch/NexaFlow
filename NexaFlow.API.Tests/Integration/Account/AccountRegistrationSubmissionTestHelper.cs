@@ -1,4 +1,4 @@
-﻿using Microsoft.AspNetCore.DataProtection;
+using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -56,6 +56,7 @@ internal sealed class AccountRegistrationSubmissionTestHelper
         return new RegisterRequestDto
         {
             Email = Email,
+            DisplayName = "Registration Test User",
             Password = "Synthetic-registration-password-123!",
             ConfirmPassword = "Synthetic-registration-password-123!",
             WorkspaceName = "Initial workspace"
@@ -103,7 +104,12 @@ internal sealed class AccountRegistrationSubmissionTestHelper
                 db, Tokens, Protector, clock),
             options,
             Microsoft.Extensions.Options.Options.Create(
-                DeliverySettings));
+                DeliverySettings),
+            Microsoft.Extensions.Logging.Abstractions.NullLogger<AccountRegistrationSubmissionService>.Instance,
+            new AlreadyRegisteredNotificationService(
+                db,
+                new AccountSecurityNotificationOutboxWriter(db, clock),
+                clock));
     }
 
 
@@ -209,14 +215,19 @@ internal sealed class AccountRegistrationSubmissionTestHelper
 
     public AccountRegistrationCleanupService CreateCleanup(
         DateTime now,
-        AppDbContext? db = null)
+        AppDbContext? db = null,
+        IAccountProfilePhotoStorage? photoStorage = null)
     {
         return new AccountRegistrationCleanupService(
             db ?? Db,
             Microsoft.Extensions.Options.Options.Create(Settings),
             Microsoft.Extensions.Options.Options.Create(
                 DeliverySettings),
-            new ResendFixedClock(new DateTimeOffset(now)));
+            new ResendFixedClock(new DateTimeOffset(now)),
+            photoStorage ?? scope.ServiceProvider
+                .GetRequiredService<IAccountProfilePhotoStorage>(),
+            Microsoft.Extensions.Logging.Abstractions
+                .NullLogger<AccountRegistrationCleanupService>.Instance);
     }
 
     public async ValueTask DisposeAsync()

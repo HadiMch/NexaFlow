@@ -1,4 +1,4 @@
-﻿import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
@@ -60,7 +60,54 @@ describe("Password reset form", () => {
       expect(input).toHaveAttribute("type", "password");
       expect(input).toHaveAttribute("autocomplete", "new-password");
       expect(input).toHaveAttribute("maxlength", "256");
+      expect(input).toHaveClass("nf-auth-field");
     }
+  });
+
+  it("reveals and conceals each password independently without submitting", async () => {
+    const user = userEvent.setup();
+    renderForm();
+
+    const newPassword = screen.getByLabelText(/^new password/i);
+    const confirmation = screen.getByLabelText(/^confirm new password/i);
+
+    await user.type(newPassword, "SecureRecoveryPassword!2026");
+    await user.type(confirmation, "SecureRecoveryPassword!2026");
+
+    await user.click(
+      screen.getByRole("button", { name: "Show new password" }),
+    );
+
+    expect(newPassword).toHaveAttribute("type", "text");
+    expect(confirmation).toHaveAttribute("type", "password");
+
+    await user.click(
+      screen.getByRole("button", { name: "Show confirmation password" }),
+    );
+
+    expect(newPassword).toHaveAttribute("type", "text");
+    expect(confirmation).toHaveAttribute("type", "text");
+
+    await user.click(
+      screen.getByRole("button", { name: "Hide new password" }),
+    );
+
+    expect(newPassword).toHaveAttribute("type", "password");
+    expect(confirmation).toHaveAttribute("type", "text");
+
+    await user.click(
+      screen.getByRole("button", { name: "Hide confirmation password" }),
+    );
+
+    expect(newPassword).toHaveAttribute("type", "password");
+    expect(confirmation).toHaveAttribute("type", "password");
+
+    expect(newPassword).toHaveValue("SecureRecoveryPassword!2026");
+    expect(confirmation).toHaveValue("SecureRecoveryPassword!2026");
+
+    expect(
+      passwordRecoveryService.confirmPasswordReset,
+    ).not.toHaveBeenCalled();
   });
 
   it("prevents confirmation while passwords differ", async () => {

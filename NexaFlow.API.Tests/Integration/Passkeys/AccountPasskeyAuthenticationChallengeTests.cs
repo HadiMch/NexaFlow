@@ -8,8 +8,10 @@ namespace NexaFlow.API.Tests.Integration.Passkeys;
 
 public sealed class AccountPasskeyAuthenticationChallengeTests
 {
-    [Fact]
-    public async Task Begin_ReturnsChallengeAndPersistsCeremony()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Begin_ReturnsChallengeAndPersistsCeremony(bool rememberMe)
     {
         await using var fixture = new AuthenticationTestFixture(
             enableAccountPasskeys: true);
@@ -20,7 +22,8 @@ public sealed class AccountPasskeyAuthenticationChallengeTests
 
         using var response = await fixture.PostWithCsrfAsync(
             "/api/auth/passkeys/options",
-            csrf);
+            csrf,
+            new { RememberMe = rememberMe });
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
 
@@ -51,6 +54,7 @@ public sealed class AccountPasskeyAuthenticationChallengeTests
             AccountPasskeyCeremonyPurpose.Authentication,
             ceremony.Purpose);
 
+        Assert.Equal(rememberMe, ceremony.RememberMe);
         Assert.Null(ceremony.UserId);
         Assert.Null(ceremony.ConsumedAt);
         Assert.True(ceremony.ExpiresAt > ceremony.CreatedAt);

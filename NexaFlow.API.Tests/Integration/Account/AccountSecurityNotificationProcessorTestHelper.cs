@@ -9,11 +9,12 @@ internal static class AccountSecurityNotificationProcessorTestHelper
     public static AccountSecurityNotificationProcessor CreateProcessor(
         AccountSecurityNotificationClaimTestHelper test,
         IEmailSender? sender = null,
-        NexaFlow.API.Data.AppDbContext? db = null)
+        NexaFlow.API.Data.AppDbContext? db = null,
+        TimeProvider? timeProvider = null)
     {
         db ??= test.Fixture.Db;
 
-        var clock = new FixedClock(new DateTimeOffset(
+        var clock = timeProvider ?? new FixedClock(new DateTimeOffset(
             AccountSecurityNotificationClaimTestHelper.Now));
 
         var options =
@@ -37,7 +38,8 @@ internal static class AccountSecurityNotificationProcessorTestHelper
             new AccountSecurityNotificationMessageFactory(),
             sender ?? test.Fixture.EmailSender,
             clock,
-            NullLogger<AccountSecurityNotificationProcessor>.Instance);
+            NullLogger<AccountSecurityNotificationProcessor>.Instance,
+            db);
     }
 
     private sealed class FixedClock(DateTimeOffset now) : TimeProvider

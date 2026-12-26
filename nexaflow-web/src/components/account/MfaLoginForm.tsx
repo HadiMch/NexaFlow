@@ -83,7 +83,12 @@ export default function MfaLoginForm({
           <div
             role="status"
             aria-live="polite"
-            className="mt-4 rounded-xl border border-amber-400 bg-amber-50 px-4 py-3 text-sm text-amber-900 dark:border-amber-800 dark:bg-amber-950/30 dark:text-amber-200"
+            className="mt-4 rounded-xl border px-4 py-3 text-sm"
+            style={{
+              background: "var(--nf-warning-soft)",
+              borderColor: "var(--nf-warning)",
+              color: "var(--nf-warning)",
+            }}
           >
             <p className="font-semibold">
               Sign-in temporarily locked
@@ -128,7 +133,7 @@ export default function MfaLoginForm({
           style={{
             background: "var(--nf-background)",
             borderColor: "var(--nf-border)",
-            color: "var(--nf-text-primary)",
+            color: "var(--nf-text)",
           }}
         />
       </div>
@@ -136,7 +141,12 @@ export default function MfaLoginForm({
       {(validationError || error) && (
         <div
           role="alert"
-          className="rounded-xl border border-red-300 bg-red-50 px-4 py-3 text-sm text-red-700 dark:border-red-900 dark:bg-red-950/30 dark:text-red-300"
+          className="rounded-xl border px-4 py-3 text-sm"
+          style={{
+            background: "var(--nf-danger-soft)",
+            borderColor: "var(--nf-danger)",
+            color: "var(--nf-danger)",
+          }}
         >
           {validationError || error}
         </div>
@@ -162,7 +172,8 @@ export default function MfaLoginForm({
         type="button"
         disabled={busy}
         onClick={changeMethod}
-        className="nf-focusable block w-full text-center text-sm font-semibold text-indigo-500"
+        className="nf-focusable block w-full text-center text-sm font-semibold hover:underline"
+        style={{ color: "var(--nf-primary-text)" }}
       >
         {useRecoveryCode
           ? "Use authenticator app"

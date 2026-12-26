@@ -11,36 +11,43 @@ using Xunit;
 
 namespace NexaFlow.API.Tests.Integration.Security;
 
-public class WorkspaceRequestMembershipTests{
+public class WorkspaceRequestMembershipTests
+{
     [Fact]
 
-    public async Task ActiveMember_CanAccessOwnWorkspace(){
+    public async Task ActiveMember_CanAccessOwnWorkspace()
+    {
         await VerifyAccessAsync(Scenario.Authorized, expectedAllowed: true);
     }
 
     [Fact]
-    public async Task Member_CannotAccessAnotherWorkspace(){
+    public async Task Member_CannotAccessAnotherWorkspace()
+    {
         await VerifyAccessAsync(Scenario.OtherWorkspace, expectedAllowed: false);
     }
 
     [Fact]
-    public async Task InactiveUser_IsDenied(){
+    public async Task InactiveUser_IsDenied()
+    {
         await VerifyAccessAsync(Scenario.InactiveUser, expectedAllowed: false);
     }
 
     [Fact]
-    public async Task RevokedMembership_IsDenied(){
+    public async Task RevokedMembership_IsDenied()
+    {
         await VerifyAccessAsync(Scenario.RevokedMembership, expectedAllowed: false);
     }
 
-    private enum Scenario{
+    private enum Scenario
+    {
         Authorized,
         OtherWorkspace,
         InactiveUser,
         RevokedMembership
     }
 
-    private static async Task VerifyAccessAsync(Scenario scenario, bool expectedAllowed){
+    private static async Task VerifyAccessAsync(Scenario scenario, bool expectedAllowed)
+    {
 
         using var factory = new NexaFlowWebApplicationFactory();
         using var scope = factory.Services.CreateScope();
@@ -51,7 +58,8 @@ public class WorkspaceRequestMembershipTests{
         Assert.Empty(await db.Database.GetPendingMigrationsAsync());
 
         var userId = Guid.NewGuid().ToString("N");
-        var user = new ApplicationUser{
+        var user = new ApplicationUser
+        {
             Id = userId,
             UserName = $"request-test-{userId}",
             NormalizedUserName = $"REQUEST-TEST-{userId}",
@@ -60,15 +68,18 @@ public class WorkspaceRequestMembershipTests{
             IsActive = true
         };
 
-        var workspace = new Workspace{
+        var workspace = new Workspace
+        {
             Name = "Request Test Workspace"
         };
 
-        var otherWorkspace = new Workspace{
+        var otherWorkspace = new Workspace
+        {
             Name = "Other Request Workspace"
         };
 
-        var membership = new WorkspaceMembership{
+        var membership = new WorkspaceMembership
+        {
             User = user,
             Workspace = workspace,
             Role = WorkspaceRole.Member
@@ -81,18 +92,21 @@ public class WorkspaceRequestMembershipTests{
         await db.SaveChangesAsync();
         var accessor = services.GetRequiredService<IHttpContextAccessor>();
 
-        try{
-            if (scenario == Scenario.InactiveUser){
+        try
+        {
+            if (scenario == Scenario.InactiveUser)
+            {
                 user.IsActive = false;
                 await db.SaveChangesAsync();
             }
 
-            if (scenario == Scenario.RevokedMembership){
+            if (scenario == Scenario.RevokedMembership)
+            {
                 db.WorkspaceMemberships.Remove(membership);
                 await db.SaveChangesAsync();
             }
 
-            var selectedWorkspaceId =scenario == Scenario.OtherWorkspace? otherWorkspace.Id: workspace.Id;
+            var selectedWorkspaceId = scenario == Scenario.OtherWorkspace ? otherWorkspace.Id : workspace.Id;
             var identity = new ClaimsIdentity(
                 new[]
                 {
@@ -100,7 +114,8 @@ public class WorkspaceRequestMembershipTests{
                 },
                 "IntegrationTest");
 
-            var httpContext = new DefaultHttpContext{
+            var httpContext = new DefaultHttpContext
+            {
                 User = new ClaimsPrincipal(identity)
             };
 
@@ -109,13 +124,15 @@ public class WorkspaceRequestMembershipTests{
 
             var requestContext = services.GetRequiredService<WorkspaceRequestContext>();
 
-            if (expectedAllowed){
+            if (expectedAllowed)
+            {
                 var result = await requestContext.GetRequiredWorkspaceIdAsync();
 
                 Assert.Equal(selectedWorkspaceId, result);
             }
 
-            else{
+            else
+            {
                 var exception = await Assert.ThrowsAsync<
                         BadHttpRequestException>(
                         () => requestContext.GetRequiredWorkspaceIdAsync());
@@ -123,7 +140,8 @@ public class WorkspaceRequestMembershipTests{
                 Assert.Equal(StatusCodes.Status403Forbidden, exception.StatusCode);
             }
         }
-        finally{
+        finally
+        {
             accessor.HttpContext = null;
 
             // Detach tracked entities to prevent
@@ -134,7 +152,7 @@ public class WorkspaceRequestMembershipTests{
             await db.WorkspaceMemberships.Where(m => m.UserId == userId).ExecuteDeleteAsync();
 
             // Remove only workspaces created by this test.
-            await db.Workspaces.Where(w =>w.Id == workspace.Id || w.Id == otherWorkspace.Id).ExecuteDeleteAsync();
+            await db.Workspaces.Where(w => w.Id == workspace.Id || w.Id == otherWorkspace.Id).ExecuteDeleteAsync();
 
             // Remove only this test's user.
             await db.Users.Where(u => u.Id == userId).ExecuteDeleteAsync();

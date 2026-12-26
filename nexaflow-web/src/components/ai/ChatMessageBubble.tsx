@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Bot, UserRound, Copy, Check, AlertCircle } from "lucide-react";
+import { Bot, UserRound, Copy, Check, AlertCircle, RotateCcw } from "lucide-react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import rehypeHighlight from "rehype-highlight";
@@ -9,11 +9,12 @@ import type { ChatMessage } from "../../types/aiAssistant";
 
 interface ChatMessageBubbleProps {
   message: ChatMessage;
+  onRegenerate?: () => void;
 }
 
 type CopyState = "idle" | "copied" | "error";
 
-export default function ChatMessageBubble({ message }: ChatMessageBubbleProps) {
+export default function ChatMessageBubble({ message, onRegenerate }: ChatMessageBubbleProps) {
   const isUser = message.role === "user";
   const [copyState, setCopyState] = useState<CopyState>("idle");
   const copyTimeout = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -93,7 +94,7 @@ export default function ChatMessageBubble({ message }: ChatMessageBubbleProps) {
               <ReactMarkdown
                 remarkPlugins={[remarkGfm]}
                 rehypePlugins={[rehypeHighlight]}
-                skipHtml
+                skipHtml disallowedElements={["img", "iframe", "object", "embed"]}
               >
                 {message.content}
               </ReactMarkdown>
@@ -130,6 +131,19 @@ export default function ChatMessageBubble({ message }: ChatMessageBubbleProps) {
                   Copy
                 </>
               )}
+            </button>
+          )}
+
+          {!isUser && onRegenerate && (
+            <button
+              type="button"
+              aria-label="Generate an alternative response"
+              title="Generate another answer while preserving the original"
+              onClick={onRegenerate}
+              className="inline-flex items-center gap-1.5 rounded-lg px-2 py-1 text-[11px] font-medium text-slate-500 hover:bg-indigo-50 hover:text-indigo-600 focus-visible:outline-2 focus-visible:outline-indigo-500 dark:text-slate-400 dark:hover:bg-slate-700 dark:hover:text-indigo-300"
+            >
+              <RotateCcw size={13} aria-hidden="true" />
+              Regenerate
             </button>
           )}
         </div>

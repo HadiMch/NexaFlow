@@ -1,4 +1,4 @@
-﻿using System.Net;
+using System.Net;
 using NexaFlow.API.Models;
 using NexaFlow.API.Tests.Integration.Security;
 using static NexaFlow.API.Tests.Integration.Workspaces.WorkspaceMemberRoleTestHelper;
@@ -9,10 +9,11 @@ namespace NexaFlow.API.Tests.Integration.Workspaces;
 public sealed class WorkspaceMemberRemovalSuccessTests
 {
     [Theory]
-    [InlineData(WorkspaceRole.Member)]
-    [InlineData(WorkspaceRole.Admin)]
-    public async Task Owner_CanRemoveMemberOrAdmin(
-        WorkspaceRole targetRole)
+    [InlineData(WorkspaceRole.Owner, WorkspaceRole.Member)]
+    [InlineData(WorkspaceRole.Admin, WorkspaceRole.Member)]
+    [InlineData(WorkspaceRole.Owner, WorkspaceRole.Admin)]
+    public async Task AuthorizedActor_CanRemoveTarget(
+        WorkspaceRole actorRole, WorkspaceRole targetRole)
     {
         await using var fixture = new AuthenticationTestFixture();
         await fixture.AssertDatabaseReadyAsync();
@@ -31,7 +32,17 @@ public sealed class WorkspaceMemberRemovalSuccessTests
         await AddMemberAsync(
             fixture, workspace.Id, target.Id, targetRole);
 
-        var csrf = await LoginAsync(fixture, owner.Email!);
+        var actor = owner;
+
+        if (actorRole == WorkspaceRole.Admin)
+        {
+            actor = await fixture.CreateUserAsync("remove-admin-actor");
+
+            await AddMemberAsync(
+                fixture, workspace.Id, actor.Id, WorkspaceRole.Admin);
+        }
+
+        var csrf = await LoginAsync(fixture, actor.Email!);
 
         using var response = await DeleteAsync(
             fixture, workspace.Id, target.Id, csrf);

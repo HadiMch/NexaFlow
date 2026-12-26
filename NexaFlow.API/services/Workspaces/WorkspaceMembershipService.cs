@@ -63,7 +63,7 @@ public sealed class WorkspaceMembershipService(
                 ct);
     }
 
-    public Task<bool> RemoveMemberAsync(
+    public async Task<bool> RemoveMemberAsync(
         Guid workspaceId,
         string actorUserId,
         string targetUserId,
@@ -72,6 +72,44 @@ public sealed class WorkspaceMembershipService(
         if (!WorkspaceOwnershipTransferValidation.IsValidRequest(
                 workspaceId, actorUserId, targetUserId))
         {
+            return false;
+        }
+
+        var expectedRole = await db.WorkspaceMemberships
+            .AsNoTracking()
+            .Where(member =>
+                member.WorkspaceId == workspaceId &&
+                member.UserId == actorUserId &&
+                member.User.IsActive &&
+                member.Workspace.LifecycleStatus ==
+                    WorkspaceLifecycleStatus.Active)
+            .Select(member => (WorkspaceRole?)member.Role)
+            .SingleOrDefaultAsync(ct);
+
+        if (expectedRole is not (WorkspaceRole.Owner or WorkspaceRole.Admin))
+        {
+            return false;
+        }
+
+        return await new WorkspaceMembershipMutationTransaction(db)
+            .ExecuteAsync(
+                workspaceId,
+                actorUserId,
+                () => new WorkspaceMembershipRemovalService(db, timeProvider).RemoveMemberCoreAsync(
+                    workspaceId, actorUserId, targetUserId, expectedRole.Value, ct),
+                false,
+                ct);
+    }
+
+
+    public Task<bool> LeaveWorkspaceAsync(
+        Guid workspaceId,
+        string actorUserId,
+        CancellationToken ct)
+    {
+        if (workspaceId == Guid.Empty ||
+            !WorkspaceOwnershipTransferValidation.IsValidUserId(actorUserId))
+        {
             return Task.FromResult(false);
         }
 
@@ -79,10 +117,32 @@ public sealed class WorkspaceMembershipService(
             .ExecuteAsync(
                 workspaceId,
                 actorUserId,
-                () => new WorkspaceMembershipRemovalService(db, timeProvider).RemoveMemberCoreAsync(
-                    workspaceId, actorUserId, targetUserId, ct),
+                async () =>
+                {
+                    var deleted = await db.WorkspaceMemberships
+                        .Where(member =>
+                            member.WorkspaceId == workspaceId &&
+                            member.UserId == actorUserId &&
+                            member.User.IsActive &&
+                            member.Workspace.LifecycleStatus ==
+                                WorkspaceLifecycleStatus.Active &&
+                            (member.Role == WorkspaceRole.Member ||
+                             member.Role == WorkspaceRole.Admin))
+                        .ExecuteDeleteAsync(ct);
+
+                    if (deleted != 1)
+                    {
+                        return false;
+                    }
+
+                    await new WorkspaceOwnershipTransferMembershipInvalidationService(
+                            db, timeProvider)
+                        .CancelForRemovedMemberAsync(
+                            workspaceId, actorUserId, actorUserId, ct);
+
+                    return true;
+                },
                 false,
                 ct);
     }
-
 }

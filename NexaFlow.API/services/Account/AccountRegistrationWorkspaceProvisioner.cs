@@ -1,4 +1,4 @@
-﻿using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
 using NexaFlow.API.Data;
 using NexaFlow.API.Models;
 
@@ -53,6 +53,7 @@ public sealed class AccountRegistrationWorkspaceProvisioner(
             WorkspaceId = workspace.Id,
             UserId = user.Id,
             Role = WorkspaceRole.Owner,
+            NormalizedWorkspaceName = NexaFlow.API.Services.Workspaces.WorkspaceNameNormalizer.Normalize(workspace.Name),
             CreatedAt = now
         };
 

@@ -1,4 +1,6 @@
-import { useCallback, useEffect, useState } from "react";
+import Modal from "../ui/Modal";
+import axios from "axios";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Fingerprint, Plus, RefreshCw, Trash2 } from "lucide-react";
 
 import Button from "../ui/Button";
@@ -20,7 +22,13 @@ function formatDate(value: string | null): string {
   }).format(date);
 }
 
-export default function AccountPasskeysPanel() {
+interface AccountPasskeysPanelProps {
+  onCountChange?: (count: number | null) => void;
+}
+
+export default function AccountPasskeysPanel({
+  onCountChange,
+}: AccountPasskeysPanelProps = {}) {
   const [passkeys, setPasskeys] = useState<PasskeySummary[]>([]);
   const [name, setName] = useState("");
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -28,50 +36,58 @@ export default function AccountPasskeysPanel() {
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [loadError, setLoadError] = useState(false);
   const [success, setSuccess] = useState("");
   const [pendingRevocation, setPendingRevocation] = useState<PasskeySummary | null>(null);
+  const requestSequence = useRef(0);
+
+  useEffect(() => {
+    onCountChange?.(
+      loading || loadError ? null : passkeys.length,
+    );
+  }, [loading, error, passkeys.length, onCountChange, loadError]);
+
+  const [enrollmentOpen, setEnrollmentOpen] = useState(false);
 
   const supported = accountPasskeyService.isSupported();
 
   const reload = useCallback(async () => {
+    const requestId = ++requestSequence.current;
+
     setLoading(true);
     setError("");
+    setLoadError(false);
 
     try {
-      setPasskeys(await accountPasskeyService.list());
-    } catch {
-      setError("Unable to load your passkeys. Please try again.");
+      const items = await accountPasskeyService.list();
+
+      if (requestId !== requestSequence.current) return;
+
+      setPasskeys(items);
+    } catch (requestError) {
+      if (requestId !== requestSequence.current) return;
+
+      if (!axios.isCancel(requestError)) {
+        setLoadError(true);
+        setError("Unable to load your passkeys. Please try again.");
+      }
     } finally {
-      setLoading(false);
+      if (requestId === requestSequence.current) {
+        setLoading(false);
+      }
     }
   }, []);
 
   useEffect(() => {
-    let active = true;
-
-    accountPasskeyService
-      .list()
-      .then((items) => {
-        if (active) {
-          setPasskeys(items);
-        }
-      })
-      .catch(() => {
-        if (active) {
-          setError("Unable to load your passkeys. Please try again.");
-        }
-      })
-      .finally(() => {
-        if (active) {
-          setLoading(false);
-        }
-      });
+    const timer = window.setTimeout(() => {
+      void reload();
+    }, 0);
 
     return () => {
-      active = false;
+      window.clearTimeout(timer);
+      requestSequence.current += 1;
     };
-  }, []);
-
+  }, [reload]);
   async function enroll() {
     if (busy || !name.trim()) return;
 
@@ -191,7 +207,7 @@ export default function AccountPasskeysPanel() {
         <p role="status" className="nf-text-muted text-sm">
           Loading registered passkeys...
         </p>
-      ) : (
+      ) : loadError ? null : (
         <div className="space-y-3">
           {passkeys.length === 0 ? (
             <p className="nf-text-muted text-sm">
@@ -201,9 +217,9 @@ export default function AccountPasskeysPanel() {
             passkeys.map((passkey) => (
               <div
                 key={passkey.id}
-                className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-(--nf-border) p-4"
+                className="nf-security-credential-row"
               >
-                <div className="min-w-0 space-y-1">
+                <div className="nf-security-row-content space-y-1">
                   <p className="nf-text-primary font-semibold">
                     {passkey.name}
                   </p>
@@ -260,7 +276,7 @@ export default function AccountPasskeysPanel() {
                   Rename
                 </Button>
 
-                <Button
+                <Button className="nf-security-danger"
                   variant="outline"
                   disabled={busy}
                   onClick={() => setPendingRevocation(passkey)}
@@ -270,11 +286,12 @@ export default function AccountPasskeysPanel() {
                 </Button>
 
                 {pendingRevocation?.id === passkey.id && (
-                  <div
-                    role="alertdialog"
-                    aria-modal="false"
-                    aria-label="Confirm passkey revocation"
-                    className="w-full rounded-xl border border-red-300 p-4 dark:border-red-800"
+                  <Modal
+                    open
+                    size="md"
+                    title="Confirm passkey revocation"
+                    disableClose={busy}
+                    onClose={() => setPendingRevocation(null)}
                   >
                     <p className="nf-text-primary text-sm font-semibold">
                       Revoke {passkey.name}?
@@ -282,14 +299,7 @@ export default function AccountPasskeysPanel() {
                     <p className="nf-text-muted mt-1 text-sm">
                       This device will no longer be able to sign in using this passkey.
                     </p>
-                    <div className="mt-3 flex flex-wrap gap-2">
-                      <Button
-                        disabled={busy}
-                        loading={busy}
-                        onClick={() => void revoke(passkey)}
-                      >
-                        Confirm revoke
-                      </Button>
+                    <div className="mt-3 flex flex-wrap justify-end gap-3">
                       <Button
                         variant="outline"
                         disabled={busy}
@@ -297,8 +307,15 @@ export default function AccountPasskeysPanel() {
                       >
                         Cancel
                       </Button>
+<Button variant="danger"
+                        disabled={busy}
+                        loading={busy}
+                        onClick={() => void revoke(passkey)}
+                      >
+                        Confirm revoke
+                      </Button>
                     </div>
-                  </div>
+                  </Modal>
                 )}
               </div>
             ))
@@ -306,44 +323,93 @@ export default function AccountPasskeysPanel() {
         </div>
       )}
 
-      <div className="space-y-3 border-t border-(--nf-border) pt-4">
-        <label
-          htmlFor="passkey-name"
-          className="nf-text-primary block text-sm font-medium"
+      <div className="nf-security-actions border-t border-(--nf-border) pt-4">
+        <Button
+          disabled={busy || loading || !supported}
+          onClick={() => {
+            setName("");
+            setError("");
+            setSuccess("");
+            setEnrollmentOpen(true);
+          }}
+          icon={<Plus size={16} />}
         >
-          New passkey name
-        </label>
+          Add passkey
+        </Button>
 
-        <input
-          id="passkey-name"
-          value={name}
-          onChange={(event) => setName(event.target.value)}
-          maxLength={100}
-          placeholder="e.g. My laptop"
-          disabled={busy || !supported}
-          className="nf-input w-full"
-        />
-
-        <div className="flex flex-wrap gap-3">
-          <Button
-            disabled={busy || !supported || !name.trim()}
-            loading={busy}
-            onClick={() => void enroll()}
-            icon={<Plus size={16} />}
-          >
-            Add passkey
-          </Button>
-
-          <Button
-            variant="outline"
-            disabled={busy || loading}
-            onClick={() => void reload()}
-            icon={<RefreshCw size={15} />}
-          >
-            Refresh
-          </Button>
-        </div>
+        <Button
+          variant="outline"
+          disabled={busy || loading}
+          onClick={() => void reload()}
+          icon={<RefreshCw size={15} />}
+        >
+          Refresh
+        </Button>
       </div>
+
+      {enrollmentOpen && (
+        <Modal
+          open
+          size="md"
+          title="Add a passkey"
+          description="Register a passkey using your device or security key."
+          disableClose={busy}
+          onClose={() => setEnrollmentOpen(false)}
+        >
+          <div className="space-y-4">
+            {error && (
+              <p role="alert" className="text-sm text-red-500">
+                {error}
+              </p>
+            )}
+
+            {success && (
+              <p role="status" className="text-sm text-emerald-500">
+                {success}
+              </p>
+            )}
+
+            <label
+              htmlFor="passkey-name"
+              className="nf-text-primary block text-sm font-medium"
+            >
+              New passkey name
+            </label>
+
+            <input
+              id="passkey-name"
+              value={name}
+              onChange={(event) => setName(event.target.value)}
+              maxLength={100}
+              placeholder="e.g. My laptop"
+              disabled={busy || !supported}
+              className="nf-input w-full"
+            />
+
+            <p className="nf-text-muted text-sm">
+              Your browser will guide you through secure passkey creation.
+            </p>
+
+            <div className="flex flex-wrap justify-end gap-3">
+              <Button
+                variant="outline"
+                disabled={busy}
+                onClick={() => setEnrollmentOpen(false)}
+              >
+                Cancel
+              </Button>
+
+              <Button
+                disabled={busy || !supported || !name.trim()}
+                loading={busy}
+                onClick={() => void enroll()}
+              >
+                Create passkey
+              </Button>
+            </div>
+          </div>
+        </Modal>
+      )}
     </section>
   );
 }

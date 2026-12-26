@@ -1,4 +1,4 @@
-﻿using System.Net;
+using System.Net;
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using NexaFlow.API.Models;
@@ -96,8 +96,7 @@ public sealed class WorkspaceInvitationHttpManagementTests
             Assert.Equal(
                 new[]
                 {
-                    "createdAt",
-                    "expiresAt",
+                    "createdAt", "deliveredAt", "deliveryStatus", "expiresAt",
                     "id",
                     "recipientEmail",
                     "status"

@@ -1,4 +1,4 @@
-# NexaFlow — Frontend
+# NexaFlow Ã¢â‚¬â€ Frontend
 
 The React and TypeScript frontend for **NexaFlow**, a full-stack business management platform.
 
@@ -28,7 +28,7 @@ The application provides a responsive interface for customer management, invento
 - AI Assistant with Markdown rendering
 - Dark and light themes
 - Responsive navigation and layout
-- Resizable AI chat interface
+- Responsive AI chat interface
 - Route-level lazy loading
 
 ## Getting Started
@@ -61,26 +61,13 @@ The Axios client is defined in:
 
 `src/services/api.ts`
 
-Current configuration:
+The frontend uses `/api` as its base path.
 
-```typescript
-import axios from 'axios'
+Local development uses the Vite development-server proxy configured in `vite.config.ts`.
 
-const api = axios.create({
-  baseURL: 'http://localhost:5102/api',
-  headers: {
-    'Content-Type': 'application/json',
-  },
-  timeout: 10000,
-})
+Production deployments must configure the web server or reverse proxy to route `/api` requests to the ASP.NET Core API.
 
-export default api
-```
-
-The API base URL is currently hardcoded for local development. Update this configuration if the backend is hosted elsewhere.
-
-Environment-based configuration can be introduced before deployment.
-
+Do not hardcode production API addresses or credentials into source code.
 ### 4. Start the frontend
 
 ```bash
@@ -151,9 +138,8 @@ The GitHub Actions workflow currently runs frontend lint and production build ch
 
 The six core modules are implemented, with additional improvements planned for production readiness.
 
-Authentication and authorization have not yet been implemented.
-
-This frontend is currently intended for local development and portfolio demonstration.
+The frontend integrates with account authentication, MFA, passkeys, external authentication, account security and workspace management.
+The frontend is integrated with the NexaFlow backend and supports production builds. Production deployment requires environment-specific hosting, reverse-proxy, security and operational configuration.
 
 ## Main Project
 

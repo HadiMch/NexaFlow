@@ -1,0 +1,770 @@
+﻿.nf-account-premium {
+  --account-accent: #6366f1;
+  --account-radius: 20px;
+
+  width: 100%;
+  max-width: 1280px;
+  min-width: 0;
+  margin-inline: auto;
+  padding-bottom: 2rem;
+}
+
+.nf-account-premium .nf-account-search-section {
+  min-width: 0;
+  scroll-margin-top: 120px;
+}
+
+.nf-account-premium .nf-account-search-section > .nf-surface {
+  border-radius: var(--account-radius);
+  transition: border-color 180ms ease, box-shadow 180ms ease;
+}
+
+.nf-account-premium .nf-account-search-section > .nf-surface:hover {
+  border-color: rgba(99, 102, 241, 0.32);
+}
+
+.nf-account-premium h1 {
+  font-size: clamp(1.65rem, 2.5vw, 2.15rem);
+  font-weight: 700;
+  letter-spacing: -0.045em;
+}
+
+.nf-account-premium h2 {
+  letter-spacing: -0.025em;
+}
+
+.nf-account-premium input {
+  min-height: 46px;
+}
+
+.nf-account-premium button {
+  transition: background-color 160ms ease,
+              border-color 160ms ease,
+              box-shadow 160ms ease;
+}
+
+.nf-account-premium :focus-visible {
+  outline: 2px solid var(--account-accent);
+  outline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nf-account-premium *,
+  .nf-account-premium *::before,
+  .nf-account-premium *::after {
+    transition: none !important;
+    animation: none !important;
+  }
+}
+
+.nf-account-premium
+div:has(> #account-section-profile-photo)
+:where(#account-section-profile-photo,
+       #account-section-personal-profile,
+       #account-section-email-address,
+       #account-section-deactivation) {
+  margin-top: 0;
+  margin-bottom: 0;
+}
+
+.nf-account-premium
+div:has(> #account-section-profile-photo) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 20px;
+  align-items: start;
+}
+
+@media (min-width: 1200px) {
+  .nf-account-premium
+  div:has(> #account-section-profile-photo) {
+    grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr);
+  }
+
+  .nf-account-premium #account-section-profile-photo,
+  .nf-account-premium #account-section-deactivation {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 640px) {
+  .nf-account-premium {
+    padding-bottom: 1.25rem;
+  }
+
+  .nf-account-premium
+  div:has(> #account-section-profile-photo) {
+    gap: 14px;
+  }
+
+  .nf-account-premium .nf-account-search-section > .nf-surface {
+    border-radius: 16px;
+  }
+}
+
+.nf-account-cover {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  min-height: 132px;
+  padding: 24px;
+  border-radius: 16px;
+  color: #fff;
+
+  background:
+    radial-gradient(
+      ellipse at 75% 0%,
+      rgba(167, 139, 250, 0.38),
+      transparent 55%
+    ),
+    linear-gradient(
+      115deg,
+      #3730a3 0%,
+      #433878 46%,
+      #172c48 100%
+    );
+}
+
+.nf-account-cover::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background: repeating-radial-gradient(
+    ellipse at 100% -30%,
+    transparent 0 24px,
+    rgba(255, 255, 255, 0.08) 25px 26px,
+    transparent 27px 44px
+  );
+}
+
+.nf-account-cover-label {
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: #ddd6fe;
+}
+
+.nf-account-cover-title {
+  margin-top: 8px;
+  font-size: clamp(1.2rem, 2vw, 1.6rem);
+  font-weight: 650;
+  letter-spacing: -0.035em;
+}
+
+.nf-account-cover-description {
+  margin-top: 5px;
+  font-size: 13px;
+  color: #e0e7ff;
+}
+
+@media (max-width: 640px) {
+  .nf-account-cover {
+    min-height: 112px;
+    padding: 20px;
+  }
+}
+
+.nf-account-premium #account-section-deactivation > section {
+  border-color: rgba(239, 68, 68, 0.22);
+  background-image: linear-gradient(
+    110deg,
+    rgba(239, 68, 68, 0.045),
+    transparent 65%
+  );
+}
+
+.nf-account-premium #account-section-deactivation > section button {
+  background: transparent;
+  color: #dc2626;
+  border: 1px solid rgba(239, 68, 68, 0.38);
+  border-radius: 10px;
+}
+
+.dark .nf-account-premium
+#account-section-deactivation > section button {
+  color: #fca5a5;
+}
+
+.nf-account-premium
+#account-section-deactivation > section button:hover {
+  background: rgba(239, 68, 68, 0.1);
+  border-color: rgba(239, 68, 68, 0.65);
+}
+
+.nf-account-premium .nf-account-cover {
+  min-height: 180px;
+  padding: 28px 30px 64px;
+  border-radius: 16px;
+}
+
+.nf-account-premium .nf-account-cover-title {
+  font-size: clamp(1.5rem, 3vw, 2rem);
+  font-weight: 700;
+}
+
+.nf-account-identity {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  gap: 24px;
+  padding-inline: 16px;
+  margin-top: -44px !important;
+}
+
+.nf-account-avatar {
+  position: relative;
+  flex-shrink: 0;
+  align-self: flex-start;
+  padding: 5px;
+  background: #f8fafc;
+  border: 1px solid rgba(148, 163, 184, 0.35);
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.14);
+}
+
+.dark .nf-account-avatar {
+  background: #151d2e;
+}
+
+.nf-account-identity-details {
+  padding-top: 60px;
+  padding-bottom: 6px;
+}
+
+.nf-account-display-name {
+  font-size: clamp(1.3rem, 2.6vw, 1.9rem);
+  line-height: 1.25;
+  font-weight: 700;
+  letter-spacing: -0.035em;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 640px) {
+  .nf-account-premium .nf-account-cover {
+    min-height: 150px;
+    padding: 22px 20px 56px;
+  }
+
+  .nf-account-identity {
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+    padding-inline: 0;
+    text-align: center;
+  }
+
+  .nf-account-avatar {
+    align-self: center;
+  }
+
+  .nf-account-identity-details {
+    width: 100%;
+    padding-top: 0;
+  }
+}
+
+.nf-account-metrics {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.nf-account-metric {
+  min-width: 0;
+  padding: 18px;
+  border: 1px solid rgba(148, 163, 184, 0.16);
+  border-radius: 14px;
+  background: rgba(148, 163, 184, 0.055);
+}
+
+.nf-account-metric p {
+  overflow-wrap: anywhere;
+}
+
+.nf-account-premium .nf-account-search-section > section > header > svg,
+.nf-account-overview > header > svg {
+  box-sizing: content-box;
+  flex-shrink: 0;
+  padding: 11px;
+  border-radius: 13px;
+  background: rgba(99, 102, 241, 0.11);
+}
+
+.nf-account-premium
+#account-section-deactivation > section > header > svg {
+  background: rgba(239, 68, 68, 0.09);
+}
+
+.nf-account-premium .nf-account-search-section > section {
+  box-shadow: 0 5px 20px rgba(15, 23, 42, 0.035);
+}
+
+.dark .nf-account-premium
+.nf-account-search-section > section {
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.12);
+}
+
+@media (max-width: 640px) {
+  .nf-account-metrics {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .nf-account-metric {
+    padding: 14px;
+  }
+}
+
+.nf-account-premium .nf-account-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 20px;
+  align-items: stretch;
+}
+
+.nf-account-grid > div {
+  min-width: 0;
+  margin: 0 !important;
+}
+
+.nf-account-security-shortcut {
+  height: 100%;
+  border-radius: 20px;
+  background-image: linear-gradient(
+    135deg,
+    rgba(99, 102, 241, 0.06),
+    transparent 70%
+  );
+}
+
+.nf-account-security-icon {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 46px;
+  height: 46px;
+  border-radius: 13px;
+  color: #6366f1;
+  background: rgba(99, 102, 241, 0.12);
+}
+
+.nf-account-security-link {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 13px 15px;
+  border: 1px solid rgba(99, 102, 241, 0.24);
+  border-radius: 12px;
+  background: rgba(99, 102, 241, 0.07);
+  color: #4338ca;
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.dark .nf-account-security-link {
+  color: #c7d2fe;
+}
+
+.nf-account-security-link:hover {
+  background: rgba(99, 102, 241, 0.15);
+}
+
+@media (min-width: 1200px) {
+  .nf-account-premium .nf-account-grid {
+    grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr);
+  }
+
+  .nf-account-grid #account-section-profile-photo {
+    grid-column: 1 / -1;
+    grid-row: 1;
+  }
+
+  .nf-account-grid #account-section-personal-profile {
+    grid-column: 1;
+    grid-row: 2 / 4;
+  }
+
+  .nf-account-grid #account-section-personal-profile > section {
+    height: 100%;
+  }
+
+  .nf-account-grid #account-section-email-address {
+    grid-column: 2;
+    grid-row: 2;
+  }
+
+  .nf-account-grid #account-section-security-shortcut {
+    grid-column: 2;
+    grid-row: 3;
+  }
+
+  .nf-account-grid #account-section-deactivation {
+    grid-column: 1 / -1;
+    grid-row: 4;
+  }
+
+  .nf-account-grid #account-section-email-address > section > div {
+    flex-wrap: wrap;
+  }
+}
+
+@media (max-width: 640px) {
+  .nf-account-premium .nf-account-grid {
+    gap: 14px;
+  }
+}
+
+.nf-account-heading-icon {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 14px;
+  color: #6366f1;
+  background: rgba(99, 102, 241, 0.12);
+}
+
+.nf-account-premium > header {
+  padding-block: 8px;
+}
+
+.nf-account-premium > header > button {
+  border-radius: 12px;
+  min-height: 42px;
+}
+
+@media (min-width: 1200px) {
+  .nf-account-premium .nf-account-grid {
+    align-items: stretch;
+  }
+
+  .nf-account-grid #account-section-personal-profile {
+    display: flex;
+    flex-direction: column;
+    align-self: stretch;
+  }
+
+  .nf-account-grid #account-section-personal-profile > section {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    height: auto;
+  }
+
+  .nf-account-grid #account-section-personal-profile form {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+  }
+
+  .nf-account-grid #account-section-personal-profile form > div:last-child {
+    margin-top: auto;
+  }
+}
+
+.nf-account-premium .nf-account-cover {
+  min-height: 150px;
+  padding: 24px 28px 52px;
+}
+
+.nf-account-premium .nf-account-identity {
+  gap: 22px;
+  margin-top: -48px !important;
+}
+
+.nf-account-premium .nf-account-identity-details {
+  padding-top: 48px;
+  padding-bottom: 0;
+}
+
+.nf-account-premium .nf-account-display-name {
+  font-size: clamp(1.35rem, 2.4vw, 1.85rem);
+}
+
+.nf-account-premium .nf-account-overview {
+  padding-top: 18px;
+}
+
+@media (max-width: 640px) {
+  .nf-account-premium .nf-account-cover {
+    min-height: 136px;
+    padding: 20px 18px 50px;
+  }
+
+  .nf-account-premium .nf-account-identity-details {
+    padding-top: 0;
+  }
+}
+
+.nf-account-premium .nf-account-security-link {
+  color: #ffffff;
+  background: #4338ca;
+  border-color: #4338ca;
+  min-height: 44px;
+  transition: background-color 160ms ease,
+              box-shadow 160ms ease;
+}
+
+.nf-account-premium .nf-account-security-link:hover {
+  color: #ffffff;
+  background: #3730a3;
+  box-shadow: 0 4px 14px rgba(67, 56, 202, 0.18);
+}
+
+.nf-account-premium .nf-account-security-link:focus-visible {
+  outline: 2px solid #818cf8;
+  outline-offset: 3px;
+}
+
+.nf-account-premium input:not([type="file"]):not([type="checkbox"]):not([type="radio"]) {
+  border-color: rgba(100, 116, 139, 0.45);
+  border-radius: 10px;
+  transition: border-color 160ms ease,
+              box-shadow 160ms ease;
+}
+
+.nf-account-premium input:not([type="file"]):not([type="checkbox"]):not([type="radio"]):focus {
+  border-color: #6366f1;
+  box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.12);
+}
+
+.nf-account-premium input[aria-invalid="true"] {
+  border-color: #ef4444 !important;
+}
+
+.nf-account-premium label {
+  font-weight: 500;
+}
+
+.nf-account-premium .nf-account-metric {
+  border-color: rgba(100, 116, 139, 0.22);
+}
+
+.nf-account-premium #account-section-email-address > section > div:nth-child(2) {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 16px;
+}
+
+.nf-account-premium #account-section-email-address > section > div:nth-child(2) > button {
+  width: 100%;
+  min-height: 42px;
+  border-radius: 10px;
+}
+
+.nf-account-premium #account-section-email-address > section > div:nth-child(2) > div {
+  padding: 14px;
+  border-radius: 12px;
+  border: 1px solid rgba(148, 163, 184, 0.18);
+  background: rgba(148, 163, 184, 0.045);
+}
+
+@media (min-width: 1200px) {
+  .nf-account-grid #account-section-personal-profile {
+    grid-column: 1;
+    grid-row: 2;
+  }
+
+  .nf-account-grid #account-section-email-address {
+    grid-column: 2;
+    grid-row: 2;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .nf-account-grid #account-section-email-address > section {
+    flex: 1;
+  }
+
+  .nf-account-grid #account-section-security-shortcut {
+    grid-column: 1 / -1;
+    grid-row: 3;
+  }
+
+  .nf-account-grid #account-section-deactivation {
+    grid-column: 1 / -1;
+    grid-row: 4;
+  }
+
+  .nf-account-premium .nf-account-security-shortcut {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 24px;
+  }
+
+  .nf-account-premium .nf-account-security-shortcut > * {
+    margin: 0;
+  }
+
+  .nf-account-security-link {
+    min-width: 180px;
+  }
+}
+
+.nf-account-premium .nf-account-avatar {
+  background: #ffffff;
+  border: 2px solid #a5b4fc;
+  box-shadow:
+    0 0 0 5px rgba(99, 102, 241, 0.12),
+    0 8px 24px rgba(15, 23, 42, 0.18);
+}
+
+.nf-account-premium .nf-account-identity-details {
+  line-height: 1.5;
+}
+
+.nf-account-premium .nf-account-cover {
+  background:
+    radial-gradient(
+      ellipse at 80% 0%,
+      rgba(167, 139, 250, 0.36),
+      transparent 55%
+    ),
+    linear-gradient(
+      115deg,
+      #3730a3,
+      #433878 48%,
+      #172c48
+    );
+}
+
+.nf-account-premium
+#account-section-deactivation > section button {
+  color: #ffffff;
+  background: #b91c1c;
+  border-color: #b91c1c;
+  min-height: 42px;
+  padding-inline: 18px;
+}
+
+.nf-account-premium
+#account-section-deactivation > section button:hover {
+  color: #ffffff;
+  background: #991b1b;
+  border-color: #991b1b;
+}
+
+.nf-account-premium .nf-account-search-section {
+  scroll-margin-top: 120px;
+  min-width: 0;
+}
+
+@media (max-width: 767px) {
+  .nf-account-premium .nf-account-search-section {
+    scroll-margin-top: 100px;
+  }
+}
+
+
+.nf-account-premium :is(button, a, input):focus-visible {
+  outline: 2px solid #6366f1;
+  outline-offset: 3px;
+}
+
+:root[data-theme="dark"]
+.nf-account-premium :is(button, a, input):focus-visible {
+  outline-color: #a5b4fc;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nf-account-premium *,
+  .nf-account-premium *::before,
+  .nf-account-premium *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+
+/* Unified personal information and email management */
+
+.nf-account-premium .nf-account-grid {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.nf-account-grid #account-section-personal-profile {
+  grid-column: 1 / -1;
+  grid-row: 2;
+  min-width: 0;
+}
+
+.nf-account-grid #account-section-security-shortcut {
+  grid-column: 1 / -1;
+  grid-row: 3;
+}
+
+.nf-account-grid #account-section-deactivation {
+  grid-column: 1 / -1;
+  grid-row: 4;
+}
+
+.nf-account-personal-card {
+  min-width: 0;
+}
+
+.nf-account-personal-card .nf-account-email-integrated {
+  border-top: 1px solid rgba(148, 163, 184, 0.22);
+  padding-top: 24px;
+  margin-top: 24px;
+}
+
+.nf-account-personal-card form {
+  min-width: 0;
+}
+
+.nf-account-personal-card input {
+  min-height: 44px;
+}
+
+@media (max-width: 640px) {
+  .nf-account-personal-card .nf-account-email-integrated {
+    padding-top: 18px;
+    margin-top: 18px;
+  }
+}
+
+.nf-account-personal-card {
+  overflow: hidden;
+}
+
+.nf-account-personal-card #account-section-email-address {
+  grid-column: auto;
+  grid-row: auto;
+  min-width: 0;
+}
+
+.nf-account-premium .nf-account-personal-card
+#account-section-email-address > section > div:nth-child(2) {
+  flex-direction: row;
+  align-items: center;
+  gap: 16px;
+}
+
+.nf-account-premium .nf-account-personal-card
+#account-section-email-address > section > div:nth-child(2) > button {
+  width: auto;
+  flex-shrink: 0;
+}
+
+.nf-account-personal-card #account-section-email-address
+> section > div:nth-child(2) > div {
+  flex: 1;
+  min-width: 0;
+}
+
+@media (max-width: 640px) {
+  .nf-account-premium .nf-account-personal-card
+  #account-section-email-address > section > div:nth-child(2) {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .nf-account-premium .nf-account-personal-card
+  #account-section-email-address > section > div:nth-child(2) > button {
+    width: 100%;
+  }
+}

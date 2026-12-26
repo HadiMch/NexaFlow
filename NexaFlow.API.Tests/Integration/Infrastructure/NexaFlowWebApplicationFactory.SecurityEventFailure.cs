@@ -3,5 +3,6 @@
 public partial class NexaFlowWebApplicationFactory
 {
     public AccountSecurityEventFailureInterceptor
-        SecurityEventFailure { get; } = new();
+        SecurityEventFailure
+    { get; } = new();
 }

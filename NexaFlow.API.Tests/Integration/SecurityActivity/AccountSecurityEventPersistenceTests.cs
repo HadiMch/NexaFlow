@@ -19,6 +19,8 @@ public sealed class AccountSecurityEventPersistenceTests
     [InlineData(AccountSecurityEventType.PasswordResetCompleted)]
     [InlineData(AccountSecurityEventType.EmailChanged)]
     [InlineData(AccountSecurityEventType.AccountLocked)]
+    [InlineData(AccountSecurityEventType.ExternalLoginLinked)]
+    [InlineData(AccountSecurityEventType.ExternalLoginUnlinked)]
     public async Task Writer_PersistsSupportedEventTypes(
         AccountSecurityEventType type)
     {

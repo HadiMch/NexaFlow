@@ -1,4 +1,4 @@
-﻿
+
 using Microsoft.EntityFrameworkCore;
 using NexaFlow.API.Data;
 using NexaFlow.API.DTOs.Workspaces;
@@ -95,6 +95,7 @@ public sealed class WorkspaceService(AppDbContext db)
                 WorkspaceId = workspace.Id,
                 UserId = userId,
                 Role = WorkspaceRole.Owner,
+                NormalizedWorkspaceName = WorkspaceNameNormalizer.Normalize(name),
                 CreatedAt = now
             };
 
@@ -128,7 +129,11 @@ public sealed class WorkspaceService(AppDbContext db)
         string name,
         CancellationToken ct)
     {
-        // Recheck Admin/Owner authorization in the UPDATE query.
+        var normalizedName = WorkspaceNameNormalizer.Normalize(name);
+
+        await using var transaction =
+            await db.Database.BeginTransactionAsync(ct);
+
         var updated = await db.Workspaces
             .Where(w =>
                 w.Id == workspaceId &&
@@ -147,10 +152,29 @@ public sealed class WorkspaceService(AppDbContext db)
 
         if (updated == 0)
         {
+            await transaction.RollbackAsync(ct);
             return null;
         }
 
-        return await db.WorkspaceMemberships
+        // Keep the actual owner's normalized name synchronized.
+        // Admins may rename workspaces without being the owner.
+        var ownerUpdated = await db.WorkspaceMemberships
+            .Where(m =>
+                m.WorkspaceId == workspaceId &&
+                m.Role == WorkspaceRole.Owner)
+            .ExecuteUpdateAsync(
+                setters => setters.SetProperty(
+                    m => m.NormalizedWorkspaceName,
+                    normalizedName),
+                ct);
+
+        if (ownerUpdated > 1)
+        {
+            throw new DbUpdateConcurrencyException(
+                "Workspace has multiple owner memberships.");
+        }
+
+        var response = await db.WorkspaceMemberships
             .AsNoTracking()
             .Where(m =>
                 m.WorkspaceId == workspaceId &&
@@ -170,5 +194,9 @@ public sealed class WorkspaceService(AppDbContext db)
                 CreatedAt = m.CreatedAt
             })
             .SingleOrDefaultAsync(ct);
+
+        await transaction.CommitAsync(ct);
+
+        return response;
     }
 }

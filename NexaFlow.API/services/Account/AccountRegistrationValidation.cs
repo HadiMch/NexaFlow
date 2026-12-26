@@ -30,11 +30,34 @@ public static class AccountRegistrationValidation
             !password.Any(char.IsControl);
     }
 
-    public static bool IsValidWorkspaceName(string? name)
+    public static bool IsValidDisplayName(string? name)
     {
         return !string.IsNullOrWhiteSpace(name) &&
-            name.Trim().Length <= 120 &&
+            name.Trim().Length <= 100 &&
             !name.Any(char.IsControl);
+    }
+
+    public const string DefaultWorkspaceName = "My Workspace";
+
+    public static bool IsValidWorkspaceName(string? name)
+    {
+        return name is null ||
+            (name.Length <= 120 &&
+             !name.Any(char.IsControl));
+    }
+
+    public static string NormalizeWorkspaceName(string? name)
+    {
+        if (!IsValidWorkspaceName(name))
+        {
+            throw new ArgumentException(
+                "Invalid workspace name.",
+                nameof(name));
+        }
+
+        return string.IsNullOrWhiteSpace(name)
+            ? DefaultWorkspaceName
+            : name.Trim();
     }
 
     public static bool IsValidRequest(RegisterRequestDto? request)
@@ -42,6 +65,7 @@ public static class AccountRegistrationValidation
         return request is not null &&
             IsValidEmail(request.Email) &&
             IsValidPassword(request.Password) &&
+            IsValidDisplayName(request.DisplayName) &&
             string.Equals(
                 request.Password,
                 request.ConfirmPassword,

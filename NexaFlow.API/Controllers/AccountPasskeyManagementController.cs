@@ -17,7 +17,6 @@ namespace NexaFlow.API.Controllers;
 [Authorize]
 [Route("api/account/passkeys")]
 [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
-[EnableRateLimiting(AccountRateLimitingExtensions.MfaManagementPolicy)]
 public sealed class AccountPasskeyManagementController(
     IOptions<AccountPasskeyOptions> options,
     IOptions<IdentityOptions> identityOptions,
@@ -27,6 +26,7 @@ public sealed class AccountPasskeyManagementController(
     : ControllerBase
 {
     [HttpGet]
+    [EnableRateLimiting(AccountRateLimitingExtensions.PasskeyReadPolicy)]
     public async Task<IActionResult> List(CancellationToken ct)
     {
         Response.Headers.CacheControl = "no-store";
@@ -46,6 +46,7 @@ public sealed class AccountPasskeyManagementController(
     }
 
     [HttpPut("{passkeyId:guid}")]
+    [EnableRateLimiting(AccountRateLimitingExtensions.MfaManagementPolicy)]
     public async Task<IActionResult> Rename(
         Guid passkeyId,
         [FromBody] AccountPasskeyRenameRequest request,
@@ -77,6 +78,7 @@ public sealed class AccountPasskeyManagementController(
         return NoContent();
     }
     [HttpDelete("{passkeyId:guid}")]
+    [EnableRateLimiting(AccountRateLimitingExtensions.MfaManagementPolicy)]
     public async Task<IActionResult> Revoke(
         Guid passkeyId,
         CancellationToken ct)
@@ -95,12 +97,24 @@ public sealed class AccountPasskeyManagementController(
         if (context is null)
             return Unauthorized();
 
-        var revoked = await management.RevokeAsync(
+        var result = await management.RevokeWithResultAsync(
             context.UserId, passkeyId, ct);
 
-        if (!revoked)
-            return NotFound();
+        return result switch
+        {
+            AccountPasskeyRevokeResult.Success => NoContent(),
 
-        return NoContent();
+            AccountPasskeyRevokeResult.LastAuthenticationMethod =>
+                Conflict(new
+                {
+                    code = "LastAuthenticationMethod",
+                    message = "Add another sign-in method before removing this passkey."
+                }),
+
+            AccountPasskeyRevokeResult.AccountUnavailable =>
+                Unauthorized(),
+
+            _ => NotFound()
+        };
     }
 }

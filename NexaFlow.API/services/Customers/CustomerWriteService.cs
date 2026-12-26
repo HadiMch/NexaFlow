@@ -7,8 +7,9 @@ using NexaFlow.API.Models;
 
 namespace NexaFlow.API.Services.Customers;
 
-public sealed class CustomerWriteService(AppDbContext db){
-    public Task<Customer> CreateAsync(Guid workspaceId,CreateCustomerDto dto,CancellationToken ct)
+public sealed class CustomerWriteService(AppDbContext db)
+{
+    public Task<Customer> CreateAsync(Guid workspaceId, CreateCustomerDto dto, CancellationToken ct)
     {
         return new WorkspaceBusinessMutationTransaction(db)
             .ExecuteAsync(
@@ -17,9 +18,10 @@ public sealed class CustomerWriteService(AppDbContext db){
                 ct);
     }
 
-    private async Task<Customer> CreateCoreAsync(Guid workspaceId,CreateCustomerDto dto,CancellationToken ct)
+    private async Task<Customer> CreateCoreAsync(Guid workspaceId, CreateCustomerDto dto, CancellationToken ct)
     {
-        var customer = new Customer{
+        var customer = new Customer
+        {
             WorkspaceId = workspaceId,
             Name = dto.Name,
             Email = dto.Email,
@@ -32,7 +34,7 @@ public sealed class CustomerWriteService(AppDbContext db){
         return customer;
     }
 
-    public Task<bool> UpdateAsync(Guid workspaceId,int id,UpdateCustomerDto dto,CancellationToken ct)
+    public Task<bool> UpdateAsync(Guid workspaceId, int id, UpdateCustomerDto dto, CancellationToken ct)
     {
         return new WorkspaceBusinessMutationTransaction(db)
             .ExecuteAsync(
@@ -41,7 +43,7 @@ public sealed class CustomerWriteService(AppDbContext db){
                 ct);
     }
 
-    private async Task<bool> UpdateCoreAsync(Guid workspaceId,int id,UpdateCustomerDto dto,CancellationToken ct)
+    private async Task<bool> UpdateCoreAsync(Guid workspaceId, int id, UpdateCustomerDto dto, CancellationToken ct)
     {
         var customer = await db.Customers.FirstOrDefaultAsync(item => item.Id == id && item.WorkspaceId == workspaceId, ct);
 

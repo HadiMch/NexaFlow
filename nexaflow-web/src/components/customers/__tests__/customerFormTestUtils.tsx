@@ -10,6 +10,7 @@ export const existingCustomer: Customer = {
   name: "John Smith",
   email: "john@example.com",
   phone: "70123456",
+  activityCount: 0,
   createdAt: "2026-11-01T10:00:00Z",
 };
 

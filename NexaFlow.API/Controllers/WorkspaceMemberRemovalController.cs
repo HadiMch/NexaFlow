@@ -1,4 +1,4 @@
-﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using NexaFlow.API.Models;
@@ -24,8 +24,8 @@ public sealed class WorkspaceMemberRemovalController(
     {
         Response.Headers.CacheControl = "no-store";
 
-if (workspaceId == Guid.Empty ||
-            string.IsNullOrWhiteSpace(userId))
+        if (workspaceId == Guid.Empty ||
+                    string.IsNullOrWhiteSpace(userId))
         {
             return BadRequest(new
             {
@@ -35,23 +35,23 @@ if (workspaceId == Guid.Empty ||
 
         var currentUser = await userManager.GetUserAsync(User);
 
-if (currentUser is null || !currentUser.IsActive)
+        if (currentUser is null || !currentUser.IsActive)
         {
             return Unauthorized();
         }
 
-var authorized = await workspaceAccess.HasAccessAsync(
-            User,
-            workspaceId,
-            WorkspaceRole.Owner,
-            ct);
+        var authorized = await workspaceAccess.HasAccessAsync(
+                    User,
+                    workspaceId,
+                    WorkspaceRole.Admin,
+                    ct);
 
-if (!authorized)
+        if (!authorized)
         {
             return Forbid();
         }
 
-if (userId == currentUser.Id)
+        if (userId == currentUser.Id)
         {
             return BadRequest(new
             {
@@ -59,18 +59,18 @@ if (userId == currentUser.Id)
             });
         }
 
-var removed = await memberships.RemoveMemberAsync(
-            workspaceId,
-            currentUser.Id,
-            userId,
-            ct);
+        var removed = await memberships.RemoveMemberAsync(
+                    workspaceId,
+                    currentUser.Id,
+                    userId,
+                    ct);
 
-if (!removed)
+        if (!removed)
         {
             // Do not disclose target membership or workspace existence.
             return Forbid();
         }
 
-return NoContent();
+        return NoContent();
     }
 }

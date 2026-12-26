@@ -1,4 +1,4 @@
-﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using NexaFlow.API.DTOs.SecurityActivity;
@@ -20,7 +20,9 @@ public sealed class AccountSecurityActivityController(
         CancellationToken ct,
         [FromQuery] int page = 1,
         [FromQuery] int pageSize =
-            AccountSecurityEventReadService.DefaultPageSize)
+            AccountSecurityEventReadService.DefaultPageSize,
+        [FromQuery] DateTimeOffset? fromUtc = null,
+        [FromQuery] DateTimeOffset? toUtc = null)
     {
         Response.Headers.CacheControl = "no-store";
 
@@ -42,10 +44,21 @@ public sealed class AccountSecurityActivityController(
             });
         }
 
+        if (fromUtc.HasValue != toUtc.HasValue ||
+            (fromUtc.HasValue && toUtc.HasValue &&
+             (toUtc.Value <= fromUtc.Value ||
+              toUtc.Value - fromUtc.Value > TimeSpan.FromHours(26))))
+        {
+            return BadRequest(new
+            {
+                message = "Invalid security activity date range."
+            });
+        }
+
         return Ok(await eventRead.ListAsync(
             userId,
             page,
             pageSize,
-            ct));
+            ct, fromUtc, toUtc));
     }
 }

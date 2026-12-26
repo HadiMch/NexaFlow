@@ -18,6 +18,7 @@ interface CustomerDialogsProps {
   onDiscard: () => void;
   onCancelDiscard: () => void;
   onCloseActivities: () => void;
+  onActivityCountChanged: () => void;
   onConfirmDelete: () => void;
   onCancelDelete: () => void;
 }
@@ -36,6 +37,7 @@ export default function CustomerDialogs({
   onDiscard,
   onCancelDiscard,
   onCloseActivities,
+  onActivityCountChanged,
   onConfirmDelete,
   onCancelDelete,
 }: CustomerDialogsProps) {
@@ -77,6 +79,7 @@ export default function CustomerDialogs({
           key={selectedCustomer.id}
           customer={selectedCustomer}
           onClose={onCloseActivities}
+          onActivityCountChanged={onActivityCountChanged}
         />
       )}
 

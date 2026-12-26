@@ -1,4 +1,4 @@
-﻿using NexaFlow.API.Services.Account;
+using NexaFlow.API.Services.Account;
 
 namespace NexaFlow.API.Tests.Unit.Account;
 
@@ -16,8 +16,11 @@ public sealed class AccountRegistrationUserFactoryTests
     [Fact]
     public void NewAccount_HasSecureInitialState()
     {
-        var user = CreateFactory().Create("user@example.com");
+        var user = CreateFactory().Create(
+            "user@example.com",
+            "Test User");
 
+        Assert.Equal("Test User", user.DisplayName);
         Assert.False(user.EmailConfirmed);
         Assert.True(user.IsActive);
         Assert.True(user.LockoutEnabled);
@@ -37,7 +40,10 @@ public sealed class AccountRegistrationUserFactoryTests
     public void EmailAndUsername_AreConsistent()
     {
         var user = CreateFactory().Create(
-            "  User@example.com  ");
+            "  User@example.com  ",
+            "  Test User  ");
+
+        Assert.Equal("Test User", user.DisplayName);
 
         Assert.Equal("User@example.com", user.Email);
         Assert.Equal(user.Email, user.UserName);
@@ -48,8 +54,8 @@ public sealed class AccountRegistrationUserFactoryTests
     {
         var factory = CreateFactory();
 
-        var first = factory.Create("first@example.com");
-        var second = factory.Create("second@example.com");
+        var first = factory.Create("first@example.com", "First User");
+        var second = factory.Create("second@example.com", "Second User");
 
         Assert.NotEqual(first.Id, second.Id);
     }
@@ -64,7 +70,18 @@ public sealed class AccountRegistrationUserFactoryTests
     public void InvalidEmail_IsRejected(string? email)
     {
         Assert.Throws<ArgumentException>(() =>
-            CreateFactory().Create(email!));
+            CreateFactory().Create(email!, "Test User"));
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData(" ")]
+    [InlineData("Invalid\nName")]
+    public void InvalidDisplayName_IsRejected(string? displayName)
+    {
+        Assert.Throws<ArgumentException>(() =>
+            CreateFactory().Create("user@example.com", displayName!));
     }
 
     private sealed class FixedClock : TimeProvider

@@ -3,9 +3,9 @@ import { render, screen, fireEvent } from "@testing-library/react";
 import WorkspaceSelector from "../WorkspaceSelector";
 import { AuthContext } from "../../../context/AuthContext";
 import type { AuthContextValue } from "../../../context/AuthContext";
-import {getWorkspaceId, selectWorkspace,} from "../../../services/workspaceSelection";
+import {getWorkspaceId, selectWorkspaceAndPersist,} from "../../../services/workspaceSelection";
 
-vi.mock("../../../services/workspaceSelection", () => ({getWorkspaceId: vi.fn(), selectWorkspace: vi.fn(),}));
+vi.mock("../../../services/workspaceSelection", () => ({getWorkspaceId: vi.fn(), selectWorkspaceAndPersist: vi.fn(),}));
 
 const user = {
   sessionId: "1234567890abcdef1234567890abcdef", id: "test-user",
@@ -60,15 +60,15 @@ describe("WorkspaceSelector", () => {
   });
 
 
-  it("disables selection when only one workspace exists", () => {
+  it("keeps selection available when only one workspace exists", () => {
     renderSelector({...user, workspaces: [user.workspaces[0]],});
 
-    expect(screen.getByRole("combobox", {name: "Active workspace",}),).toBeDisabled();
+    expect(screen.getByRole("combobox", {name: "Active workspace",}),).toBeEnabled();
   });
 
 
   it("shows an error when workspace selection is rejected", () => {
-    vi.mocked(selectWorkspace).mockImplementation(() => {
+    vi.mocked(selectWorkspaceAndPersist).mockImplementation(() => {
       throw new Error("Workspace access denied");
     });
 
@@ -80,6 +80,6 @@ describe("WorkspaceSelector", () => {
       },
     );
     expect(screen.getByRole("alert")).toHaveTextContent("Unable to switch workspace.",);
-    expect(selectWorkspace).toHaveBeenCalledWith(user, user.workspaces[1].id);
+    expect(selectWorkspaceAndPersist).toHaveBeenCalledWith(user, user.workspaces[1].id);
   });
 });

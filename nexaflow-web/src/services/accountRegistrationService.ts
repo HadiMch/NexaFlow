@@ -1,4 +1,4 @@
-﻿import api from "./api";
+import api from "./api";
 
 import type {
   RegisterAccountRequest,
@@ -17,14 +17,43 @@ export const accountRegistrationService = {
     request: RegisterAccountRequest,
     signal?: AbortSignal,
   ): Promise<RegistrationAcceptedResponse> {
+    const payload = {
+      email: request.email.trim(),
+      displayName: request.displayName?.trim() ?? "",
+      password: request.password,
+      confirmPassword: request.confirmPassword,
+      workspaceName: request.workspaceName.trim(),
+    };
+
+    if (request.profilePhoto) {
+      const formData = new FormData();
+
+      for (const [key, value] of Object.entries(payload)) {
+        formData.append(key, value);
+      }
+
+      formData.append(
+        "photo",
+        request.profilePhoto,
+        request.profilePhoto.name,
+      );
+
+      const response = await api.post<RegistrationAcceptedResponse>(
+        `${REGISTER_ENDPOINT}/with-photo`,
+        formData,
+        {
+          signal,
+          timeout: 60_000,
+          headers: { "Content-Type": undefined },
+        },
+      );
+
+      return response.data;
+    }
+
     const response = await api.post<RegistrationAcceptedResponse>(
       REGISTER_ENDPOINT,
-      {
-        email: request.email.trim(),
-        password: request.password,
-        confirmPassword: request.confirmPassword,
-        workspaceName: request.workspaceName.trim(),
-      },
+      payload,
       { signal },
     );
 

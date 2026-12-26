@@ -15,7 +15,7 @@ public sealed class CustomersController(
     WorkspaceRequestContext workspace) : ControllerBase
 {
     [HttpGet("{id:int}")]
-    public async Task<ActionResult<Customer>> GetCustomerById(
+    public async Task<ActionResult<CustomerResponseDto>> GetCustomerById(
         int id, CancellationToken ct)
     {
         var workspaceId =
@@ -27,7 +27,7 @@ public sealed class CustomersController(
     }
 
     [HttpGet]
-    public async Task<ActionResult<PagedResultDto<Customer>>> GetCustomers(
+    public async Task<ActionResult<PagedResultDto<CustomerResponseDto>>> GetCustomers(
         [FromQuery] string? search = null,
         [FromQuery] int page = 1,
         [FromQuery] int pageSize = 10,
@@ -45,7 +45,7 @@ public sealed class CustomersController(
     }
 
     [HttpGet("search")]
-    public async Task<ActionResult<List<Customer>>> SearchCustomers(
+    public async Task<ActionResult<List<CustomerResponseDto>>> SearchCustomers(
         [FromQuery] string name,
         CancellationToken ct)
     {
@@ -69,7 +69,7 @@ public sealed class CustomersController(
     }
 
     [HttpPost]
-    public async Task<ActionResult<Customer>> CreateCustomer(
+    public async Task<ActionResult<CustomerResponseDto>> CreateCustomer(
         [FromBody] CreateCustomerDto dto,
         CancellationToken ct)
     {
@@ -81,7 +81,16 @@ public sealed class CustomersController(
         return CreatedAtAction(
             nameof(GetCustomerById),
             new { id = customer.Id },
-            customer);
+            new CustomerResponseDto
+            {
+                Id = customer.Id,
+                WorkspaceId = customer.WorkspaceId,
+                Name = customer.Name,
+                Email = customer.Email,
+                Phone = customer.Phone,
+                CreatedAt = customer.CreatedAt,
+                ActivityCount = 0
+            });
     }
 
     [HttpPut("{id:int}")]

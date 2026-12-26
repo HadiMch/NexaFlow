@@ -1,3 +1,4 @@
+using NexaFlow.API.Services.Passkeys;
 
 using System.Net;
 using System.Net.Http.Json;
@@ -28,6 +29,7 @@ public sealed partial class AuthenticationTestFixture : IAsyncDisposable
     public HttpClient Client { get; }
 
     public QueryCountingInterceptor QueryCounter => _factory.QueryCounter;
+    public string ProfilePhotoStoragePath => _factory.ProfilePhotoStoragePath;
     public TestEmailSender EmailSender =>
     _factory.EmailSender;
 
@@ -58,6 +60,9 @@ public sealed partial class AuthenticationTestFixture : IAsyncDisposable
 
     public PasswordResetConcurrencyInterceptor PasswordResetConcurrency =>
         _factory.PasswordResetConcurrency;
+    public AccountWorkspaceLifecycleConcurrencyInterceptor
+        AccountWorkspaceLifecycleConcurrency =>
+            _factory.AccountWorkspaceLifecycleConcurrency;
 
     public AuthenticationTestFixture(
         bool enablePasswordResetSubmission = false,
@@ -65,7 +70,11 @@ public sealed partial class AuthenticationTestFixture : IAsyncDisposable
         bool allowInvitationTestQueue = true,
         bool enableAccountRegistration = false,
         bool enableAccountMfa = false,
-        bool enableAccountPasskeys = false)
+        bool enableAccountPasskeys = false,
+        IAccountPasskeyAssertionVerifier? passkeyAssertionVerifier = null,
+        bool enableExternalAuthentication = false,
+        bool enableAiConversations = false,
+        AiTestStreamingProvider? aiStreamingProvider = null)
     {
         _factory = new NexaFlowWebApplicationFactory(
             enableTestAuthentication: false,
@@ -74,7 +83,13 @@ public sealed partial class AuthenticationTestFixture : IAsyncDisposable
             allowInvitationTestQueue: allowInvitationTestQueue,
             enableAccountRegistration: enableAccountRegistration,
             enableAccountMfa: enableAccountMfa,
-            enableAccountPasskeys: enableAccountPasskeys);
+            enableAccountPasskeys: enableAccountPasskeys,
+            passkeyAssertionVerifier: passkeyAssertionVerifier,
+            enableExternalAuthentication: enableExternalAuthentication,
+            enableAiConversations: enableAiConversations)
+        {
+            AiStreamingProvider = aiStreamingProvider
+        };
 
         _scope = _factory.Services.CreateScope();
 
@@ -104,6 +119,7 @@ public sealed partial class AuthenticationTestFixture : IAsyncDisposable
 
         return user;
     }
+
 
     private sealed class CsrfResponse
     {

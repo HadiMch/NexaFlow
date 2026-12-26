@@ -1,3 +1,4 @@
+import { Activity } from 'lucide-react'
 
 import type { Customer } from '../../types/customer'
 import CustomerRowActions from './CustomerRowActions'
@@ -20,7 +21,7 @@ export default function CustomerDesktopTable({
   
     return (
     <div className="hidden overflow-x-auto md:block">
-      <table className="w-full min-w-[820px] text-left text-sm">
+      <table className="w-full min-w-[920px] text-left text-sm">
         <thead
           style={{
             background: 'var(--nf-surface-muted)',
@@ -37,7 +38,10 @@ export default function CustomerDesktopTable({
             <th scope="col" className="px-5 py-4 font-semibold">
               Phone
             </th>
-            <th scope="col" className="px-5 py-4 font-semibold">
+            <th scope="col" className="whitespace-nowrap px-5 py-4 text-center font-semibold">
+              Activities
+            </th>
+<th scope="col" className="px-5 py-4 font-semibold">
               Actions
             </th>
           </tr>
@@ -78,7 +82,14 @@ export default function CustomerDesktopTable({
                 {customer.phone || '—'}
               </td>
 
-              <td className="px-5 py-4">
+              <td className="px-5 py-4 text-center">
+                <span className="nf-text-secondary inline-flex items-center justify-center gap-2 font-medium tabular-nums">
+                  <Activity size={15} aria-hidden="true" />
+                  {customer.activityCount}
+                </span>
+              </td>
+
+<td className="px-5 py-4">
                 <CustomerRowActions
                   customer={customer}
                   deletingId={deletingId}

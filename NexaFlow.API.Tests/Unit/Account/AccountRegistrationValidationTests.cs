@@ -55,10 +55,9 @@ public sealed class AccountRegistrationValidationTests
     }
 
     [Theory]
-    [InlineData(null)]
-    [InlineData("")]
-    [InlineData("   ")]
     [InlineData("Workspace\nName")]
+    [InlineData("Workspace\tName")]
+    [InlineData("Workspace\0Name")]
     public void InvalidWorkspaceName_IsRejected(string? name)
     {
         Assert.False(
@@ -99,6 +98,26 @@ public sealed class AccountRegistrationValidationTests
             AccountRegistrationValidation.IsValidRequest(null));
     }
 
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData(" ")]
+    [InlineData("Invalid\nName")]
+    public void InvalidDisplayName_IsRejected(string? name)
+    {
+        Assert.False(AccountRegistrationValidation.IsValidDisplayName(name));
+    }
+
+    [Fact]
+    public void DisplayNameBoundary_IsEnforced()
+    {
+        Assert.True(AccountRegistrationValidation.IsValidDisplayName(
+            new string('A', 100)));
+
+        Assert.False(AccountRegistrationValidation.IsValidDisplayName(
+            new string('A', 101)));
+    }
+
     private static RegisterRequestDto CreateRequest()
     {
         return new RegisterRequestDto
@@ -106,6 +125,7 @@ public sealed class AccountRegistrationValidationTests
             Email = "member@example.com",
             Password = "SecurePassword123",
             ConfirmPassword = "SecurePassword123",
+            DisplayName = "Test User",
             WorkspaceName = "Initial Workspace"
         };
     }

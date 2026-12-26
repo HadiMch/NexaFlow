@@ -1,4 +1,4 @@
-using NexaFlow.API.Options;
+﻿using NexaFlow.API.Options;
 
 namespace NexaFlow.API.Tests.Unit.Passkeys;
 
@@ -13,17 +13,13 @@ public sealed class AccountPasskeyOptionsValidatorTests
         ServerName = "NexaFlow",
         Origins = ["https://localhost:5173"],
         ChallengeLifetimeSeconds = 300,
-        MaximumPasskeysPerAccount = 10,
+        MaximumPasskeysPerAccount = 10
     };
 
     [Fact]
     public void Validate_AcceptsValidEnabledConfiguration()
     {
-        var result = _validator.Validate(
-            null,
-            ValidOptions());
-
-        Assert.True(result.Succeeded);
+        Assert.True(_validator.Validate(null, ValidOptions()).Succeeded);
     }
 
     [Fact]
@@ -35,23 +31,22 @@ public sealed class AccountPasskeyOptionsValidatorTests
             ServerName = "NexaFlow"
         };
 
-        var result = _validator.Validate(null, options);
-
-        Assert.True(result.Succeeded);
+        Assert.True(_validator.Validate(null, options).Succeeded);
     }
 
     [Theory]
     [InlineData("")]
     [InlineData("https://example.com")]
     [InlineData("example.com/path")]
+    [InlineData("example.com:443")]
+    [InlineData("example.com.")]
+    [InlineData("127.0.0.1")]
     public void Validate_RejectsInvalidServerDomain(string domain)
     {
         var options = ValidOptions();
         options.ServerDomain = domain;
 
-        var result = _validator.Validate(null, options);
-
-        Assert.False(result.Succeeded);
+        Assert.False(_validator.Validate(null, options).Succeeded);
     }
 
     [Fact]
@@ -60,22 +55,64 @@ public sealed class AccountPasskeyOptionsValidatorTests
         var options = ValidOptions();
         options.Origins = [];
 
-        var result = _validator.Validate(null, options);
-
-        Assert.False(result.Succeeded);
+        Assert.False(_validator.Validate(null, options).Succeeded);
     }
 
     [Theory]
     [InlineData("http://localhost:5173")]
     [InlineData("not-an-origin")]
+    [InlineData("https://localhost/login")]
+    [InlineData("https://user@localhost")]
+    [InlineData("https://localhost?next=login")]
+    [InlineData("https://localhost#fragment")]
     public void Validate_RejectsInvalidOrigins(string origin)
     {
         var options = ValidOptions();
         options.Origins = [origin];
 
-        var result = _validator.Validate(null, options);
+        Assert.False(_validator.Validate(null, options).Succeeded);
+    }
 
-        Assert.False(result.Succeeded);
+    [Theory]
+    [InlineData("https://example.org")]
+    [InlineData("https://example.com.attacker.net")]
+    public void Validate_RejectsOriginOutsideRpId(string origin)
+    {
+        var options = ValidOptions();
+        options.ServerDomain = "example.com";
+        options.Origins = [origin];
+
+        Assert.False(_validator.Validate(null, options).Succeeded);
+    }
+
+    [Fact]
+    public void Validate_AcceptsSubdomainOrigin()
+    {
+        var options = ValidOptions();
+        options.ServerDomain = "example.com";
+        options.Origins = ["https://app.example.com"];
+
+        Assert.True(_validator.Validate(null, options).Succeeded);
+    }
+
+    [Fact]
+    public void Validate_RejectsParentOriginWhenRpIdIsSubdomain()
+    {
+        var options = ValidOptions();
+        options.ServerDomain = "app.example.com";
+        options.Origins = ["https://example.com"];
+
+        Assert.False(_validator.Validate(null, options).Succeeded);
+    }
+
+    [Fact]
+    public void Validate_AcceptsCustomPortOnMatchingOrigin()
+    {
+        var options = ValidOptions();
+        options.ServerDomain = "example.com";
+        options.Origins = ["https://app.example.com:8443"];
+
+        Assert.True(_validator.Validate(null, options).Succeeded);
     }
 
     [Theory]
@@ -86,9 +123,7 @@ public sealed class AccountPasskeyOptionsValidatorTests
         var options = ValidOptions();
         options.ChallengeLifetimeSeconds = seconds;
 
-        var result = _validator.Validate(null, options);
-
-        Assert.False(result.Succeeded);
+        Assert.False(_validator.Validate(null, options).Succeeded);
     }
 
     [Theory]
@@ -99,9 +134,7 @@ public sealed class AccountPasskeyOptionsValidatorTests
         var options = ValidOptions();
         options.MaximumPasskeysPerAccount = maximum;
 
-        var result = _validator.Validate(null, options);
-
-        Assert.False(result.Succeeded);
+        Assert.False(_validator.Validate(null, options).Succeeded);
     }
 
     [Fact]
@@ -110,8 +143,6 @@ public sealed class AccountPasskeyOptionsValidatorTests
         var options = ValidOptions();
         options.ServerName = "";
 
-        var result = _validator.Validate(null, options);
-
-        Assert.False(result.Succeeded);
+        Assert.False(_validator.Validate(null, options).Succeeded);
     }
 }

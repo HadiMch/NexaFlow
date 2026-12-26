@@ -97,4 +97,44 @@ describe("AuthProvider passkey authentication", () => {
     expect(result.current.status).toBe("anonymous");
     expect(result.current.user).toBeNull();
   });
+
+  it.each([false, true])(
+    "forwards the explicit persistence preference: %s",
+    async (rememberMe) => {
+      vi.clearAllMocks();
+
+      const authenticatedUser = {
+        id: "passkey-user",
+        email: "passkey@example.com",
+        sessionId: "1234567890abcdef1234567890abcdef",
+        workspaces: [],
+      };
+
+      vi.mocked(authService.getCurrentUser)
+        .mockRejectedValue(unauthorizedError());
+
+      vi.mocked(accountPasskeyService.authenticate)
+        .mockResolvedValue(authenticatedUser);
+
+      const { result } = renderHook(() => useAuthSession());
+
+      await waitFor(() => {
+        expect(result.current.status).toBe("anonymous");
+      });
+
+      await act(async () => {
+        await result.current.loginWithPasskey!(rememberMe);
+      });
+
+      if (rememberMe) {
+        expect(accountPasskeyService.authenticate)
+          .toHaveBeenCalledExactlyOnceWith(true);
+      } else {
+        expect(accountPasskeyService.authenticate)
+          .toHaveBeenCalledExactlyOnceWith();
+      }
+
+      expect(result.current.status).toBe("authenticated");
+    },
+  );
 });

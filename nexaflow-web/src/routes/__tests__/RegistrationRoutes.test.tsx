@@ -1,4 +1,4 @@
-﻿import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 
@@ -68,7 +68,7 @@ describe("Public account registration routes", () => {
 
       expect(
         await screen.findByRole("heading", {
-          name: "Create your NexaFlow account",
+          name: "Create your account",
         }),
       ).toBeInTheDocument();
     },
@@ -111,7 +111,7 @@ describe("Public account registration routes", () => {
 
     expect(
       await screen.findByRole("heading", {
-        name: "Create your NexaFlow account",
+        name: "Create your account",
       }),
     ).toBeInTheDocument();
 
@@ -127,7 +127,7 @@ describe("Public account registration routes", () => {
 
     expect(
       await screen.findByRole("heading", {
-        name: "Create your NexaFlow account",
+        name: "Create your account",
       }),
     ).toBeInTheDocument();
 

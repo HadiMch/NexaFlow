@@ -164,7 +164,85 @@ public sealed class AccountPasskeyAuthenticationSuccessTests
     }
 
     [Fact]
-    public async Task Complete_ValidAssertion_UpdatesCredentialAndCreatesSession()
+    public async Task PasswordReset_PreservesExistingPasskey()
+    {
+        await using var fixture =
+            new AuthenticationTestFixture(enableAccountPasskeys: true);
+
+        await fixture.AssertDatabaseReadyAsync();
+
+        var user = await fixture.CreateUserAsync(
+            "passkey-password-recovery");
+
+        var credentialId = Guid.NewGuid().ToByteArray();
+        var passkey = CreatePasskey(user.Id, credentialId);
+
+        fixture.Db.Set<AccountPasskey>().Add(passkey);
+        await fixture.Db.SaveChangesAsync();
+
+        var originalStamp = user.SecurityStamp;
+
+        var (request, token) = await
+            NexaFlow.API.Tests.Integration.Account
+                .PasswordResetTransactionTestHelper
+                .CreatePersistedRequestAsync(fixture, user);
+
+        var dto = NexaFlow.API.Tests.Integration.Account
+            .PasswordResetTransactionTestHelper
+            .CreateDto(request.Id, token);
+
+        var reset = await NexaFlow.API.Tests.Integration.Account
+            .PasswordResetTransactionTestHelper
+            .ConfirmAsync(fixture, dto);
+
+        Assert.True(reset.Succeeded);
+
+        var account = await fixture.ReloadUserAsync(user.Id);
+
+        Assert.NotEqual(originalStamp, account.SecurityStamp);
+        Assert.True(account.IsActive);
+
+        var stored = await fixture.Db.Set<AccountPasskey>()
+            .AsNoTracking()
+            .SingleAsync(x => x.Id == passkey.Id);
+
+        Assert.Null(stored.RevokedAt);
+        Assert.Equal(passkey.CredentialId, stored.CredentialId);
+        Assert.Equal(passkey.PublicKey, stored.PublicKey);
+        Assert.Equal(5u, stored.SignatureCounter);
+
+        Assert.False(await fixture.Db.AccountSessions.AnyAsync(
+            x => x.UserId == user.Id && x.RevokedAt == null));
+
+        var ceremony = CreateCeremony(user.Id);
+
+        fixture.Db.Set<AccountPasskeyCeremony>().Add(ceremony);
+        await fixture.Db.SaveChangesAsync();
+
+        using var scope = fixture.CreateIndependentScope();
+
+        var db = scope.ServiceProvider
+            .GetRequiredService<AppDbContext>();
+
+        var service = CreateService(
+            scope.ServiceProvider, db, new TestVerifier(6));
+
+        var result = await service.CompleteAsync(
+            ceremony.Id,
+            CreateResponse(credentialId, 0x01),
+            "Passkey password recovery test",
+            CancellationToken.None);
+
+        Assert.NotNull(result);
+        Assert.Equal(user.Id, result.Account.Id);
+        Assert.Equal(user.Id, result.Session.UserId);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Complete_ValidAssertion_UpdatesCredentialAndCreatesSession(
+        bool rememberMe)
     {
         await using var fixture =
             new AuthenticationTestFixture(enableAccountPasskeys: true);
@@ -177,6 +255,7 @@ public sealed class AccountPasskeyAuthenticationSuccessTests
         var credentialId = Guid.NewGuid().ToByteArray();
         var passkey = CreatePasskey(user.Id, credentialId);
         var ceremony = CreateCeremony(user.Id);
+        ceremony.RememberMe = rememberMe;
 
         fixture.Db.Set<AccountPasskey>().Add(passkey);
         fixture.Db.Set<AccountPasskeyCeremony>().Add(ceremony);
@@ -233,6 +312,12 @@ public sealed class AccountPasskeyAuthenticationSuccessTests
                 x.Type == AccountSecurityEventType.PasskeyAuthenticationSucceeded);
 
         Assert.Equal(session.Id, securityEvent.SessionId);
+        Assert.Equal(rememberMe, session.IsPersistent);
+        Assert.Equal(rememberMe, result.Session.IsPersistent);
+
+        Assert.Equal(
+            AccountSessionAuthentication.GetLifetime(rememberMe),
+            session.ExpiresAt - session.CreatedAt);
     }
 
     [Fact]
@@ -373,8 +458,11 @@ public sealed class AccountPasskeyAuthenticationSuccessTests
             .AnyAsync(x => x.UserId == user.Id));
     }
 
-    [Fact]
-    public async Task Complete_VerificationFailure_RollsBackAuthenticationChanges()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Complete_VerificationFailure_RollsBackAuthenticationChanges(
+        bool rememberMe)
     {
         await using var fixture =
             new AuthenticationTestFixture(enableAccountPasskeys: true);
@@ -387,6 +475,7 @@ public sealed class AccountPasskeyAuthenticationSuccessTests
         var credentialId = Guid.NewGuid().ToByteArray();
         var passkey = CreatePasskey(user.Id, credentialId);
         var ceremony = CreateCeremony(user.Id);
+        ceremony.RememberMe = rememberMe;
 
         fixture.Db.Set<AccountPasskey>().Add(passkey);
         fixture.Db.Set<AccountPasskeyCeremony>().Add(ceremony);
@@ -442,6 +531,9 @@ public sealed class AccountPasskeyAuthenticationSuccessTests
         var passkey = CreatePasskey(user.Id, credentialId);
         var firstCeremony = CreateCeremony(user.Id);
         var secondCeremony = CreateCeremony(user.Id);
+
+        firstCeremony.RememberMe = false;
+        secondCeremony.RememberMe = true;
 
         fixture.Db.Set<AccountPasskey>().Add(passkey);
         fixture.Db.Set<AccountPasskeyCeremony>().AddRange(
@@ -510,6 +602,17 @@ public sealed class AccountPasskeyAuthenticationSuccessTests
         Assert.NotNull(firstResult);
         Assert.NotNull(secondResult);
 
+        Assert.False(firstResult.Session.IsPersistent);
+        Assert.True(secondResult.Session.IsPersistent);
+
+        Assert.Equal(
+            AccountSessionAuthentication.Lifetime,
+            firstResult.Session.ExpiresAt - firstResult.Session.CreatedAt);
+
+        Assert.Equal(
+            AccountSessionAuthentication.PersistentLifetime,
+            secondResult.Session.ExpiresAt - secondResult.Session.CreatedAt);
+
         fixture.Db.ChangeTracker.Clear();
 
         var stored = await fixture.Db.Set<AccountPasskey>()
@@ -525,6 +628,8 @@ public sealed class AccountPasskeyAuthenticationSuccessTests
             .ToListAsync();
 
         Assert.Equal(2, sessions.Count);
+        Assert.Single(sessions, x => x.IsPersistent);
+        Assert.Single(sessions, x => !x.IsPersistent);
 
         var events = await fixture.Db.AccountSecurityEvents
             .AsNoTracking()

@@ -1,3 +1,4 @@
+using NexaFlow.API.Services.Passkeys;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
@@ -25,23 +26,33 @@ public partial class NexaFlowWebApplicationFactory
     private readonly bool _enableAccountRegistration;
     private readonly bool _enableAccountMfa;
     private readonly bool _enableAccountPasskeys;
+    private readonly bool _enableExternalAuthentication;
+    private readonly bool _enableAiConversations;
+    private readonly bool? _enableAiStreaming;
+    private readonly bool _enableAiBusinessContext;
+    private readonly IAccountPasskeyAssertionVerifier? _passkeyAssertionVerifier;
 
     public QueryCountingInterceptor QueryCounter { get; } =
         new();
 
     public EmailChangeConcurrencyInterceptor
-        EmailChangeConcurrency { get; } = new();
+        EmailChangeConcurrency
+    { get; } = new();
 
     public AccountSecurityNotificationConcurrencyInterceptor
-        NotificationConcurrency { get; } = new();
+        NotificationConcurrency
+    { get; } = new();
 
     public TestEmailSender EmailSender { get; } =
         new();
 
     public PasswordResetConcurrencyInterceptor
-        PasswordResetConcurrency { get; } = new();
+        PasswordResetConcurrency
+    { get; } = new();
 
     public string TestConnectionString { get; }
+
+    public string ProfilePhotoStoragePath { get; }
 
     public NexaFlowWebApplicationFactory(
         bool enableTestAuthentication = false,
@@ -50,7 +61,12 @@ public partial class NexaFlowWebApplicationFactory
         bool allowInvitationTestQueue = true,
         bool enableAccountRegistration = false,
         bool enableAccountMfa = false,
-        bool enableAccountPasskeys = false)
+        bool enableAccountPasskeys = false,
+        IAccountPasskeyAssertionVerifier? passkeyAssertionVerifier = null,
+        bool enableExternalAuthentication = false,
+        bool enableAiConversations = false,
+        bool? enableAiStreaming = null,
+        bool enableAiBusinessContext = false)
     {
         _enableTestAuthentication =
             enableTestAuthentication;
@@ -64,6 +80,17 @@ public partial class NexaFlowWebApplicationFactory
         _enableAccountRegistration = enableAccountRegistration;
         _enableAccountMfa = enableAccountMfa;
         _enableAccountPasskeys = enableAccountPasskeys;
+        _passkeyAssertionVerifier = passkeyAssertionVerifier;
+
+        _enableExternalAuthentication = enableExternalAuthentication;
+        _enableAiConversations = enableAiConversations;
+        _enableAiStreaming = enableAiStreaming;
+        _enableAiBusinessContext = enableAiBusinessContext;
+
+        ProfilePhotoStoragePath = Path.Combine(
+            Path.GetTempPath(),
+            "NexaFlowProfilePhotoTests",
+            Guid.NewGuid().ToString("N"));
 
         if (enableTestAuthentication &&
             enableMultiAccountAuthentication)
@@ -74,7 +101,8 @@ public partial class NexaFlowWebApplicationFactory
 
         var configuration = new ConfigurationBuilder()
             .AddUserSecrets<NexaFlowWebApplicationFactory>(
-                optional: false)
+                optional: true)
+            .AddEnvironmentVariables()
             .Build();
 
         TestConnectionString =
@@ -129,6 +157,8 @@ public partial class NexaFlowWebApplicationFactory
                         ["ConnectionStrings:DefaultConnection"] =
                             TestConnectionString,
 
+                        ["AccountProfilePhoto:StoragePath"] =
+                            ProfilePhotoStoragePath,
                         ["Email:Enabled"] = "false",
 
                         ["WorkspaceInvitationDelivery:Enabled"] = "false",
@@ -145,6 +175,13 @@ public partial class NexaFlowWebApplicationFactory
                         ["AccountPasskeys:ServerDomain"] = "localhost",
                         ["AccountPasskeys:ServerName"] = "NexaFlow Tests",
                         ["AccountPasskeys:Origins:0"] = "https://localhost",
+
+                        ["ExternalAuthentication:Google:Enabled"] = _enableExternalAuthentication ? "true" : "false",
+                        ["ExternalAuthentication:Google:ClientId"] = _enableExternalAuthentication ? "google-test-client" : "",
+                        ["ExternalAuthentication:Google:ClientSecret"] = _enableExternalAuthentication ? "google-test-secret" : "",
+                        ["ExternalAuthentication:Microsoft:Enabled"] = _enableExternalAuthentication ? "true" : "false",
+                        ["ExternalAuthentication:Microsoft:ClientId"] = _enableExternalAuthentication ? "microsoft-test-client" : "",
+                        ["ExternalAuthentication:Microsoft:ClientSecret"] = _enableExternalAuthentication ? "microsoft-test-secret" : "",
 
                         ["AccountSecurity:FrontendBaseUrl"] =
                             "https://localhost:5173"

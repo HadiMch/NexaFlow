@@ -12,6 +12,7 @@ internal sealed class WorkspaceMembershipRemovalService(
         Guid workspaceId,
         string actorUserId,
         string targetUserId,
+        WorkspaceRole expectedRole,
         CancellationToken ct)
     {
         if (workspaceId == Guid.Empty ||
@@ -23,7 +24,7 @@ internal sealed class WorkspaceMembershipRemovalService(
         }
 
         // Authorization is rechecked within the DELETE statement.
-        // Only an active Owner may remove a Member or Admin.
+        // Owners may remove Members or Admins; Admins may remove Members.
         var deleted = await db.WorkspaceMemberships
             .Where(m =>
                 m.WorkspaceId == workspaceId &&
@@ -33,7 +34,10 @@ internal sealed class WorkspaceMembershipRemovalService(
                 db.WorkspaceMemberships.Any(actor =>
                     actor.WorkspaceId == workspaceId &&
                     actor.UserId == actorUserId &&
-                    actor.Role == WorkspaceRole.Owner &&
+                    actor.Role == expectedRole &&
+                    (actor.Role == WorkspaceRole.Owner ||
+                     (actor.Role == WorkspaceRole.Admin &&
+                      m.Role == WorkspaceRole.Member)) &&
                     actor.User.IsActive &&
                     actor.Workspace.LifecycleStatus ==
                         WorkspaceLifecycleStatus.Active))

@@ -1,4 +1,4 @@
-﻿using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
 using NexaFlow.API.Data;
 using NexaFlow.API.DTOs.SecurityActivity;
 
@@ -15,7 +15,9 @@ public sealed class AccountSecurityEventReadService(
         string userId,
         int page = 1,
         int pageSize = DefaultPageSize,
-        CancellationToken ct = default)
+        CancellationToken ct = default,
+        DateTimeOffset? fromUtc = null,
+        DateTimeOffset? toUtc = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(userId);
 
@@ -29,9 +31,29 @@ public sealed class AccountSecurityEventReadService(
             throw new ArgumentOutOfRangeException(nameof(pageSize));
         }
 
-        var records = await db.AccountSecurityEvents
+        if (fromUtc.HasValue != toUtc.HasValue ||
+            (fromUtc.HasValue && toUtc.HasValue &&
+             (toUtc.Value <= fromUtc.Value ||
+              toUtc.Value - fromUtc.Value > TimeSpan.FromHours(26))))
+        {
+            throw new ArgumentException("Invalid security activity date range.");
+        }
+
+        var query = db.AccountSecurityEvents
             .AsNoTracking()
-            .Where(item => item.UserId == userId)
+            .Where(item => item.UserId == userId);
+
+        if (fromUtc.HasValue && toUtc.HasValue)
+        {
+            var start = fromUtc.Value.UtcDateTime;
+            var end = toUtc.Value.UtcDateTime;
+
+            query = query.Where(item =>
+                item.OccurredAt >= start &&
+                item.OccurredAt < end);
+        }
+
+        var records = await query
             .OrderByDescending(item => item.OccurredAt)
             .ThenByDescending(item => item.Id)
             .Skip((page - 1) * pageSize)

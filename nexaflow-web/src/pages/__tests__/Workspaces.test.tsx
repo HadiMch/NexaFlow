@@ -1,5 +1,6 @@
+import { MemoryRouter } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { render, screen, waitFor } from "@testing-library/react";
+import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
 import Workspaces from "../Workspaces";
@@ -56,7 +57,7 @@ describe("Workspace Management page", () => {
   });
 
   it("loads the authenticated user's workspaces", async () => {
-    render(<Workspaces />);
+    render(<MemoryRouter><Workspaces /></MemoryRouter>);
 
     expect(
       await screen.findByText("Engineering"),
@@ -82,7 +83,7 @@ describe("Workspace Management page", () => {
       .mockResolvedValueOnce([ownerWorkspace])
       .mockResolvedValueOnce([ownerWorkspace, created]);
 
-    render(<Workspaces />);
+    render(<MemoryRouter><Workspaces /></MemoryRouter>);
 
     await screen.findByText("Engineering");
 
@@ -120,7 +121,7 @@ describe("Workspace Management page", () => {
         { ...ownerWorkspace, name: "Operations" },
       ]);
 
-    render(<Workspaces />);
+    render(<MemoryRouter><Workspaces /></MemoryRouter>);
 
     await screen.findByText("Engineering");
 
@@ -145,12 +146,105 @@ describe("Workspace Management page", () => {
     expect(await screen.findByText("Operations")).toBeInTheDocument();
   });
 
+  it("coalesces membership-triggered and mutation workspace reloads", async () => {
+    const user = userEvent.setup();
+
+    let currentUser = {
+      sessionId: "1234567890abcdef1234567890abcdef",
+      id: "test-user",
+      email: "owner@example.com",
+      workspaces: [ownerWorkspace],
+    };
+
+    const rerenderPage: { current?: () => void } = {};
+    let completeRefresh: (() => void) | undefined;
+    let resolveReload!: (items: Array<typeof ownerWorkspace>) => void;
+
+    const reloadPromise = new Promise<Array<typeof ownerWorkspace>>(
+      (resolve) => {
+        resolveReload = resolve;
+      },
+    );
+
+    vi.mocked(useAuth).mockImplementation(() => ({
+      status: "authenticated",
+      user: currentUser,
+      refreshSession,
+      login: vi.fn(),
+      logout: vi.fn(),
+    }));
+
+    refreshSession.mockImplementation(
+      () =>
+        new Promise<void>((resolve) => {
+          currentUser = {
+            ...currentUser,
+            workspaces: [{ ...ownerWorkspace, name: "Operations" }],
+          };
+
+          rerenderPage.current?.();
+          completeRefresh = resolve;
+        }),
+    );
+
+    vi.mocked(workspaceService.rename).mockResolvedValue({
+      ...ownerWorkspace,
+      name: "Operations",
+    });
+
+    const view = render(<MemoryRouter><Workspaces /></MemoryRouter>);
+    rerenderPage.current = () => view.rerender(<MemoryRouter><Workspaces /></MemoryRouter>);
+
+    await screen.findByText("Engineering");
+
+    vi.mocked(workspaceService.getAll).mockClear();
+    vi.mocked(workspaceService.getAll).mockImplementation(
+      () => reloadPromise,
+    );
+
+    await user.click(screen.getByRole("button", { name: "Rename" }));
+
+    const nameInput = screen.getByRole("textbox", {
+      name: /New workspace name/i,
+    });
+
+    await user.clear(nameInput);
+    await user.type(nameInput, "Operations");
+
+    await user.click(screen.getByRole("button", { name: "Save" }));
+
+    await waitFor(() => {
+      expect(refreshSession).toHaveBeenCalledOnce();
+      expect(workspaceService.getAll).toHaveBeenCalledOnce();
+      expect(completeRefresh).toBeDefined();
+    });
+
+    await act(async () => {
+      completeRefresh?.();
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    });
+
+    expect(workspaceService.getAll).toHaveBeenCalledOnce();
+
+    await act(async () => {
+      resolveReload([{ ...ownerWorkspace, name: "Operations" }]);
+      await reloadPromise;
+    });
+
+    expect(await screen.findByText("Operations")).toBeInTheDocument();
+
+    expect(
+      await screen.findByText("Workspace renamed successfully."),
+    ).toBeInTheDocument();
+
+    expect(workspaceService.getAll).toHaveBeenCalledOnce();
+  });
   it("does not display Rename controls for Members", async () => {
     vi.mocked(workspaceService.getAll).mockResolvedValue([
       { ...ownerWorkspace, role: "Member" },
     ]);
 
-    render(<Workspaces />);
+    render(<MemoryRouter><Workspaces /></MemoryRouter>);
 
     await screen.findByText("Engineering");
 
@@ -177,7 +271,7 @@ describe("Workspace Management page", () => {
         },
       ]);
 
-      render(<Workspaces />);
+      render(<MemoryRouter><Workspaces /></MemoryRouter>);
 
       await screen.findByText("Engineering");
 
@@ -199,7 +293,7 @@ describe("Workspace Management page", () => {
       { ...ownerWorkspace, role: "Member" },
     ]);
 
-    render(<Workspaces />);
+    render(<MemoryRouter><Workspaces /></MemoryRouter>);
 
     await screen.findByText("Engineering");
 
@@ -228,7 +322,7 @@ describe("Workspace Management page", () => {
 
     refreshSession.mockRejectedValueOnce(new Error("Session refresh failed"));
 
-    render(<Workspaces />);
+    render(<MemoryRouter><Workspaces /></MemoryRouter>);
 
     await screen.findByText("Engineering");
 
@@ -264,7 +358,7 @@ describe("Workspace Management page", () => {
 
     refreshSession.mockRejectedValueOnce(new Error("Session refresh failed"));
 
-    render(<Workspaces />);
+    render(<MemoryRouter><Workspaces /></MemoryRouter>);
 
     await screen.findByText("Engineering");
 
@@ -309,7 +403,7 @@ describe("Workspace Management page", () => {
       .mockResolvedValueOnce([ownerWorkspace])
       .mockResolvedValueOnce([pendingWorkspace]);
 
-    render(<Workspaces />);
+    render(<MemoryRouter><Workspaces /></MemoryRouter>);
 
     await screen.findByText("Engineering");
 
@@ -348,7 +442,7 @@ describe("Workspace Management page", () => {
       new Error("Deletion failed"),
     );
 
-    render(<Workspaces />);
+    render(<MemoryRouter><Workspaces /></MemoryRouter>);
 
     await screen.findByText("Engineering");
 
@@ -376,7 +470,7 @@ describe("Workspace Management page", () => {
       { ...ownerWorkspace, role: "Member" },
     ]);
 
-    render(<Workspaces />);
+    render(<MemoryRouter><Workspaces /></MemoryRouter>);
 
     await screen.findByText("Engineering");
 
@@ -408,7 +502,7 @@ describe("Workspace Management page", () => {
       .mockResolvedValueOnce([pendingWorkspace])
       .mockResolvedValueOnce([ownerWorkspace]);
 
-    render(<Workspaces />);
+    render(<MemoryRouter><Workspaces /></MemoryRouter>);
 
     expect(await screen.findByText("Pending deletion")).toBeInTheDocument();
 
@@ -450,7 +544,7 @@ describe("Workspace Management page", () => {
       new Error("Restoration failed"),
     );
 
-    render(<Workspaces />);
+    render(<MemoryRouter><Workspaces /></MemoryRouter>);
 
     await screen.findByText("Pending deletion");
 

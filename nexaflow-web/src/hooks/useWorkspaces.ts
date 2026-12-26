@@ -3,7 +3,7 @@ import {
   captureOwnershipTransferScope,
   isOwnershipTransferScopeCurrent,
 } from "../utils/ownershipTransferSessionScope";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 import { useAuth } from "../context/AuthContext";
 import { workspaceService, type Workspace } from "../services/workspaceService";
@@ -14,6 +14,18 @@ export default function useWorkspaces() {
 
   const listVersion = useRef(0);
   const membershipRevision = getWorkspaceMembershipRevision(user);
+  const membershipRevisionRef = useRef(membershipRevision);
+  const loadedMembershipRevision = useRef<string | null>(null);
+  useEffect(() => {
+    membershipRevisionRef.current = membershipRevision;
+  }, [membershipRevision]);
+
+  const pendingReload = useRef<{
+    version: number;
+    membershipRevision: string;
+    scope: ReturnType<typeof captureOwnershipTransferScope>;
+    promise: Promise<boolean>;
+  } | null>(null);
 
   const [workspaces, setWorkspaces] = useState<Workspace[]>([]);
   const [loading, setLoading] = useState(true);
@@ -21,84 +33,106 @@ export default function useWorkspaces() {
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
 
-  useEffect(() => {
-    let active = true;
+  const reloadWorkspaces = useCallback(async (): Promise<boolean> => {
+    const revision = membershipRevisionRef.current;
+    const pending = pendingReload.current;
+
+    if (
+      pending &&
+      pending.version === listVersion.current &&
+      pending.membershipRevision === revision &&
+      isOwnershipTransferScopeCurrent(pending.scope)
+    ) {
+      return pending.promise;
+    }
+
     const version = ++listVersion.current;
     const scope = captureOwnershipTransferScope();
 
     function isCurrent() {
       return (
-        active &&
         version === listVersion.current &&
+        membershipRevisionRef.current === revision &&
         isOwnershipTransferScopeCurrent(scope)
       );
     }
 
-    workspaceService.getAll()
-      .then((items) => {
+    if (loadedMembershipRevision.current !== revision) {
+      setLoading(true);
+    }
+
+    setError("");
+
+    const request = (async () => {
+      try {
+        const items = await workspaceService.getAll();
+
+        if (!isCurrent()) return false;
+
+        setWorkspaces(items);
+        loadedMembershipRevision.current = revision;
+        return true;
+      } catch {
         if (isCurrent()) {
-          setWorkspaces(items);
-          setError("");
-        }
-      })
-      .catch(() => {
-        if (isCurrent()) {
-          setWorkspaces([]);
+          if (loadedMembershipRevision.current !== revision) {
+            setWorkspaces([]);
+            loadedMembershipRevision.current = null;
+          }
+
           setError("Unable to load workspaces.");
         }
-      })
-      .finally(() => {
+
+        return false;
+      } finally {
         if (isCurrent()) {
           setLoading(false);
         }
-      });
+      }
+    })();
 
-    return () => {
-      active = false;
+    pendingReload.current = {
+      version,
+      membershipRevision: revision,
+      scope,
+      promise: request,
     };
-  }, [membershipRevision]);
-
-  async function reloadWorkspaces(): Promise<boolean> {
-    const version = ++listVersion.current;
-    const scope = captureOwnershipTransferScope();
-
-    function isCurrent() {
-      return (
-        version === listVersion.current &&
-        isOwnershipTransferScopeCurrent(scope)
-      );
-    }
-
-    setLoading(true);
-    setError("");
 
     try {
-      const items = await workspaceService.getAll();
-
-      if (!isCurrent()) return false;
-
-      setWorkspaces(items);
-      return true;
-    } catch {
-      if (isCurrent()) {
-        setError("Unable to load workspaces.");
-      }
-
-      return false;
+      return await request;
     } finally {
-      if (isCurrent()) {
-        setLoading(false);
+      if (pendingReload.current?.promise === request) {
+        pendingReload.current = null;
       }
     }
-  }
+  }, []);
 
+  useEffect(() => {
+    void reloadWorkspaces();
+  }, [membershipRevision, reloadWorkspaces]);
+
+  function invalidateWorkspaceReload() {
+    listVersion.current += 1;
+    pendingReload.current = null;
+  }
   async function synchronizeAfterMutation(): Promise<boolean> {
+    invalidateWorkspaceReload();
     let sessionRefreshed = true;
 
+    let refreshedMembershipRevision: string | null = null;
+
     try {
-      await refreshSession();
+      const refreshedUser = await refreshSession({ preserveView: true });
+
+      if (refreshedUser) {
+        refreshedMembershipRevision =
+          getWorkspaceMembershipRevision(refreshedUser);
+      }
     } catch {
       sessionRefreshed = false;
+    }
+
+    if (refreshedMembershipRevision !== null) {
+      membershipRevisionRef.current = refreshedMembershipRevision;
     }
 
     const workspacesReloaded = await reloadWorkspaces();
@@ -250,28 +284,25 @@ export default function useWorkspaces() {
   async function synchronizeOwnership(): Promise<void> {
     const scope = captureOwnershipTransferScope();
 
-    await refreshSession({ preserveView: true });
+    invalidateWorkspaceReload();
+
+    const refreshedUser = await refreshSession({ preserveView: true });
 
     if (!isOwnershipTransferScopeCurrent(scope)) {
       throw new Error("Authentication changed during synchronization.");
     }
 
-    const version = ++listVersion.current;
-    const items = await workspaceService.getAll();
-
-    if (!isOwnershipTransferScopeCurrent(scope)) {
-      throw new Error("Authentication changed during synchronization.");
+    if (refreshedUser) {
+      membershipRevisionRef.current =
+        getWorkspaceMembershipRevision(refreshedUser);
     }
 
-    if (version !== listVersion.current) {
-      throw new Error("Workspace synchronization was superseded.");
-    }
+    const synchronized = await reloadWorkspaces();
 
-    setWorkspaces(items);
-    setLoading(false);
-    setError("");
+    if (!synchronized) {
+      throw new Error("Workspace synchronization failed.");
+    }
   }
-
   function clearError() {
     setError("");
   }

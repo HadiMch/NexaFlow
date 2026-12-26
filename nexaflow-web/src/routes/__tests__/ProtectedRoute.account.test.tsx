@@ -33,6 +33,7 @@ function renderRoute(path: string) {
       <Routes>
         <Route element={<ProtectedRoute />}>
           <Route path="/account" element={<div>Account page content</div>} />
+          <Route path="/security" element={<div>Security page content</div>} />
 
           <Route
             path="/customers"
@@ -115,4 +116,45 @@ describe("ProtectedRoute account access", () => {
 
     expect(screen.getByText("Workspaces page content")).toBeInTheDocument();
   });
+});
+
+
+describe("ProtectedRoute security access", () => {
+  beforeEach(() => {
+    vi.resetAllMocks();
+    vi.mocked(useAuth).mockReturnValue(authenticatedSession);
+  });
+
+  it("allows authenticated users without workspaces", () => {
+    renderRoute("/security");
+    expect(screen.getByText("Security page content")).toBeInTheDocument();
+  });
+
+  it("redirects anonymous users to login", async () => {
+    vi.mocked(useAuth).mockReturnValue({
+      ...authenticatedSession,
+      status: "anonymous",
+      user: null,
+    });
+
+    renderRoute("/security");
+
+    expect(await screen.findByText("Login page content")).toBeInTheDocument();
+    expect(screen.queryByText("Security page content")).not.toBeInTheDocument();
+  });
+
+  it.each(["loading", "error"] as const)(
+    "does not expose security content during %s",
+    (status) => {
+      vi.mocked(useAuth).mockReturnValue({
+        ...authenticatedSession,
+        status,
+        user: null,
+      });
+
+      renderRoute("/security");
+
+      expect(screen.queryByText("Security page content")).not.toBeInTheDocument();
+    },
+  );
 });

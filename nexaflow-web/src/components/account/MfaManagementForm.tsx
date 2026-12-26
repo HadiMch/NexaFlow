@@ -1,11 +1,11 @@
-﻿import { useState, type FormEvent } from "react";
+import { useState, type FormEvent } from "react";
 
 import type { MfaManagementRequest } from "../../services/mfaTypes";
 import { normalizeMfaCode } from "../../utils/mfaValidation";
 import Input from "../ui/Input";
 import Button from "../ui/Button";
 
-export type MfaManagementAction = "disable" | "regenerate";
+type MfaManagementAction = "disable" | "regenerate";
 
 interface MfaManagementFormProps {
   action: MfaManagementAction;

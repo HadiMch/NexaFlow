@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from "react";
 import axios from "axios";
 
 import { accountService } from "../services/accountService";
+import { accountProfilePhotoService } from "../services/accountProfilePhotoService";
+import { getProfilePhotoError, validateProfilePhoto } from "../utils/accountProfilePhoto";
 
 import type {
   AccountProfile,
@@ -23,6 +25,16 @@ export default function useAccountProfile() {
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
   const [revision, setRevision] = useState(0);
+
+  useEffect(() => {
+    if (!success) return;
+
+    const timeout = window.setTimeout(() => {
+      setSuccess("");
+    }, 8000);
+
+    return () => window.clearTimeout(timeout);
+  }, [success]);
 
   const operationId = useRef(0);
   const savingRef = useRef(false);
@@ -75,21 +87,28 @@ export default function useAccountProfile() {
       return false;
     }
 
-    const firstName = request.firstName.trim();
-    const lastName = request.lastName.trim();
+    const firstName = request.firstName?.trim();
+    const lastName = request.lastName?.trim();
+    const displayName = request.displayName?.trim();
 
     setError("");
     setSuccess("");
 
+    const validName = (value: string | undefined): boolean =>
+      Boolean(value &&
+        value.length <= 100 &&
+        !containsControlCharacters(value));
+
+    const updatesNames =
+      firstName !== undefined || lastName !== undefined;
+
     if (
-      !firstName ||
-      !lastName ||
-      firstName.length > 100 ||
-      lastName.length > 100 ||
-      containsControlCharacters(firstName) ||
-      containsControlCharacters(lastName)
+      (updatesNames &&
+        (!validName(firstName) || !validName(lastName))) ||
+      (displayName !== undefined && !validName(displayName)) ||
+      (!updatesNames && displayName === undefined)
     ) {
-      setError("Valid first and last names are required.");
+      setError("Valid profile information is required.");
       return false;
     }
 
@@ -100,8 +119,9 @@ export default function useAccountProfile() {
 
     try {
       const result = await accountService.updateProfile({
-        firstName,
-        lastName,
+        ...(firstName !== undefined ? { firstName } : {}),
+        ...(lastName !== undefined ? { lastName } : {}),
+        ...(displayName !== undefined ? { displayName } : {}),
       });
 
       if (operationId.current !== id) return false;
@@ -133,6 +153,66 @@ export default function useAccountProfile() {
     }
   }
 
+  async function updateProfilePhoto(
+    file: File | null,
+  ): Promise<boolean> {
+    if (loading || savingRef.current || !profile) {
+      return false;
+    }
+
+    setError("");
+    setSuccess("");
+
+    if (file) {
+      const validationError = validateProfilePhoto(file);
+
+      if (validationError) {
+        setError(validationError);
+        return false;
+      }
+    }
+
+    savingRef.current = true;
+    setSaving(true);
+
+    const id = ++operationId.current;
+
+    try {
+      const result = file
+        ? await accountProfilePhotoService.upload(file)
+        : await accountProfilePhotoService.remove();
+
+      if (operationId.current !== id) return false;
+
+      if (result.id !== profile.id) {
+        setError("The response belongs to a different account.");
+        return false;
+      }
+
+      setProfile(result);
+      setSuccess(
+        file
+          ? "Your profile photo has been updated."
+          : "Your profile photo has been removed.",
+      );
+
+      return true;
+    } catch (error) {
+      if (operationId.current !== id || axios.isCancel(error)) {
+        return false;
+      }
+
+      setError(getProfilePhotoError(error));
+      return false;
+    } finally {
+      savingRef.current = false;
+
+      if (operationId.current === id) {
+        setSaving(false);
+      }
+    }
+  }
+
   return {
     profile,
     loading,
@@ -141,5 +221,6 @@ export default function useAccountProfile() {
     success,
     reloadProfile,
     updateProfile,
+    updateProfilePhoto,
   };
 }

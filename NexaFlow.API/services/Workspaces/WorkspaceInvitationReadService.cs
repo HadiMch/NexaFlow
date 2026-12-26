@@ -73,7 +73,19 @@ public sealed class WorkspaceInvitationReadService(
                             ? "Revoked"
                             : item.ExpiresAt <= now
                                 ? "Expired"
-                                : "Pending"))
+                                : "Pending",
+                db.WorkspaceInvitationDeliveries
+                    .Where(delivery => delivery.InvitationId == item.Id)
+                    .OrderByDescending(delivery => delivery.CreatedAt)
+                    .ThenByDescending(delivery => delivery.Id)
+                    .Select(delivery => delivery.Status.ToString())
+                    .FirstOrDefault(),
+                db.WorkspaceInvitationDeliveries
+                    .Where(delivery => delivery.InvitationId == item.Id)
+                    .OrderByDescending(delivery => delivery.CreatedAt)
+                    .ThenByDescending(delivery => delivery.Id)
+                    .Select(delivery => delivery.DeliveredAt)
+                    .FirstOrDefault()))
             .ToListAsync(ct);
     }
 }

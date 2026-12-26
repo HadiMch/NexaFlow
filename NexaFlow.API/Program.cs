@@ -10,11 +10,25 @@ using NexaFlow.API.Development;
 
 var builder = WebApplication.CreateBuilder(args);
 
+builder.Configuration
+    .AddJsonFile(
+        "/run/secrets/nexaflow-secrets.json",
+        optional: !builder.Environment.IsProduction(),
+        reloadOnChange: false)
+    .AddEnvironmentVariables()
+    .AddCommandLine(args);
+builder.Services.AddHsts(options =>
+{
+    options.MaxAge = TimeSpan.FromDays(180);
+    options.IncludeSubDomains = true;
+});
+
 // ==================================================
 // 1. DATABASE
 // ==================================================
 
-builder.Services.AddDbContext<AppDbContext>(options =>{
+builder.Services.AddDbContext<AppDbContext>(options =>
+{
     options.UseNpgsql(builder.Configuration.GetConnectionString("DefaultConnection"));
 });
 
@@ -31,7 +45,8 @@ builder.Services.AddScoped<TaskTrendService>();
 // ==================================================
 
 builder.Services.AddScoped<AiAssistantService>();
-builder.Services.AddHttpClient<GroqService>(client =>{
+builder.Services.AddHttpClient<GroqService>(client =>
+{
     client.Timeout = TimeSpan.FromSeconds(60);
 });
 
@@ -39,7 +54,11 @@ builder.Services.AddHttpClient<GroqService>(client =>{
 // 4. IDENTITY AND AUTHENTICATION
 // ==================================================
 
-builder.Services.AddIdentitySecurity();
+builder.Services.AddNexaFlowDataProtection(
+    builder.Configuration,
+    builder.Environment);
+
+builder.Services.AddIdentitySecurity(builder.Configuration);
 
 builder.Services.AddAccountPasskeyModule(builder.Configuration);
 builder.Services.AddMultiAccountAuthentication();
@@ -74,8 +93,10 @@ builder.Services.AddCustomerActivityModule();
 builder.Services.AddOpenApi();
 builder.Services.AddEndpointsApiExplorer();
 
-builder.Services.AddSwaggerGen(options =>{
-    options.SwaggerDoc("v1", new OpenApiInfo{
+builder.Services.AddSwaggerGen(options =>
+{
+    options.SwaggerDoc("v1", new OpenApiInfo
+    {
         Title = "NexaFlow API",
         Version = "v1",
         Description =
@@ -86,9 +107,10 @@ builder.Services.AddSwaggerGen(options =>{
     });
 
     var xmlFile = $"{typeof(Program).Assembly.GetName().Name}.xml";
-    var xmlPath = Path.Combine(AppContext.BaseDirectory,xmlFile);
+    var xmlPath = Path.Combine(AppContext.BaseDirectory, xmlFile);
 
-    if (File.Exists(xmlPath)){
+    if (File.Exists(xmlPath))
+    {
         options.IncludeXmlComments(xmlPath);
     }
 });
@@ -103,17 +125,18 @@ builder.Services.AddProblemDetails();
 // 7. DEVELOPMENT CORS
 // ==================================================
 
-builder.Services.AddCors(options =>{
-    options.AddPolicy("ReactDevelopment", policy =>{
-        policy.WithOrigins("http://localhost:5173").AllowAnyHeader().AllowAnyMethod();
-    });
-});
+builder.Services.AddNexaFlowHostingSecurity(
+    builder.Configuration,
+    builder.Environment);
+
 
 // ==================================================
 // 8. AI RATE LIMITING
 // ==================================================
 
 builder.Services.AddAiRateLimiting();
+builder.Services.AddAiConversations();
+builder.Services.AddGlobalSearchRateLimiting();
 builder.Services.AddAccountRateLimiting();
 builder.Services.AddWorkspaceInvitationRateLimiting();
 builder.Services.AddWorkspaceOwnershipTransferRateLimiting();
@@ -123,6 +146,8 @@ builder.Services.AddWorkspaceOwnershipTransferRateLimiting();
 // ==================================================
 builder.Services.AddExceptionHandler<WorkspaceExceptionHandler>();
 builder.Services.AddProductModule();
+builder.Services.AddScoped<NexaFlow.API.Services.Search.GlobalSearchService>();
+
 var app = builder.Build();
 
 // PASSKEY_AUTH_NO_STORE_MIDDLEWARE
@@ -147,10 +172,12 @@ app.UseExceptionHandler();
 // 10. DEVELOPMENT API DOCUMENTATION
 // ==================================================
 
-if (app.Environment.IsDevelopment()){
+if (app.Environment.IsDevelopment())
+{
     app.UseSwagger();
-    app.UseSwaggerUI(options =>{
-        options.SwaggerEndpoint("/swagger/v1/swagger.json","NexaFlow API v1");
+    app.UseSwaggerUI(options =>
+    {
+        options.SwaggerEndpoint("/swagger/v1/swagger.json", "NexaFlow API v1");
         options.DocumentTitle = "NexaFlow API Documentation";
     });
 
@@ -161,13 +188,20 @@ if (app.Environment.IsDevelopment()){
 // 11. HTTP PIPELINE
 // ==================================================
 
+app.UseForwardedHeaders();
+
 if (!app.Environment.IsEnvironment("Testing"))
 {
+    if (app.Environment.IsProduction())
+    {
+        app.UseHsts();
+    }
+
     app.UseHttpsRedirection();
 }
 
 app.UseRouting();
-app.UseCors("ReactDevelopment");
+app.UseCors(HostingSecurityExtensions.CorsPolicyName);
 
 // Authentication must run before authorization.
 app.UseAuthentication();
@@ -192,7 +226,8 @@ if (args.Contains("--grant-dev-administrator", StringComparer.Ordinal))
     await DevelopmentAdministratorProvisioner.RunAsync(app);
     return;
 }
-if (args.Contains("--provision-dev-account",StringComparer.Ordinal)){
+if (args.Contains("--provision-dev-account", StringComparer.Ordinal))
+{
     await DevelopmentAccountProvisioner.RunAsync(app);
     return;
 }

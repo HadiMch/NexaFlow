@@ -1,4 +1,4 @@
-﻿using System.Net;
+using System.Net;
 using Microsoft.EntityFrameworkCore;
 
 namespace NexaFlow.API.Tests.Integration.Account;
@@ -11,7 +11,7 @@ public sealed class AccountRegistrationHttpValidationTests
     [InlineData("short-password")]
     [InlineData("long-password")]
     [InlineData("password-mismatch")]
-    [InlineData("empty-workspace")]
+    [InlineData("invalid-workspace")]
     [InlineData("long-workspace")]
     public async Task InvalidRegistration_IsRejected(
         string reason)
@@ -45,8 +45,8 @@ public sealed class AccountRegistrationHttpValidationTests
                     "Different-password-123!";
                 break;
 
-            case "empty-workspace":
-                request.WorkspaceName = " ";
+            case "invalid-workspace":
+                request.WorkspaceName = "Invalid\nWorkspace";
                 break;
 
             case "long-workspace":

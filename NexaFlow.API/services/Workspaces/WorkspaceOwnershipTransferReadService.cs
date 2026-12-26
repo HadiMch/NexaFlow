@@ -67,7 +67,11 @@ public sealed class WorkspaceOwnershipTransferReadService(
                 item.RecipientUserId,
                 item.CreatedAt,
                 item.ExpiresAt,
-                item.ExpiresAt <= now))
+                item.ExpiresAt <= now,
+                db.Users
+                    .Where(user => user.Id == item.RecipientUserId)
+                    .Select(user => user.Email)
+                    .FirstOrDefault()))
             .SingleOrDefaultAsync(ct);
     }
 }

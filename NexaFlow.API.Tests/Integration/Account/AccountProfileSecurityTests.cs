@@ -343,4 +343,106 @@ public sealed class AccountProfileSecurityTests
 
         return await fixture.Client.SendAsync(request);
     }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("   ")]
+    [InlineData("Invalid\nName")]
+    [InlineData("Invalid\tName")]
+    [InlineData(null)]
+    public async Task InvalidDisplayNameOnlyUpdate_IsRejected(
+        string? displayName)
+    {
+        await using var fixture = new AuthenticationTestFixture();
+
+        var user = await fixture.CreateUserAsync(
+            "profile-invalid-display");
+
+        await LoginAsync(fixture, user.Email!);
+
+        var original = await fixture.ReloadUserAsync(user.Id);
+        var originalName = original.DisplayName;
+
+        var csrf = await fixture.GetCsrfAsync();
+
+        using var response = await UpdateProfileAsync(
+            fixture, csrf, new { DisplayName = displayName });
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+
+        var stored = await fixture.ReloadUserAsync(user.Id);
+
+        Assert.Equal(originalName, stored.DisplayName);
+    }
+
+    [Fact]
+    public async Task ExcessiveDisplayNameLength_IsRejected()
+    {
+        await using var fixture = new AuthenticationTestFixture();
+
+        var user = await fixture.CreateUserAsync(
+            "profile-display-length");
+
+        await LoginAsync(fixture, user.Email!);
+
+        var original = await fixture.ReloadUserAsync(user.Id);
+        var originalName = original.DisplayName;
+
+        var csrf = await fixture.GetCsrfAsync();
+
+        using var response = await UpdateProfileAsync(
+            fixture, csrf, new { DisplayName = new string('A', 101) });
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+
+        var stored = await fixture.ReloadUserAsync(user.Id);
+
+        Assert.Equal(originalName, stored.DisplayName);
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("invalid-csrf-token")]
+    public async Task DisplayNameUpdate_InvalidCsrf_IsRejected(
+        string? csrfToken)
+    {
+        await using var fixture = new AuthenticationTestFixture();
+
+        var user = await fixture.CreateUserAsync(
+            "profile-display-csrf");
+
+        await LoginAsync(fixture, user.Email!);
+
+        var original = await fixture.ReloadUserAsync(user.Id);
+        var originalName = original.DisplayName;
+
+        using var response = await UpdateProfileAsync(
+            fixture, csrfToken,
+            new { DisplayName = "Unauthorized Identity" });
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+
+        var stored = await fixture.ReloadUserAsync(user.Id);
+
+        Assert.Equal(originalName, stored.DisplayName);
+    }
+
+    [Fact]
+    public async Task EmptyProfileUpdate_IsRejected()
+    {
+        await using var fixture = new AuthenticationTestFixture();
+
+        var user = await fixture.CreateUserAsync(
+            "profile-empty-update");
+
+        await LoginAsync(fixture, user.Email!);
+
+        var csrf = await fixture.GetCsrfAsync();
+
+        using var response = await UpdateProfileAsync(
+            fixture, csrf, new { });
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+    }
+
 }

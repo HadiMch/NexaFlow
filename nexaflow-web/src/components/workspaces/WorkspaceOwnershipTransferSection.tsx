@@ -9,6 +9,7 @@ interface Props {
   workspace: Workspace;
   currentUserId: string;
   disabled: boolean;
+  initiallyExpanded?: boolean;
   onCompleted: () => Promise<void>;
 }
 
@@ -16,20 +17,23 @@ export default function WorkspaceOwnershipTransferSection({
   workspace,
   currentUserId,
   disabled,
+  initiallyExpanded = false,
   onCompleted,
 }: Props) {
-  const [expanded, setExpanded] = useState(false);
-  const [opened, setOpened] = useState(false);
+  const [expanded, setExpanded] = useState(initiallyExpanded);
+  const [opened, setOpened] = useState(initiallyExpanded);
 
   if (!currentUserId) return null;
 
   return (
-    <div className="mt-3">
+    <div className="workspace-ownership mt-3">
       <Button
         variant="outline"
         size="sm"
         disabled={disabled}
+        className={expanded ? "workspace-card__action--active" : ""}
         aria-expanded={expanded}
+        aria-controls={`workspace-ownership-${workspace.id}`}
         onClick={() => {
           setOpened(true);
           setExpanded((previous) => !previous);
@@ -40,16 +44,19 @@ export default function WorkspaceOwnershipTransferSection({
           : "Ownership transfer"}
       </Button>
 
-      {opened && (
-        <div hidden={!expanded}>
+      <div
+        id={`workspace-ownership-${workspace.id}`}
+        hidden={!opened || !expanded}
+      >
+        {opened && (
           <WorkspaceOwnershipTransferPanel
             key={`${workspace.id}:${currentUserId}:${workspace.role}`}
             workspace={workspace}
             currentUserId={currentUserId}
             onCompleted={onCompleted}
           />
-        </div>
-      )}
+        )}
+      </div>
     </div>
   );
 }

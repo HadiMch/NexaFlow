@@ -1,8 +1,24 @@
+import {
+  rememberAccountSelection,
+  forgetAccountSelection,
+} from "../services/accountSelectionHistory";
+
+import {
+  getLogoutFallbackSessions,
+} from "../services/accountLogoutFallback";
+
+import {
+  beginAccountAddition,
+  getPreviousAccountSession,
+  clearAccountAddition,
+} from "../services/accountAdditionSession";
+
 import { accountPasskeyService } from "../services/accountPasskeyService";
 import { createMfaChallengeSession } from "../services/mfaChallengeSession";
 import { isMfaLoginChallenge } from "../utils/mfaValidation";
 
 import {
+  isValidAccountSessionId,
   selectAccountSession,
   clearAccountSession,
 } from "../services/apiSecurity/accountSessionSelection";
@@ -124,6 +140,7 @@ export default function useAuthSession(): AuthContextValue {
 
         resetSessionExpiration();
         initializeWorkspace(currentUser);
+        rememberAccountSelection(currentUser.sessionId);
         setUser(currentUser);
         setStatus("authenticated");
       } catch (error) {
@@ -177,8 +194,9 @@ export default function useAuthSession(): AuthContextValue {
         }
 
         initializeWorkspace(currentUser);
+        rememberAccountSelection(currentUser.sessionId);
         setUser(currentUser);
-        return;
+        return currentUser;
       } catch (error: unknown) {
         if (
           isCurrentOperation(refreshId) &&
@@ -207,7 +225,8 @@ export default function useAuthSession(): AuthContextValue {
 
       resetSessionExpiration();
       initializeWorkspace(currentUser);
-      setUser(currentUser);
+      rememberAccountSelection(currentUser.sessionId);
+        setUser(currentUser);
       setStatus("authenticated");
     } catch (error) {
       if (!isCurrentOperation(id)) {
@@ -238,10 +257,68 @@ export default function useAuthSession(): AuthContextValue {
       selectAccountSession(authenticatedUser.sessionId);
       clearCsrfToken();
       initializeWorkspace(authenticatedUser);
+      clearAccountAddition();
+      rememberAccountSelection(authenticatedUser.sessionId);
       setUser(authenticatedUser);
       setStatus("authenticated");
     },
     [clearMfaChallenge],
+  );
+
+  const restoreRememberedSession = useCallback(
+    async (sessionId: string) => {
+      if (!isValidAccountSessionId(sessionId)) {
+        throw new Error("Invalid remembered account identifier.");
+      }
+
+      if (
+        (status !== "anonymous" && status !== "authenticated") ||
+        mfaPending ||
+        logoutInProgress.current
+      ) {
+        throw new Error("Remembered account restoration is unavailable.");
+      }
+
+      const id = ++operationId.current;
+
+      clearMfaChallenge();
+      invalidateSessionGeneration();
+      resetSessionExpiration();
+      setUser(null);
+      setStatus("loading");
+
+      selectAccountSession(sessionId);
+      clearCsrfToken();
+      clearWorkspace();
+
+      try {
+        const authenticatedUser = await authService.getCurrentUser();
+
+        if (!isCurrentOperation(id)) {
+          return;
+        }
+
+        if (authenticatedUser.sessionId !== sessionId) {
+          throw new Error("Unexpected remembered account session.");
+        }
+
+        applyAuthenticatedUser(authenticatedUser);
+      } catch (error) {
+        if (isCurrentOperation(id)) {
+          invalidateLocalSession();
+        }
+
+        throw error;
+      }
+    },
+    [
+      status,
+      mfaPending,
+      clearMfaChallenge,
+      isCurrentOperation,
+      applyAuthenticatedUser,
+      invalidateLocalSession,
+    ],
   );
 
   const login = useCallback(
@@ -289,14 +366,49 @@ export default function useAuthSession(): AuthContextValue {
     ],
   );
 
+  const beginExternalMfa = useCallback(async () => {
+    if (status !== "anonymous" ||
+        logoutInProgress.current ||
+        mfaChallenge.read() !== null) {
+      throw new Error("External MFA is unavailable.");
+    }
+
+    const id = ++operationId.current;
+
+    clearMfaChallenge();
+
+    const response = await authService.getExternalMfaChallenge();
+
+    if (!isCurrentOperation(id)) {
+      return;
+    }
+
+    if (!mfaChallenge.capture(response)) {
+      throw new Error("External MFA challenge is unavailable.");
+    }
+
+    invalidateSessionGeneration();
+    resetSessionExpiration();
+    clearAccountSession();
+    clearCsrfToken();
+    clearWorkspace();
+
+    setUser(null);
+    setMfaPending(true);
+    setMfaExpiresAt(response.expiresAt);
+    setStatus("anonymous");
+  }, [status, clearMfaChallenge, mfaChallenge, isCurrentOperation]);
+
   const loginWithPasskey = useCallback(
-    async () => {
+    async (rememberMe = false) => {
       const id = ++operationId.current;
 
       clearMfaChallenge();
 
       const authenticatedUser =
-        await accountPasskeyService.authenticate();
+        rememberMe
+          ? await accountPasskeyService.authenticate(true)
+          : await accountPasskeyService.authenticate();
 
       if (!isCurrentOperation(id)) {
         return;
@@ -350,37 +462,127 @@ export default function useAuthSession(): AuthContextValue {
     ],
   );
 
-  const logout = useCallback(async () => {
-    if (logoutInProgress.current) {
-      return;
+  const beginAddAccount = useCallback(() => {
+    if (
+      status !== "authenticated" || !user ||
+      mfaPending ||
+      logoutInProgress.current
+    ) {
+      throw new Error("Adding another account is unavailable.");
     }
 
+    beginAccountAddition(user.sessionId);
+    invalidateLocalSession();
+    resetSessionExpiration();
+  }, [status, user, mfaPending, invalidateLocalSession]);
+
+  const cancelAddAccount = useCallback(async () => {
+    if (
+      status !== "anonymous" ||
+      mfaPending ||
+      logoutInProgress.current
+    ) {
+      throw new Error("Account restoration is unavailable.");
+    }
+
+    const previousSessionId = getPreviousAccountSession();
+
+    if (!previousSessionId) {
+      throw new Error("No previous account is available.");
+    }
+
+    clearAccountAddition();
+
+    await restoreRememberedSession(previousSessionId);
+  }, [status, mfaPending, restoreRememberedSession]);
+
+  const logout = useCallback(async () => {
+    if (logoutInProgress.current) return;
+
+    clearAccountAddition();
     clearMfaChallenge();
+
     logoutInProgress.current = true;
+
     const id = ++operationId.current;
+    const signedOutSessionId = user?.sessionId;
 
     try {
-      await authService.logout();
+      try {
+        await authService.logout();
+      } catch (error) {
+        if (!isUnauthorized(error)) throw error;
+      }
+
+      if (!isCurrentOperation(id)) return;
+
+      if (signedOutSessionId) {
+        forgetAccountSelection(signedOutSessionId);
+      }
+
+      invalidateSessionGeneration();
+      clearAccountSession();
+      clearCsrfToken();
+      clearWorkspace();
+
+      setUser(null);
+      setStatus("loading");
+
+      broadcastSessionEnd();
+
+      if (signedOutSessionId) {
+        try {
+          resetSessionExpiration();
+
+          const candidates = await getLogoutFallbackSessions(
+            signedOutSessionId,
+          );
+
+          if (!isCurrentOperation(id)) return;
+
+          for (const sessionId of candidates) {
+            selectAccountSession(sessionId);
+            clearCsrfToken();
+            clearWorkspace();
+
+            try {
+              const restored = await authService.getCurrentUser();
+
+              if (!isCurrentOperation(id)) return;
+
+              if (restored.sessionId !== sessionId) {
+                throw new Error("Unexpected account session.");
+              }
+
+              applyAuthenticatedUser(restored);
+              return;
+            } catch {
+              if (!isCurrentOperation(id)) return;
+
+              forgetAccountSelection(sessionId);
+              clearAccountSession();
+              clearCsrfToken();
+              clearWorkspace();
+            }
+          }
+        } catch {
+          // Logout succeeded; restoration is optional.
+        }
+      }
 
       if (isCurrentOperation(id)) {
-        endSessionAcrossTabs();
+        invalidateLocalSession();
       }
-    } catch (error) {
-      if (isUnauthorized(error)) {
-        // Backend already considers the session invalid.
-        if (isCurrentOperation(id)) {
-          endSessionAcrossTabs();
-        }
-
-        return;
-      }
-
-      // Other failures do not confirm server-side logout.
-      throw error;
     } finally {
       logoutInProgress.current = false;
     }
-  }, [isCurrentOperation, endSessionAcrossTabs, clearMfaChallenge]);
+  }, [
+    user,
+    isCurrentOperation,
+    clearMfaChallenge,
+    invalidateLocalSession,
+    applyAuthenticatedUser,
+  ]);
 
   return useMemo(
     () => ({
@@ -388,13 +590,17 @@ export default function useAuthSession(): AuthContextValue {
       status,
       login,
       loginWithPasskey,
+      restoreRememberedSession,
+      beginAddAccount,
+      cancelAddAccount,
       logout,
       refreshSession,
       mfaPending,
       mfaExpiresAt,
+      beginExternalMfa,
       completeMfa,
       cancelMfa,
     }),
-    [user, status, login, loginWithPasskey, logout, refreshSession, mfaPending, mfaExpiresAt, completeMfa, cancelMfa],
+    [user, status, login, loginWithPasskey, restoreRememberedSession, beginAddAccount, cancelAddAccount, logout, refreshSession, mfaPending, mfaExpiresAt, beginExternalMfa, completeMfa, cancelMfa],
   );
 }

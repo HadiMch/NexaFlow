@@ -1,9 +1,10 @@
-﻿export interface WorkspaceOwnershipTransfer {
+export interface WorkspaceOwnershipTransfer {
   id: string;
   workspaceId: string;
   workspaceName: string;
   requestedByUserId: string;
   recipientUserId: string;
+  recipientEmail?: string | null;
   createdAt: string;
   expiresAt: string;
   isExpired: boolean;

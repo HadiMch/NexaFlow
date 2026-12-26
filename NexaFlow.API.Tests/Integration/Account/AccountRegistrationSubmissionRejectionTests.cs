@@ -1,4 +1,4 @@
-﻿using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
 using NexaFlow.API.Services.Account;
 
 namespace NexaFlow.API.Tests.Integration.Account;
@@ -58,7 +58,7 @@ public sealed class AccountRegistrationSubmissionRejectionTests
                 break;
 
             case "workspace":
-                request.WorkspaceName = " ";
+                request.WorkspaceName = "Invalid\nWorkspace";
                 break;
         }
 

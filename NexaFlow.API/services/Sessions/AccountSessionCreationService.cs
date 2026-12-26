@@ -10,7 +10,8 @@ public sealed class AccountSessionCreationService(
     public async Task<AccountSession> CreateAsync(
         string userId,
         string? userAgent,
-        CancellationToken ct = default)
+        CancellationToken ct = default,
+        bool isPersistent = false)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(userId);
 
@@ -22,7 +23,8 @@ public sealed class AccountSessionCreationService(
             UserId = userId,
             CreatedAt = now,
             LastSeenAt = now,
-            ExpiresAt = now.Add(AccountSessionAuthentication.Lifetime),
+            ExpiresAt = now.Add(AccountSessionAuthentication.GetLifetime(isPersistent)),
+            IsPersistent = isPersistent,
             UserAgent = NormalizeUserAgent(userAgent)
         };
 

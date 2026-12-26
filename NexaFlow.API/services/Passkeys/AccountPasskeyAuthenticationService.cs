@@ -50,7 +50,8 @@ public sealed class AccountPasskeyAuthenticationService(
                 x.Id == ceremonyId &&
                 x.Purpose == AccountPasskeyCeremonyPurpose.Authentication &&
                 x.ConsumedAt == null &&
-                x.ExpiresAt > now)
+                x.ExpiresAt > now &&
+                x.RememberMe == ceremony.RememberMe)
             .ExecuteUpdateAsync(
                 update => update.SetProperty(x => x.ConsumedAt, now),
                 ct);
@@ -132,7 +133,8 @@ public sealed class AccountPasskeyAuthenticationService(
         var session = await sessionCreation.CreateAsync(
             account.Id,
             userAgent,
-            ct);
+            ct,
+            isPersistent: ceremony.RememberMe);
 
         eventWriter.Add(
             account.Id,

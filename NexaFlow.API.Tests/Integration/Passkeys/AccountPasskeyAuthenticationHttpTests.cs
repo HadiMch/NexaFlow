@@ -51,6 +51,25 @@ public sealed class AccountPasskeyAuthenticationHttpTests
         Assert.True(response.Headers.CacheControl?.NoStore == true);
     }
 
+    private static async Task<HashSet<Guid>> GetSessionIdsAsync(
+        AuthenticationTestFixture fixture)
+    {
+        return await fixture.Db.AccountSessions
+            .AsNoTracking()
+            .Select(session => session.Id)
+            .ToHashSetAsync();
+    }
+
+    private static async Task AssertNoNewSessionsAsync(
+        AuthenticationTestFixture fixture,
+        HashSet<Guid> existingSessionIds)
+    {
+        var currentSessionIds = await GetSessionIdsAsync(fixture);
+
+        Assert.Empty(
+            currentSessionIds.Except(existingSessionIds));
+    }
+
     [Fact]
     public async Task Begin_RequiresCsrfToken()
     {
@@ -104,6 +123,7 @@ public sealed class AccountPasskeyAuthenticationHttpTests
             AccountPasskeyCeremonyPurpose.Authentication,
             ceremony.Purpose);
 
+        Assert.False(ceremony.RememberMe);
         Assert.Null(ceremony.ConsumedAt);
         Assert.True(ceremony.ExpiresAt > DateTimeOffset.UtcNow);
 
@@ -138,6 +158,8 @@ public sealed class AccountPasskeyAuthenticationHttpTests
 
         await fixture.AssertDatabaseReadyAsync();
 
+        var existingSessionIds = await GetSessionIdsAsync(fixture);
+
         using var request = new HttpRequestMessage(
             HttpMethod.Post,
             "/api/auth/passkeys/complete")
@@ -150,9 +172,7 @@ public sealed class AccountPasskeyAuthenticationHttpTests
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
 
-        Assert.Empty(await fixture.Db.AccountSessions
-            .AsNoTracking()
-            .ToListAsync());
+        await AssertNoNewSessionsAsync(fixture, existingSessionIds);
     }
 
     [Fact]
@@ -162,6 +182,8 @@ public sealed class AccountPasskeyAuthenticationHttpTests
             new AuthenticationTestFixture(enableAccountPasskeys: true);
 
         await fixture.AssertDatabaseReadyAsync();
+
+        var existingSessionIds = await GetSessionIdsAsync(fixture);
 
         var csrf = await fixture.GetCsrfAsync();
 
@@ -179,9 +201,7 @@ public sealed class AccountPasskeyAuthenticationHttpTests
 
         Assert.Contains("passkey_authentication_failed", body);
 
-        Assert.Empty(await fixture.Db.AccountSessions
-            .AsNoTracking()
-            .ToListAsync());
+        await AssertNoNewSessionsAsync(fixture, existingSessionIds);
     }
 
     [Fact]
@@ -191,6 +211,8 @@ public sealed class AccountPasskeyAuthenticationHttpTests
             new AuthenticationTestFixture(enableAccountPasskeys: true);
 
         await fixture.AssertDatabaseReadyAsync();
+
+        var existingSessionIds = await GetSessionIdsAsync(fixture);
 
         var csrf = await fixture.GetCsrfAsync();
 
@@ -202,12 +224,36 @@ public sealed class AccountPasskeyAuthenticationHttpTests
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
         AssertNoStore(response);
 
-        Assert.Empty(await fixture.Db.AccountSessions
-            .AsNoTracking()
-            .ToListAsync());
+        await AssertNoNewSessionsAsync(fixture, existingSessionIds);
     }
 
     private sealed record BeginResponse(
         Guid CeremonyId,
         JsonElement PublicKey);
+
+    [Fact]
+    public async Task Begin_InvalidPersistencePreference_DoesNotCreateCeremony()
+    {
+        await using var fixture =
+            new AuthenticationTestFixture(enableAccountPasskeys: true);
+
+        await fixture.AssertDatabaseReadyAsync();
+
+        var before = await fixture.Db.Set<AccountPasskeyCeremony>()
+            .CountAsync();
+
+        var csrf = await fixture.GetCsrfAsync();
+
+        using var response = await fixture.PostWithCsrfAsync(
+            "/api/auth/passkeys/options",
+            csrf,
+            new { RememberMe = "invalid" });
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+
+        var after = await fixture.Db.Set<AccountPasskeyCeremony>()
+            .CountAsync();
+
+        Assert.Equal(before, after);
+    }
 }

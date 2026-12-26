@@ -1,4 +1,4 @@
-﻿import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router";
@@ -38,14 +38,14 @@ describe("Register page", () => {
 
     expect(
       screen.getByRole("heading", {
-        name: "Create your NexaFlow account",
+        name: "Create your account",
       }),
     ).toBeInTheDocument();
 
     expect(screen.getByLabelText(/^Email address/)).toBeInTheDocument();
     expect(screen.getByLabelText(/^Workspace name/)).toBeInTheDocument();
-    expect(screen.getByLabelText(/^Password/)).toBeInTheDocument();
-    expect(screen.getByLabelText(/^Confirm password/)).toBeInTheDocument();
+    expect(screen.getByLabelText(/^Password\s*\*?$/)).toBeInTheDocument();
+    expect(screen.getByLabelText(/^Confirm password\s*\*?$/)).toBeInTheDocument();
   });
 
   it("disables submission when required fields are incomplete", () => {
@@ -64,6 +64,11 @@ describe("Register page", () => {
     renderPage();
 
     await user.type(
+      screen.getByLabelText(/^Display name/),
+      "Example User",
+    );
+
+    await user.type(
       screen.getByLabelText(/^Email address/),
       "person@example.com",
     );
@@ -74,12 +79,12 @@ describe("Register page", () => {
     );
 
     await user.type(
-      screen.getByLabelText(/^Password/),
+      screen.getByLabelText(/^Password\s*\*?$/),
       "StrongPassword123!",
     );
 
     await user.type(
-      screen.getByLabelText(/^Confirm password/),
+      screen.getByLabelText(/^Confirm password\s*\*?$/),
       "StrongPassword123!",
     );
 
@@ -88,6 +93,8 @@ describe("Register page", () => {
     );
 
     expect(submit).toHaveBeenCalledExactlyOnceWith({
+      displayName: "Example User",
+      profilePhoto: null,
       email: "person@example.com",
       workspaceName: "My Workspace",
       password: "StrongPassword123!",
@@ -101,6 +108,11 @@ describe("Register page", () => {
     renderPage();
 
     await user.type(
+      screen.getByLabelText(/^Display name/),
+      "Example User",
+    );
+
+    await user.type(
       screen.getByLabelText(/^Email address/),
       "person@example.com",
     );
@@ -111,12 +123,12 @@ describe("Register page", () => {
     );
 
     await user.type(
-      screen.getByLabelText(/^Password/),
+      screen.getByLabelText(/^Password\s*\*?$/),
       "StrongPassword123!",
     );
 
     await user.type(
-      screen.getByLabelText(/^Confirm password/),
+      screen.getByLabelText(/^Confirm password\s*\*?$/),
       "DifferentPassword123!",
     );
 

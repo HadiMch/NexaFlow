@@ -1,4 +1,4 @@
-﻿using System.Data;
+using System.Data;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using NexaFlow.API.Data;
@@ -10,7 +10,9 @@ public sealed class AccountRegistrationCleanupService(
     AppDbContext db,
     IOptions<AccountRegistrationOptions> options,
     IOptions<AccountRegistrationDeliveryOptions> deliveryOptions,
-    TimeProvider timeProvider)
+    TimeProvider timeProvider,
+    IAccountProfilePhotoStorage photoStorage,
+    ILogger<AccountRegistrationCleanupService> logger)
 {
     public async Task<bool> DeleteEligibleAccountAsync(
         string userId,
@@ -47,6 +49,12 @@ public sealed class AccountRegistrationCleanupService(
 
             var now = timeProvider.GetUtcNow().UtcDateTime;
 
+            var photoId = await db.Users
+                .AsNoTracking()
+                .Where(user => user.Id == userId)
+                .Select(user => user.ProfilePhotoId)
+                .SingleOrDefaultAsync(ct);
+
             var deleted =
                 await AccountRegistrationCleanupEligibility
                     .Query(
@@ -65,6 +73,23 @@ public sealed class AccountRegistrationCleanupService(
 
             await transaction.CommitAsync(
                 CancellationToken.None);
+
+            if (photoId is Guid removedPhotoId)
+            {
+                try
+                {
+                    await photoStorage.DeleteAsync(
+                        removedPhotoId,
+                        CancellationToken.None);
+                }
+                catch (Exception exception)
+                {
+                    logger.LogWarning(
+                        "Abandoned registration photo cleanup failed for {PhotoId}. Exception type: {ExceptionType}.",
+                        removedPhotoId,
+                        exception.GetType().Name);
+                }
+            }
 
             return true;
         }

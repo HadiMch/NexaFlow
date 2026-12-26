@@ -1,4 +1,4 @@
-﻿export type WorkspaceInvitationStatus =
+type WorkspaceInvitationStatus =
   | "Pending"
   | "Accepted"
   | "Declined"
@@ -11,6 +11,8 @@ export interface WorkspaceInvitation {
   createdAt: string;
   expiresAt: string;
   status: WorkspaceInvitationStatus;
+  deliveryStatus?: "Pending" | "Processing" | "Delivered" | "Failed" | "Cancelled" | null;
+  deliveredAt?: string | null;
 }
 
 export interface WorkspaceInvitationPreview {

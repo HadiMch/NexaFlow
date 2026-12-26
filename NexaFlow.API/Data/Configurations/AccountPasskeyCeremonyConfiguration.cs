@@ -1,4 +1,4 @@
-﻿using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using NexaFlow.API.Models;
 
@@ -12,6 +12,10 @@ public sealed class AccountPasskeyCeremonyConfiguration
         builder.ToTable("AccountPasskeyCeremonies");
 
         builder.HasKey(x => x.Id);
+
+        builder.Property(x => x.RememberMe)
+            .HasDefaultValue(false)
+            .IsRequired();
 
         builder.Property(x => x.UserId)
             .HasMaxLength(450);

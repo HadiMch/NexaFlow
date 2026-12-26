@@ -1,4 +1,4 @@
-﻿using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using NexaFlow.API.Data;
@@ -16,12 +16,16 @@ public sealed class AccountRegistrationSubmissionService(
     AccountRegistrationTokenService tokens,
     AccountRegistrationDeliveryWriter deliveries,
     IOptions<AccountRegistrationOptions> options,
-    IOptions<AccountRegistrationDeliveryOptions> deliveryOptions)
+    IOptions<AccountRegistrationDeliveryOptions> deliveryOptions,
+    ILogger<AccountRegistrationSubmissionService> logger,
+    AlreadyRegisteredNotificationService alreadyRegistered)
 {
     public async Task<AccountRegistrationSubmissionStatus>
         SubmitAsync(
             RegisterRequestDto request,
-            CancellationToken ct = default)
+            CancellationToken ct = default,
+            byte[]? profilePhoto = null,
+            IAccountProfilePhotoStorage? photoStorage = null)
     {
         ct.ThrowIfCancellationRequested();
 
@@ -44,11 +48,14 @@ public sealed class AccountRegistrationSubmissionService(
         }
 
         var email = request.Email.Trim();
+        Guid? createdPhotoId = null;
+        var commitAttempted = false;
 
         try
         {
             await using var transaction =
-                await db.Database.BeginTransactionAsync(ct);
+                await db.Database.BeginTransactionAsync(
+                    System.Data.IsolationLevel.ReadCommitted, ct);
 
             var normalizedEmail = users.NormalizeEmail(email);
             var normalizedUsername = users.NormalizeName(email);
@@ -62,10 +69,55 @@ public sealed class AccountRegistrationSubmissionService(
 
             if (exists)
             {
+                try
+                {
+                    if (!string.IsNullOrWhiteSpace(normalizedEmail))
+                    {
+                        var enqueued =
+                            await alreadyRegistered.TryEnqueueAsync(
+                                normalizedEmail, ct);
+
+                        if (enqueued)
+                        {
+                            commitAttempted = true;
+                            await transaction.CommitAsync(ct);
+                        }
+                    }
+                }
+                catch (Exception exception)
+                    when (exception is DbUpdateException or
+                        System.Data.Common.DbException)
+                {
+                    ct.ThrowIfCancellationRequested();
+
+                    logger.LogWarning(
+                        "Registration information notification could not be queued.");
+                }
+
                 return AccountRegistrationSubmissionStatus.Accepted;
             }
 
-            var user = userFactory.Create(email);
+            var user = userFactory.Create(
+                email,
+                request.DisplayName);
+
+            if (profilePhoto is not null)
+            {
+                if (photoStorage is null)
+                {
+                    throw new InvalidOperationException(
+                        "Profile photo storage is required.");
+                }
+
+                var photoId = Guid.NewGuid();
+                createdPhotoId = photoId;
+
+                await photoStorage.SaveAsync(
+                    photoId, profilePhoto, ct);
+
+                user.ProfilePhotoId = photoId;
+                user.ProfilePhotoUpdatedAt = DateTime.UtcNow;
+            }
 
             var created = await users.CreateAsync(
                 user, request.Password);
@@ -87,7 +139,8 @@ public sealed class AccountRegistrationSubmissionService(
 
             var registration = registrations.Create(
                 user,
-                request.WorkspaceName,
+                AccountRegistrationValidation.NormalizeWorkspaceName(
+                    request.WorkspaceName),
                 token);
 
             db.PendingAccountRegistrations.Add(registration);
@@ -96,6 +149,7 @@ public sealed class AccountRegistrationSubmissionService(
 
             await db.SaveChangesAsync(ct);
 
+            commitAttempted = true;
             await transaction.CommitAsync(ct);
 
             return AccountRegistrationSubmissionStatus.Accepted;
@@ -111,6 +165,25 @@ public sealed class AccountRegistrationSubmissionService(
         finally
         {
             db.ChangeTracker.Clear();
+
+            if (!commitAttempted &&
+                createdPhotoId is Guid orphanId &&
+                photoStorage is not null)
+            {
+                try
+                {
+                    await photoStorage.DeleteAsync(
+                        orphanId,
+                        CancellationToken.None);
+                }
+                catch (Exception exception)
+                {
+                    logger.LogWarning(
+                        "Registration photo cleanup failed for {PhotoId}. Exception type: {ExceptionType}.",
+                        orphanId,
+                        exception.GetType().Name);
+                }
+            }
         }
     }
 }

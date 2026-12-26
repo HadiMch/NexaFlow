@@ -1,3 +1,4 @@
+import { MemoryRouter } from "react-router";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
@@ -78,7 +79,7 @@ describe("workspace ownership acceptance lifecycle", () => {
 
     vi.mocked(service.accept).mockResolvedValue(undefined);
 
-    render(<Workspaces />);
+    render(<MemoryRouter><Workspaces /></MemoryRouter>);
 
     await screen.findByText("Your role: Member");
 

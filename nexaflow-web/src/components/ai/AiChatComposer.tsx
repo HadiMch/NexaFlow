@@ -1,11 +1,12 @@
-import { useRef } from "react";
-import type { FormEvent, KeyboardEvent, ChangeEvent } from "react";
-import { ArrowUp, AlertCircle, Lightbulb } from "lucide-react";
+import { useId, useRef, useState } from "react";
+import type { FormEvent, KeyboardEvent, ChangeEvent, ReactNode } from "react";
+import { ArrowUp, AlertCircle, Lightbulb, ChevronDown } from "lucide-react";
 import ChatSuggestions from "./ChatSuggestions";
 import type { ChatMessage } from "../../types/aiAssistant";
 
 interface AiChatComposerProps {
   messages: ChatMessage[];
+  tools?: ReactNode;
   input: string;
   sending: boolean;
   error: string;
@@ -15,6 +16,7 @@ interface AiChatComposerProps {
 
 export default function AiChatComposer({
   messages,
+  tools,
   input,
   sending,
   error,
@@ -22,12 +24,16 @@ export default function AiChatComposer({
   onSend,
 }: AiChatComposerProps) {
   const textareaRef = useRef<HTMLTextAreaElement>(null);
+  const [suggestionsOpen, setSuggestionsOpen] = useState(false);
+  const suggestionsId = useId();
+  const suggestionsTrigger = useRef<HTMLButtonElement>(null);
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
 
     if (sending || !input.trim()) return;
 
+    setSuggestionsOpen(false);
     onSend(input);
     resetTextareaHeight();
   }
@@ -42,7 +48,8 @@ export default function AiChatComposer({
 
       if (sending || !input.trim()) return;
 
-      onSend(input);
+      setSuggestionsOpen(false);
+    onSend(input);
       resetTextareaHeight();
     }
   }
@@ -75,18 +82,51 @@ export default function AiChatComposer({
         </div>
       )}
 
-      <div className="mb-3 flex min-w-0 items-center gap-3">
-        <div className="hidden shrink-0 items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500 sm:flex">
-          <Lightbulb size={14} />
-          Suggested
-        </div>
+      <div className="nf-ai-compact-tools">
+        {tools}
 
-        <div className="nexa-suggestions-scroll min-w-0 flex-1 overflow-x-auto pb-1">
-          <ChatSuggestions
-            messages={messages}
-            disabled={sending}
-            onSelect={onSend}
-          />
+        <div
+          className="nf-ai-compact-menu nf-ai-suggestions-menu"
+          onKeyDown={(event) => {
+            if (event.key === "Escape" && suggestionsOpen) {
+              event.stopPropagation();
+              setSuggestionsOpen(false);
+              suggestionsTrigger.current?.focus();
+            }
+          }}
+        >
+          <button
+            ref={suggestionsTrigger}
+            type="button"
+            className="nf-ai-compact-tool nf-focusable"
+            aria-expanded={suggestionsOpen}
+            aria-controls={suggestionsId}
+            onClick={() => setSuggestionsOpen((previous) => !previous)}
+          >
+            <Lightbulb size={14} aria-hidden="true" />
+            Suggestions
+            <ChevronDown size={13} aria-hidden="true" />
+          </button>
+
+          {suggestionsOpen && (
+            <section
+              id={suggestionsId}
+              className="nf-ai-tool-popover nf-ai-suggestions-popover"
+              aria-label="Suggested prompts"
+            >
+              <h3>Suggested prompts</h3>
+
+              <ChatSuggestions
+                messages={messages}
+                disabled={sending}
+                onSelect={(value) => {
+                  onInputChange(value);
+                  setSuggestionsOpen(false);
+                  textareaRef.current?.focus();
+                }}
+              />
+            </section>
+          )}
         </div>
       </div>
 

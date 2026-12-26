@@ -68,30 +68,30 @@ The project demonstrates practical full-stack development using React, TypeScrip
 
 ```text
 NexaFlow/
-├── .github/
-│   └── workflows/
-│       └── ci.yaml
-├── NexaFlow.API/
-│   ├── Controllers/
-│   ├── Data/
-│   ├── DTOs/
-│   ├── Extensions/
-│   ├── Migrations/
-│   ├── Models/
-│   ├── Properties/
-│   ├── services/
-│   ├── Program.cs
-│   └── NexaFlow.API.csproj
-├── NexaFlow.API.Tests/
-│   ├── Integration/
-│   ├── Customers/
-│   ├── Tasks/
-│   └── NexaFlow.API.Tests.csproj
-├── nexaflow-web/
-│   ├── src/
-│   ├── package.json
-│   └── vite.config.ts
-└── README.md
+â”œâ”€â”€ .github/
+â”‚   â””â”€â”€ workflows/
+â”‚       â””â”€â”€ ci.yaml
+â”œâ”€â”€ NexaFlow.API/
+â”‚   â”œâ”€â”€ Controllers/
+â”‚   â”œâ”€â”€ Data/
+â”‚   â”œâ”€â”€ DTOs/
+â”‚   â”œâ”€â”€ Extensions/
+â”‚   â”œâ”€â”€ Migrations/
+â”‚   â”œâ”€â”€ Models/
+â”‚   â”œâ”€â”€ Properties/
+â”‚   â”œâ”€â”€ services/
+â”‚   â”œâ”€â”€ Program.cs
+â”‚   â””â”€â”€ NexaFlow.API.csproj
+â”œâ”€â”€ NexaFlow.API.Tests/
+â”‚   â”œâ”€â”€ Integration/
+â”‚   â”œâ”€â”€ Customers/
+â”‚   â”œâ”€â”€ Tasks/
+â”‚   â””â”€â”€ NexaFlow.API.Tests.csproj
+â”œâ”€â”€ nexaflow-web/
+â”‚   â”œâ”€â”€ src/
+â”‚   â”œâ”€â”€ package.json
+â”‚   â””â”€â”€ vite.config.ts
+â””â”€â”€ README.md
 ```
 
 ## Prerequisites
@@ -270,24 +270,34 @@ NexaFlow includes:
 - Dependency vulnerability auditing.
 - GitHub Actions CI configuration.
 
-## Security Considerations
+## Authentication and Security
 
-Development credentials are stored outside source control using .NET User Secrets or ignored local configuration files.
+NexaFlow implements account and workspace security features, including:
 
-Authentication and authorization are not yet implemented. The current application is intended for local development and portfolio demonstration, not unrestricted public production deployment.
+- Secure registration and email verification.
+- Cookie-based authentication and session management.
+- Password recovery and reset.
+- TOTP multi-factor authentication.
+- WebAuthn passkeys.
+- Google and Microsoft authentication.
+- Account profile and email management.
+- Session and security activity management.
+- Workspace invitations and membership management.
+- Ownership transfer and last-owner protection.
+- CSRF protection, rate limiting and security auditing.
 
-Before production deployment, the application will require appropriate access controls, production configuration, and further security hardening.
+Credentials, certificates and encryption keys must remain outside source control.
 
-## Future Improvements
+Extensive automated and browser-based verification has been performed. Production deployment still requires environment-specific infrastructure, security and operational validation.
+## Deployment and Future Improvements
 
-Potential upcoming improvements include:
+Remaining operational priorities include:
 
-- Authentication and role-based authorization.
-- Improved deployment configuration.
-- Additional automated tests.
-- Observability and monitoring.
-- Production deployment and hosting.
-
+- Production deployment configuration and validation.
+- Persistent and protected cryptographic key storage.
+- Production SMTP and OAuth verification.
+- Monitoring, logging and recovery procedures.
+- Production hosting and operational acceptance.
 ## Project Status
 
 NexaFlow is an actively developed full-stack portfolio project.
@@ -302,4 +312,4 @@ GitHub: https://github.com/HadiMch
 
 ---
 
-*NexaFlow — Organize business operations, understand performance, and work smarter.*
+*NexaFlow â€” Organize business operations, understand performance, and work smarter.*

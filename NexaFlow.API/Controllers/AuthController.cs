@@ -93,7 +93,7 @@ public sealed class AuthController(
             var challenge = await issuance.IssueAsync(
                 user.Id,
                 request.Password,
-                ct);
+                ct, rememberMe: request.RememberMe);
 
             if (challenge.Status == AccountMfaOperationStatus.LockedOut)
             {
@@ -238,7 +238,7 @@ public sealed class AuthController(
             signedIn = await sessionSignIn.SignInAsync(
                 user,
                 Request.Headers.UserAgent.ToString(),
-                ct);
+                ct, rememberMe: request.RememberMe);
         }
         catch (AccountSessionCookieBudgetException)
         {

@@ -51,7 +51,7 @@ describe("AccountPasskeysPanel", () => {
     fireEvent.click(screen.getByRole("button", { name: "Revoke" }));
 
     expect(
-      screen.getByRole("alertdialog", {
+      screen.getByRole("dialog", {
         name: "Confirm passkey revocation",
       }),
     ).toBeInTheDocument();
@@ -68,7 +68,7 @@ describe("AccountPasskeysPanel", () => {
     fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
 
     expect(accountPasskeyService.revoke).not.toHaveBeenCalled();
-    expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
 
   it("revokes the selected passkey after confirmation", async () => {
@@ -103,7 +103,7 @@ describe("AccountPasskeysPanel", () => {
 
     expect(screen.getByText("My laptop")).toBeInTheDocument();
     expect(screen.getByLabelText("Rename passkey")).toHaveValue("My laptop");
-    expect(screen.getByLabelText("New passkey name")).toHaveValue("");
+    expect(screen.queryByLabelText("New passkey name")).not.toBeInTheDocument();
   });
   it("allows a registered passkey to be renamed", async () => {
     vi.mocked(accountPasskeyService.rename).mockResolvedValue(undefined);
@@ -195,8 +195,14 @@ describe("AccountPasskeysPanel", () => {
       await screen.findByText(/have not registered any passkeys/i),
     ).toBeInTheDocument();
 
+    fireEvent.click(screen.getByRole("button", { name: "Add passkey" }));
+
+    expect(screen.getByRole("dialog", {
+      name: "Add a passkey",
+    })).toBeInTheDocument();
+
     expect(
-      screen.getByRole("button", { name: "Add passkey" }),
+      screen.getByRole("button", { name: "Create passkey" }),
     ).toBeDisabled();
 
     expect(accountPasskeyService.enroll).not.toHaveBeenCalled();

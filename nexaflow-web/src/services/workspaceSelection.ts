@@ -1,3 +1,4 @@
+import { saveWorkspacePreference } from "./workspacePreferenceService";
 import type { AuthenticatedUser } from "./authService";
 
 const STORAGE_PREFIX = "nexaflow-workspace:";
@@ -12,7 +13,7 @@ function storageKey(userId: string): string {
 
 function readPreference(userId: string): string | null {
   try {
-    return sessionStorage.getItem(storageKey(userId));
+    return localStorage.getItem(storageKey(userId));
   } catch {
     return null;
   }
@@ -20,7 +21,7 @@ function readPreference(userId: string): string | null {
 
 function savePreference(userId: string, workspaceId: string): void {
   try {
-    sessionStorage.setItem(storageKey(userId), workspaceId);
+    localStorage.setItem(storageKey(userId), workspaceId);
   } catch {
     // In-memory selection remains available.
   }
@@ -31,7 +32,15 @@ export function getWorkspaceRevision(): number {
 }
 
 export function initializeWorkspace(user: AuthenticatedUser): string | null {
-  const preferredId = readPreference(user.id);
+  const candidates = [
+    activeUserId === user.id ? activeWorkspaceId : null,
+    user.preferredWorkspaceId,
+    readPreference(user.id),
+  ];
+
+  const preferredId = candidates.find((id) =>
+    user.workspaces.some((workspace) => workspace.id === id),
+  );
 
   const preferred = user.workspaces.find(
     (workspace) => workspace.id === preferredId,
@@ -46,6 +55,16 @@ export function initializeWorkspace(user: AuthenticatedUser): string | null {
 
   activeUserId = user.id;
   activeWorkspaceId = nextWorkspaceId;
+
+  if (nextWorkspaceId !== null) {
+    savePreference(user.id, nextWorkspaceId);
+  } else {
+    try {
+      localStorage.removeItem(storageKey(user.id));
+    } catch {
+      // Storage may be unavailable.
+    }
+  }
 
   return activeWorkspaceId;
 }
@@ -79,16 +98,46 @@ export function getWorkspaceId(): string | null {
 }
 
 export function clearWorkspace(): void {
-  if (activeUserId !== null) {
-    try {
-      sessionStorage.removeItem(storageKey(activeUserId));
-    } catch {
-      // Continue clearing the in-memory state.
-    }
-  }
-
-  // Invalidate pending requests, including on logout.
+    // Invalidate pending requests, including on logout.
   workspaceRevision += 1;
   activeUserId = null;
   activeWorkspaceId = null;
+}
+
+
+let preferenceSaving = false;
+
+export async function selectWorkspaceAndPersist(
+  user: AuthenticatedUser,
+  workspaceId: string,
+): Promise<void> {
+  if (preferenceSaving) {
+    throw new Error("A workspace switch is already in progress.");
+  }
+
+  if (
+    activeUserId !== user.id ||
+    !user.workspaces.some((workspace) => workspace.id === workspaceId)
+  ) {
+    throw new Error("Workspace is not available.");
+  }
+
+  const revision = getWorkspaceRevision();
+
+  preferenceSaving = true;
+
+  try {
+    await saveWorkspacePreference(workspaceId);
+
+    if (
+      activeUserId !== user.id ||
+      getWorkspaceRevision() !== revision
+    ) {
+      throw new Error("Workspace session changed.");
+    }
+
+    selectWorkspace(user, workspaceId);
+  } finally {
+    preferenceSaving = false;
+  }
 }

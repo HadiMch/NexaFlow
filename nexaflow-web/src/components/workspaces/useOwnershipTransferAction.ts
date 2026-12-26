@@ -79,7 +79,15 @@ export default function useOwnershipTransferAction(
         await onCompleted();
 
         if (isCurrent()) {
-          setSuccess("Ownership operation completed successfully.");
+          setSuccess(
+            action.type === "issue"
+              ? "Ownership transfer requested successfully. The recipient must accept before ownership changes."
+              : action.type === "cancel"
+                ? "Ownership transfer cancelled successfully."
+                : action.type === "decline"
+                  ? "Ownership transfer declined successfully."
+                  : "Workspace ownership accepted successfully.",
+          );
         }
       } catch {
         if (isCurrent()) {

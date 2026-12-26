@@ -1,3 +1,4 @@
+using NexaFlow.API.Services.AI;
 
 using System.Net;
 using System.Text.Json;
@@ -24,7 +25,8 @@ public class AiAssistantController : ControllerBase
     private readonly WorkspaceRequestContext _workspace;
 
     public AiAssistantController(AiAssistantService assistantService,
-           ILogger<AiAssistantController> logger, WorkspaceRequestContext workspace){
+           ILogger<AiAssistantController> logger, WorkspaceRequestContext workspace)
+    {
         _assistantService = assistantService;
         _logger = logger;
         _workspace = workspace;
@@ -77,9 +79,33 @@ public class AiAssistantController : ControllerBase
 
         try
         {
-            var result = await _assistantService.AskAsync(request.Message, request.History);
+            var scope = await HttpContext.RequestServices
+                .GetRequiredService<AiConversationScopeResolver>()
+                .ResolveAsync(HttpContext.RequestAborted);
+
+            var result = await HttpContext.RequestServices
+                .GetRequiredService<AiLegacyGenerationUsageService>()
+                .GenerateAsync(
+                    scope,
+                    token => _assistantService.AskAsync(
+                        request.Message, request.History, token),
+                    HttpContext.RequestAborted);
+
+            if (result is null)
+            {
+                return Forbid();
+            }
             return Ok(result);
         }
+        catch (AiGenerationQuotaExceededException)
+        {
+            return StatusCode(429, new
+            {
+                code = "daily_quota_exceeded",
+                message = "The daily AI generation limit has been reached. Try again after midnight UTC."
+            });
+        }
+
         catch (HttpRequestException ex)
             when (ex.StatusCode == HttpStatusCode.TooManyRequests)
         {
@@ -98,6 +124,11 @@ public class AiAssistantController : ControllerBase
             {
                 message = "The AI provider could not complete the request."
             });
+        }
+        catch (OperationCanceledException)
+            when (HttpContext.RequestAborted.IsCancellationRequested)
+        {
+            throw;
         }
         catch (TaskCanceledException ex)
         {

@@ -7,5 +7,5 @@ public sealed class AccountPasskeyAuthenticationRequest
     public Guid CeremonyId { get; set; }
 
     public AuthenticatorAssertionRawResponse AssertionResponse
-        { get; set; } = null!;
+    { get; set; } = null!;
 }

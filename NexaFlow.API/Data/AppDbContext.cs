@@ -26,28 +26,50 @@ public class AppDbContext : IdentityDbContext<ApplicationUser>
     public DbSet<PendingAccountRegistration> PendingAccountRegistrations { get; set; } = null!;
     public DbSet<AccountRegistrationDelivery> AccountRegistrationDeliveries { get; set; } = null!;
     public DbSet<AccountSecurityNotification> AccountSecurityNotifications
-        { get; set; } = null!;
+    { get; set; } = null!;
     public DbSet<AccountSession> AccountSessions { get; set; } = null!;
     public DbSet<AccountSecurityEvent> AccountSecurityEvents
-        { get; set; } = null!;
+    { get; set; } = null!;
     public DbSet<WorkspaceOwnershipTransfer> WorkspaceOwnershipTransfers
-        { get; set; } = null!;
+    { get; set; } = null!;
     public DbSet<WorkspaceOwnershipTransferAuditEvent>
-        WorkspaceOwnershipTransferAuditEvents { get; set; } = null!;
+        WorkspaceOwnershipTransferAuditEvents
+    { get; set; } = null!;
     public DbSet<AccountMfaAuthenticator> AccountMfaAuthenticators
-        { get; set; } = null!;
+    { get; set; } = null!;
 
     public DbSet<AccountMfaRecoveryCode> AccountMfaRecoveryCodes
-        { get; set; } = null!;
+    { get; set; } = null!;
 
     public DbSet<AccountMfaChallenge> AccountMfaChallenges
-        { get; set; } = null!;
+    { get; set; } = null!;
     public DbSet<AccountPasskey> AccountPasskeys { get; set; } = null!;
     public DbSet<AccountPasskeyCeremony> AccountPasskeyCeremonies { get; set; } = null!;
 
+    public DbSet<ExternalAuthenticationOperation>
+        ExternalAuthenticationOperations
+    { get; set; } = null!;
+
+    public DbSet<AiConversation> AiConversations => Set<AiConversation>();
+
+    public DbSet<AiConversationMessage> AiConversationMessages =>
+        Set<AiConversationMessage>();
+
+    public DbSet<AiConversationGenerationClaim> AiConversationGenerationClaims =>
+        Set<AiConversationGenerationClaim>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
+        modelBuilder.ApplyConfiguration(new NexaFlow.API.Data.Configurations.AiGenerationUsageConfiguration());
+
         base.OnModelCreating(modelBuilder);
+        modelBuilder.ApplyConfiguration(new NexaFlow.API.Data.Configurations.AiConversationGenerationClaimConfiguration());
+
+        modelBuilder.ApplyConfiguration(new NexaFlow.API.Data.Configurations.AiConversationConfiguration());
+        modelBuilder.ApplyConfiguration(new NexaFlow.API.Data.Configurations.AiConversationMessageConfiguration());
+
+        modelBuilder.ApplyConfiguration(
+            new ExternalAuthenticationOperationConfiguration());
 
         modelBuilder.ApplyConfiguration(
             new AccountMfaAuthenticatorConfiguration());
@@ -156,6 +178,17 @@ public class AppDbContext : IdentityDbContext<ApplicationUser>
 
             entity.Property(membership => membership.CreatedAt)
                 .IsRequired();
+            entity.Property(membership => membership.NormalizedWorkspaceName)
+                .HasMaxLength(240);
+
+            entity.HasIndex(membership => new
+            {
+                membership.UserId,
+                membership.NormalizedWorkspaceName
+            })
+                .IsUnique()
+                .HasFilter("\"Role\" = 'Owner' AND \"NormalizedWorkspaceName\" IS NOT NULL")
+                .HasDatabaseName("UX_WorkspaceMemberships_Owner_NormalizedName");
 
             entity.HasIndex(membership => membership.UserId);
 

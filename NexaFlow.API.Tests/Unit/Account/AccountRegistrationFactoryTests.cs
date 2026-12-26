@@ -81,8 +81,6 @@ public sealed class AccountRegistrationFactoryTests
     }
 
     [Theory]
-    [InlineData("")]
-    [InlineData("   ")]
     [InlineData("Workspace\nName")]
     public void InvalidWorkspaceName_IsRejected(string name)
     {

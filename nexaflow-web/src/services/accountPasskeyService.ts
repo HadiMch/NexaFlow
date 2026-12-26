@@ -37,6 +37,15 @@ export interface PasskeyDeactivationProof {
   assertionResponse: Awaited<ReturnType<typeof startAuthentication>>;
 }
 
+function isWebAuthnCancellationError(error: unknown): boolean {
+  if (typeof error !== "object" || error === null) {
+    return false;
+  }
+
+  const name = (error as { name?: unknown }).name;
+
+  return name === "NotAllowedError" || name === "AbortError";
+}
 function requireBrowserSupport(): void {
   if (!browserSupportsWebAuthn()) {
     throw new Error(
@@ -85,13 +94,18 @@ export const accountPasskeyService = {
     return completed.data;
   },
 
-  async authenticate(): Promise<PasskeyAuthenticationResult> {
+  async authenticate(rememberMe = false): Promise<PasskeyAuthenticationResult> {
     requireBrowserSupport();
 
     try {
-      const options = await api.post<CeremonyOptions<AuthenticationOptions>>(
-        "/auth/passkeys/options",
-      );
+      const options = rememberMe
+        ? await api.post<CeremonyOptions<AuthenticationOptions>>(
+            "/auth/passkeys/options",
+            { rememberMe: true },
+          )
+        : await api.post<CeremonyOptions<AuthenticationOptions>>(
+            "/auth/passkeys/options",
+          );
 
       const assertionResponse = await startAuthentication({
         optionsJSON: options.data.publicKey,
@@ -107,10 +121,7 @@ export const accountPasskeyService = {
 
       return completed.data;
     } catch (error) {
-      if (
-        error instanceof DOMException &&
-        (error.name === "NotAllowedError" || error.name === "AbortError")
-      ) {
+      if (isWebAuthnCancellationError(error)) {
         throw new Error("Passkey sign-in was cancelled.", { cause: error });
       }
 
@@ -135,10 +146,7 @@ export const accountPasskeyService = {
         assertionResponse,
       };
     } catch (error) {
-      if (
-        error instanceof DOMException &&
-        (error.name === "NotAllowedError" || error.name === "AbortError")
-      ) {
+      if (isWebAuthnCancellationError(error)) {
         throw new Error("Passkey verification was cancelled.", {
           cause: error,
         });

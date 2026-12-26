@@ -31,7 +31,10 @@ public sealed class AccountPasskeyAuthenticationController(
 {
     [HttpPost("options")]
     [EnableRateLimiting(AccountRateLimitingExtensions.PasskeyLoginPolicy)]
-    public async Task<IActionResult> Begin(CancellationToken ct)
+    public async Task<IActionResult> Begin(
+        [FromBody(EmptyBodyBehavior = Microsoft.AspNetCore.Mvc.ModelBinding.EmptyBodyBehavior.Allow)]
+        AccountPasskeyAuthenticationOptionsRequest? request,
+        CancellationToken ct)
     {
         Response.Headers.CacheControl = "no-store";
 
@@ -41,7 +44,7 @@ public sealed class AccountPasskeyAuthenticationController(
         if (!options.Value.Enabled)
             return NotFound();
 
-        var result = await challenges.BeginAsync(ct);
+        var result = await challenges.BeginAsync(ct, rememberMe: request?.RememberMe == true);
 
         if (result is null)
             return Unauthorized();

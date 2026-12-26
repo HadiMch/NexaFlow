@@ -6,7 +6,7 @@ import { clearWorkspace, initializeWorkspace } from "../workspaceSelection";
 
 export const TEST_WORKSPACE_ID = "11111111-1111-4111-8111-111111111111";
 
-export interface RecordedApiRequest {
+interface RecordedApiRequest {
   method: string;
   url: string;
   csrf: string | undefined;

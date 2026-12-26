@@ -3,5 +3,6 @@
 public partial class NexaFlowWebApplicationFactory
 {
     public VerificationDeliveryConcurrencyInterceptor
-        VerificationDeliveryConcurrency { get; } = new();
+        VerificationDeliveryConcurrency
+    { get; } = new();
 }

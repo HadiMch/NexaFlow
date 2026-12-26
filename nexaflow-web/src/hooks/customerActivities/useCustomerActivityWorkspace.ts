@@ -12,7 +12,8 @@ type DiscardIntent = 'close' | 'cancel-edit' | 'switch-edit' | null
 
 export function useCustomerActivityWorkspace(
   customer: Customer,
-  onClose: () => void
+  onClose: () => void,
+  onActivityCountChanged?: () => void
 ) {
   const data = useCustomerActivities(customer.id)
   const { showToast } = useToast()
@@ -50,6 +51,7 @@ export function useCustomerActivityWorkspace(
       if (success) {
         setFormDirty(false)
         setEditingActivity(null)
+        if (!editing) onActivityCountChanged?.()
 
         showToast(
           editing
@@ -138,6 +140,7 @@ export function useCustomerActivityWorkspace(
           setFormDirty(false)
         }
 
+        onActivityCountChanged?.()
         showToast('Activity deleted successfully.', 'success')
       } else {
         showToast('Failed to delete activity.', 'error')

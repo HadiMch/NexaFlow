@@ -198,4 +198,5 @@ public sealed class AccountDeactivationOwnershipTests
                     .ExecuteDeleteAsync();
             }
         }
-    }}
+    }
+}

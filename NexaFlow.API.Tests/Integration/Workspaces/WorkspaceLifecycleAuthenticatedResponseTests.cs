@@ -1,4 +1,4 @@
-﻿using NexaFlow.API.Services.Sessions;
+using NexaFlow.API.Services.Sessions;
 using NexaFlow.API.Tests.Integration.Security;
 using static NexaFlow.API.Tests.Integration.Workspaces
     .WorkspaceLifecycleTestHelper;
@@ -14,6 +14,7 @@ public sealed class WorkspaceLifecycleAuthenticatedResponseTests
             new AuthenticationTestFixture();
 
         var user = await fixture.CreateUserAsync("lifecycle-response");
+        user.DisplayName = "Display Name Test";
 
         var pending = await fixture.CreateWorkspaceAsync(user);
         var active = await fixture.CreateWorkspaceAsync(user);
@@ -28,6 +29,7 @@ public sealed class WorkspaceLifecycleAuthenticatedResponseTests
             user, CancellationToken.None);
 
         Assert.Equal(user.Id, response.Id);
+        Assert.Equal("Display Name Test", response.DisplayName);
 
         Assert.DoesNotContain(
             response.Workspaces, item => item.Id == pending.Id);

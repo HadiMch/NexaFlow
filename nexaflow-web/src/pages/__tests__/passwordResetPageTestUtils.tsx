@@ -1,4 +1,4 @@
-﻿import { render, screen } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes } from "react-router";
 import { vi } from "vitest";
@@ -13,12 +13,12 @@ import {
 
 export const PATH = "/account/reset-password";
 
-export const verification = {
+const verification = {
   requestId: "27e40bd7-36d1-48b7-9fb4-808bc85d2c01",
   token: "SyntheticRecoveryToken",
 };
 
-export const password = "SecureRecoveryPassword!2026";
+const password = "SecureRecoveryPassword!2026";
 
 export function captureVerification() {
   window.history.replaceState(

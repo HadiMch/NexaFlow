@@ -1,4 +1,4 @@
-﻿using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
 using NexaFlow.API.DTOs.Auth;
 using NexaFlow.API.Tests.Integration.Security;
 
@@ -36,6 +36,7 @@ internal sealed class AccountRegistrationHttpTestHelper
         return new RegisterRequestDto
         {
             Email = Email,
+            DisplayName = "Registration Test User",
             Password = Password,
             ConfirmPassword = Password,
             WorkspaceName = "HTTP registration workspace"
@@ -156,5 +157,38 @@ internal sealed class AccountRegistrationHttpTestHelper
         {
             await Fixture.DisposeAsync();
         }
+    }
+
+    public const string RegisterWithPhotoEndpoint =
+        "/api/auth/register/with-photo";
+
+    public MultipartFormDataContent CreatePhotoRequest(
+        byte[] image,
+        string contentType = "image/jpeg",
+        string fileName = "profile-photo.jpg",
+        RegisterRequestDto? request = null)
+    {
+        request ??= CreateRequest();
+
+        var form = new MultipartFormDataContent();
+
+        form.Add(new StringContent(request.Email), "email");
+        form.Add(new StringContent(request.DisplayName), "displayName");
+        form.Add(new StringContent(request.Password), "password");
+        form.Add(new StringContent(request.ConfirmPassword), "confirmPassword");
+
+        form.Add(
+            new StringContent(request.WorkspaceName ?? ""),
+            "workspaceName");
+
+        var photo = new ByteArrayContent(image);
+
+        photo.Headers.ContentType =
+            new System.Net.Http.Headers.MediaTypeHeaderValue(
+                contentType);
+
+        form.Add(photo, "photo", fileName);
+
+        return form;
     }
 }

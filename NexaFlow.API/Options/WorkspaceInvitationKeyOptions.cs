@@ -12,5 +12,6 @@ public sealed class WorkspaceInvitationKeyOptions
     public string? CertificatePassword { get; set; }
 
     public WorkspaceInvitationHistoricalCertificateOptions[]
-        HistoricalCertificates { get; set; } = [];
+        HistoricalCertificates
+    { get; set; } = [];
 }

@@ -19,6 +19,9 @@ public sealed class RegisterRequestDto
     public string ConfirmPassword { get; set; } = string.Empty;
 
     [Required]
+    [StringLength(100)]
+    public string DisplayName { get; set; } = string.Empty;
+
     [StringLength(120)]
-    public string WorkspaceName { get; set; } = string.Empty;
+    public string? WorkspaceName { get; set; }
 }

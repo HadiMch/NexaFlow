@@ -1,4 +1,4 @@
-﻿using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Options;
 using NexaFlow.API.Options;
 using NexaFlow.API.Services.Account;
@@ -23,6 +23,21 @@ public static class AccountModuleExtensions
         services.TryAddSingleton<TimeProvider>(
             TimeProvider.System);
 
+        services.AddSingleton<
+            IValidateOptions<AccountProfilePhotoOptions>,
+            AccountProfilePhotoOptionsValidator>();
+
+        services.AddOptions<AccountProfilePhotoOptions>()
+            .Bind(configuration.GetSection(
+                AccountProfilePhotoOptions.SectionName))
+            .ValidateOnStart();
+
+        services.AddSingleton<AccountProfilePhotoImageProcessor>();
+        services.AddSingleton<
+            IAccountProfilePhotoStorage,
+            AccountProfilePhotoStorage>();
+
+        services.AddScoped<AccountProfilePhotoService>();
         services.AddScoped<AccountProfileService>();
         services.AddScoped<AccountPasswordService>();
         services.AddScoped<AccountDeactivationOwnershipGuard>();

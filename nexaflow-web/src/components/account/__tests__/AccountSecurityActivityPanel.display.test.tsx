@@ -1,4 +1,4 @@
-﻿import {
+import {
   beforeEach,
   describe,
   expect,
@@ -73,7 +73,7 @@ describe("Security activity display", () => {
 
     render(<AccountSecurityActivityPanel />);
 
-    expect(await screen.findByText("No security activity found."))
+    expect(await screen.findByText("No security activity recorded for this date."))
       .toBeInTheDocument();
   });
 

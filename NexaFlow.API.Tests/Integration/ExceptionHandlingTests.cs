@@ -11,11 +11,13 @@ using NexaFlow.API.Tests.Integration.Infrastructure;
 
 namespace NexaFlow.API.Tests.Integration;
 
-public class ExceptionHandlingTests{
+public class ExceptionHandlingTests
+{
     private const string SensitiveMessage = "Sensitive internal exception details";
 
     [Fact]
-    public async Task UnhandledException_ReturnsInternalServerError(){
+    public async Task UnhandledException_ReturnsInternalServerError()
+    {
         using var factory = new ExceptionTestFactory();
         using var client = factory.CreateClient();
 
@@ -27,7 +29,8 @@ public class ExceptionHandlingTests{
     }
 
     [Fact]
-    public async Task UnhandledException_ReturnsProblemDetails(){
+    public async Task UnhandledException_ReturnsProblemDetails()
+    {
         using var factory = new ExceptionTestFactory();
         using var client = factory.CreateClient();
 
@@ -48,7 +51,8 @@ public class ExceptionHandlingTests{
     }
 
     [Fact]
-    public async Task UnhandledException_DoesNotExposeInternalDetails(){
+    public async Task UnhandledException_DoesNotExposeInternalDetails()
+    {
         using var factory = new ExceptionTestFactory();
         using var client = factory.CreateClient();
 
@@ -73,32 +77,38 @@ public class ExceptionHandlingTests{
         );
     }
 
-    private static void AddTestAuthentication(HttpClient client){
-        client.DefaultRequestHeaders.Add(TestAuthenticationHandler.UserIdHeader,"test-user-1");
+    private static void AddTestAuthentication(HttpClient client)
+    {
+        client.DefaultRequestHeaders.Add(TestAuthenticationHandler.UserIdHeader, "test-user-1");
     }
 
-    private sealed class ExceptionTestFactory: NexaFlowWebApplicationFactory{
+    private sealed class ExceptionTestFactory : NexaFlowWebApplicationFactory
+    {
         public ExceptionTestFactory() : base(enableTestAuthentication: true)
         {
         }
 
-        protected override void ConfigureWebHost(IWebHostBuilder builder){
+        protected override void ConfigureWebHost(IWebHostBuilder builder)
+        {
             base.ConfigureWebHost(builder);
 
-            builder.ConfigureTestServices(services =>{
+            builder.ConfigureTestServices(services =>
+            {
                 services.RemoveAll<IControllerActivator>();
 
-                services.AddSingleton<IControllerActivator,ThrowingControllerActivator>();
+                services.AddSingleton<IControllerActivator, ThrowingControllerActivator>();
             });
         }
     }
 
-    private sealed class ThrowingControllerActivator : IControllerActivator{
-        public object Create(ControllerContext context){
+    private sealed class ThrowingControllerActivator : IControllerActivator
+    {
+        public object Create(ControllerContext context)
+        {
             throw new InvalidOperationException(SensitiveMessage);
         }
 
-        public void Release(ControllerContext context,object controller)
+        public void Release(ControllerContext context, object controller)
         {
         }
     }

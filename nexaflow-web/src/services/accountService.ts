@@ -28,8 +28,11 @@ export const accountService = {
     request: UpdateAccountProfileRequest,
   ): Promise<AccountProfile> {
     const response = await api.put<AccountProfile>(PROFILE_ENDPOINT, {
-      firstName: request.firstName.trim(),
-      lastName: request.lastName.trim(),
+      ...(request.firstName !== undefined ? { firstName: request.firstName.trim() } : {}),
+      ...(request.lastName !== undefined ? { lastName: request.lastName.trim() } : {}),
+      ...(request.displayName !== undefined
+        ? { displayName: request.displayName.trim() }
+        : {}),
     });
 
     return response.data;

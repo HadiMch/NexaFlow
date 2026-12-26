@@ -1,4 +1,5 @@
-import { lazy, Suspense } from "react";
+import { markAccountAdditionLoginReached } from "../services/accountAdditionSession";
+import { lazy, Suspense, useLayoutEffect } from "react";
 import { Navigate, useLocation } from "react-router";
 import { useAuth } from "../context/AuthContext";
 import { PageLoader } from "./RouteStates";
@@ -21,6 +22,12 @@ const Login = lazy(() => import("../pages/Login"));
 export default function LoginRoute() {
   const { status } = useAuth();
   const location = useLocation();
+
+  useLayoutEffect(() => {
+    if (status === "anonymous") {
+      markAccountAdditionLoginReached();
+    }
+  }, [status]);
 
   if (status === "loading") {
     return <PageLoader />;

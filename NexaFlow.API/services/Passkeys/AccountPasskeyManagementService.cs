@@ -3,22 +3,37 @@ using NexaFlow.API.Data;
 using NexaFlow.API.DTOs.Passkeys;
 using NexaFlow.API.Models;
 using NexaFlow.API.Services.SecurityActivity;
+using NexaFlow.API.Services.Mfa;
 
 namespace NexaFlow.API.Services.Passkeys;
 
 public sealed class AccountPasskeyManagementService(
     AppDbContext db,
     TimeProvider timeProvider,
-    AccountSecurityEventWriter eventWriter)
+    AccountSecurityEventWriter eventWriter,
+    AccountMfaAccountLock accountLock)
 {
     // Preserve compatibility with existing direct test construction.
+    public AccountPasskeyManagementService(
+        AppDbContext db,
+        TimeProvider timeProvider,
+        AccountSecurityEventWriter eventWriter)
+        : this(
+            db,
+            timeProvider,
+            eventWriter,
+            new AccountMfaAccountLock(db))
+    {
+    }
+
     public AccountPasskeyManagementService(
         AppDbContext db,
         TimeProvider timeProvider)
         : this(
             db,
             timeProvider,
-            new AccountSecurityEventWriter(db, timeProvider))
+            new AccountSecurityEventWriter(db, timeProvider),
+            new AccountMfaAccountLock(db))
     {
     }
 
@@ -85,14 +100,72 @@ public sealed class AccountPasskeyManagementService(
         Guid passkeyId,
         CancellationToken ct)
     {
+        return await RevokeWithResultAsync(userId, passkeyId, ct)
+            == AccountPasskeyRevokeResult.Success;
+    }
+
+    public async Task<AccountPasskeyRevokeResult> RevokeWithResultAsync(
+        string userId,
+        Guid passkeyId,
+        CancellationToken ct)
+    {
         if (string.IsNullOrWhiteSpace(userId) ||
             passkeyId == Guid.Empty)
         {
-            return false;
+            return AccountPasskeyRevokeResult.NotFound;
         }
 
         await using var transaction =
             await db.Database.BeginTransactionAsync(ct);
+
+        var credentialId = await db.Set<AccountPasskey>()
+            .AsNoTracking()
+            .Where(x =>
+                x.Id == passkeyId &&
+                x.UserId == userId &&
+                x.RevokedAt == null)
+            .Select(x => x.CredentialId)
+            .SingleOrDefaultAsync(ct);
+
+        if (credentialId is null || credentialId.Length == 0)
+            return AccountPasskeyRevokeResult.NotFound;
+
+        // Preserve authentication's credential-before-account lock order.
+        var credential = await AccountPasskeyCredentialLock.LockActiveAsync(
+            db,
+            credentialId,
+            ct);
+
+        if (credential is null ||
+            credential.Id != passkeyId ||
+            credential.UserId != userId)
+        {
+            return AccountPasskeyRevokeResult.NotFound;
+        }
+
+        var account = await accountLock.AcquireAsync(userId, ct);
+
+        if (account is null)
+            return AccountPasskeyRevokeResult.AccountUnavailable;
+
+        var hasPassword = !string.IsNullOrEmpty(account.PasswordHash);
+
+        var hasExternalLogin = await db.UserLogins
+            .AnyAsync(login => login.UserId == userId, ct);
+
+        var hasOtherPasskey = await db.Set<AccountPasskey>()
+            .AnyAsync(x =>
+                x.UserId == userId &&
+                x.Id != passkeyId &&
+                x.RevokedAt == null,
+                ct);
+
+        if (!hasPassword &&
+            !hasExternalLogin &&
+            !hasOtherPasskey)
+        {
+            return AccountPasskeyRevokeResult.LastAuthenticationMethod;
+        }
 
         var now = timeProvider.GetUtcNow();
 
@@ -108,7 +181,7 @@ public sealed class AccountPasskeyManagementService(
                 ct);
 
         if (affected != 1)
-            return false;
+            return AccountPasskeyRevokeResult.NotFound;
 
         eventWriter.Add(
             userId,
@@ -117,6 +190,6 @@ public sealed class AccountPasskeyManagementService(
         await db.SaveChangesAsync(ct);
         await transaction.CommitAsync(ct);
 
-        return true;
+        return AccountPasskeyRevokeResult.Success;
     }
 }

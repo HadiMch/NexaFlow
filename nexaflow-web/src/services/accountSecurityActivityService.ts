@@ -1,4 +1,5 @@
-﻿import api from "./api";
+import { securityActivityDateRange } from "../utils/securityActivityDate";
+import api from "./api";
 
 import type {
   AccountSecurityEventPage,
@@ -11,11 +12,16 @@ export const accountSecurityActivityService = {
     page = 1,
     pageSize = 20,
     signal?: AbortSignal,
+    date?: string,
   ): Promise<AccountSecurityEventPage> {
     const response = await api.get<AccountSecurityEventPage>(
       ENDPOINT,
       {
-        params: { page, pageSize },
+        params: {
+          page,
+          pageSize,
+          ...(date ? securityActivityDateRange(date) : {}),
+        },
         signal,
       },
     );

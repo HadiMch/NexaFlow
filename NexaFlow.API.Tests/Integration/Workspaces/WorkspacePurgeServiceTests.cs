@@ -264,4 +264,5 @@ public sealed class WorkspacePurgeServiceTests
         Assert.Equal(
             "Complete dependent-record cleanup verification",
             purgeAudit.Reason);
-    }}
+    }
+}

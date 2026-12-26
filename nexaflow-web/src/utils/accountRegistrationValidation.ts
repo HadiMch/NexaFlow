@@ -1,8 +1,10 @@
-﻿import type {
+import { validateProfilePhoto } from "./accountProfilePhoto";
+
+import type {
   RegisterAccountRequest,
 } from "../types/accountRegistration";
 
-export const REGISTRATION_LIMITS = {
+const REGISTRATION_LIMITS = {
   email: 254,
   passwordMinimum: 14,
   passwordMaximum: 128,
@@ -40,12 +42,19 @@ export function isValidRegistrationPassword(
 export function isValidRegistrationWorkspaceName(
   workspaceName: string,
 ): boolean {
-  const value = workspaceName.trim();
-
   return (
-    value.length > 0 &&
-    value.length <= REGISTRATION_LIMITS.workspaceName &&
+    workspaceName.length <= REGISTRATION_LIMITS.workspaceName &&
     !controlCharacters.test(workspaceName)
+  );
+}
+
+export function isValidRegistrationDisplayName(
+  displayName: string,
+): boolean {
+  return (
+    displayName.trim().length > 0 &&
+    displayName.length <= 100 &&
+    !controlCharacters.test(displayName)
   );
 }
 
@@ -54,8 +63,11 @@ export function isValidRegistrationRequest(
 ): boolean {
   return (
     isValidRegistrationEmail(request.email) &&
+    isValidRegistrationDisplayName(request.displayName ?? "") &&
     isValidRegistrationPassword(request.password) &&
     request.password === request.confirmPassword &&
-    isValidRegistrationWorkspaceName(request.workspaceName)
+    isValidRegistrationWorkspaceName(request.workspaceName) &&
+    (!request.profilePhoto ||
+      validateProfilePhoto(request.profilePhoto) === null)
   );
 }

@@ -1,3 +1,4 @@
+import { MemoryRouter } from "react-router";
 import { render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -68,13 +69,13 @@ describe("workspace ownership role synchronization", () => {
         .mockResolvedValueOnce([workspace(before)])
         .mockResolvedValueOnce([workspace(after)]);
 
-      const { rerender } = render(<Workspaces />);
+      const { rerender } = render(<MemoryRouter><Workspaces /></MemoryRouter>);
 
       await screen.findByText(`Your role: ${before}`);
 
       authenticate(account(after));
 
-      rerender(<Workspaces />);
+      rerender(<MemoryRouter><Workspaces /></MemoryRouter>);
 
       expect(await screen.findByText(`Your role: ${after}`))
         .toBeInTheDocument();

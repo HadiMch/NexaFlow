@@ -14,7 +14,7 @@ internal static class AccountSessionSignInCookieIssuer
     {
         var properties = new AuthenticationProperties
         {
-            IsPersistent = false,
+            IsPersistent = session.IsPersistent,
             AllowRefresh = false,
             IssuedUtc = new DateTimeOffset(session.CreatedAt),
             ExpiresUtc = new DateTimeOffset(session.ExpiresAt)

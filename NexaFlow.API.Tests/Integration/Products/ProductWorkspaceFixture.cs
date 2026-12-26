@@ -33,7 +33,7 @@ public sealed class ProductWorkspaceFixture : IAsyncDisposable
         UserId = userId;
     }
 
-    public static async Task<ProductWorkspaceFixture> CreateAsync( WorkspaceRole role = WorkspaceRole.Member)
+    public static async Task<ProductWorkspaceFixture> CreateAsync(WorkspaceRole role = WorkspaceRole.Member)
     {
         var factory = new NexaFlowWebApplicationFactory(true);
         var scope = factory.Services.CreateScope();

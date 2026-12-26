@@ -1,11 +1,10 @@
-﻿import type {
+import type {
   RegistrationVerification,
 } from "../types/accountRegistration";
 
 export const REGISTRATION_VERIFICATION_PATH =
   "/account/verify-registration";
 
-export const REGISTRATION_PATH = "/register";
 
 const GUID_PATTERN =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;

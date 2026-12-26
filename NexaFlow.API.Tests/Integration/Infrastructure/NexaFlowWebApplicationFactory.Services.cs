@@ -1,3 +1,4 @@
+using NexaFlow.API.Services.Passkeys;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
@@ -43,6 +44,7 @@ public partial class NexaFlowWebApplicationFactory
                         VerificationIssuanceConcurrency,
                         VerificationDeliveryConcurrency,
                         SessionConcurrency,
+                        AccountWorkspaceLifecycleConcurrency,
                         PasskeyEnrollmentConcurrency,
                         PasskeyRevocationConcurrency);
                 });
@@ -60,7 +62,19 @@ public partial class NexaFlowWebApplicationFactory
             }
 
             ConfigureRegistrationTestDependencies(services);
+            ConfigureAiConversationTestDependencies(services);
             ConfigureMfaTestDependencies(services);
+            if (_enableExternalAuthentication)
+            {
+                services.AddSingleton<Microsoft.AspNetCore.Hosting.IStartupFilter, ExternalAuthenticationTestStartupFilter>();
+            }
+
+            if (_passkeyAssertionVerifier is not null)
+            {
+                services.RemoveAll<IAccountPasskeyAssertionVerifier>();
+                services.AddSingleton<IAccountPasskeyAssertionVerifier>(
+                    _passkeyAssertionVerifier);
+            }
 
             services.RemoveAll<IEmailSender>();
 

@@ -1,4 +1,5 @@
-﻿import { RefreshCw, ShieldCheck } from "lucide-react";
+import { useEffect } from "react";
+import { RefreshCw, ShieldCheck } from "lucide-react";
 
 import Button from "../ui/Button";
 import AccountSessionCard from "./AccountSessionCard";
@@ -6,7 +7,13 @@ import AccountSessionConfirmation from "./AccountSessionConfirmation";
 
 import useAccountSessions from "../../hooks/useAccountSessions";
 
-export default function AccountSessionsPanel() {
+interface AccountSessionsPanelProps {
+  onCountChange?: (count: number | null) => void;
+}
+
+export default function AccountSessionsPanel({
+  onCountChange,
+}: AccountSessionsPanelProps = {}) {
   const {
     sessions,
     loading,
@@ -20,6 +27,12 @@ export default function AccountSessionsPanel() {
     cancelAction,
     confirmAction,
   } = useAccountSessions();
+
+  useEffect(() => {
+    onCountChange?.(
+      loading || !loaded || error ? null : sessions.length,
+    );
+  }, [loading, loaded, error, sessions.length, onCountChange]);
 
   const hasOtherSessions = sessions.some(
     (session) => !session.isCurrent,
@@ -108,7 +121,7 @@ export default function AccountSessionsPanel() {
         <div className="flex justify-end">
           <Button
             type="button"
-            variant="outline"
+            variant="outline" className="nf-security-danger"
             disabled={disabled}
             onClick={() => requestAction({ type: "others" })}
           >

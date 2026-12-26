@@ -11,10 +11,11 @@ namespace NexaFlow.API.Tests.Integration.Workspaces;
 public sealed class WorkspaceMemberRemovalSecurityTests
 {
     [Theory]
-    [InlineData(WorkspaceRole.Admin)]
-    [InlineData(WorkspaceRole.Member)]
-    public async Task NonOwner_CannotRemoveMember(
-        WorkspaceRole actorRole)
+    [InlineData(WorkspaceRole.Admin, WorkspaceRole.Admin)]
+    [InlineData(WorkspaceRole.Member, WorkspaceRole.Member)]
+    [InlineData(WorkspaceRole.Member, WorkspaceRole.Admin)]
+    public async Task UnauthorizedRole_CannotRemoveTarget(
+        WorkspaceRole actorRole, WorkspaceRole targetRole)
     {
         await using var fixture = new AuthenticationTestFixture();
         await fixture.AssertDatabaseReadyAsync();
@@ -26,7 +27,7 @@ public sealed class WorkspaceMemberRemovalSecurityTests
         var workspace = await fixture.CreateWorkspaceAsync(owner);
         await SetOwnerAsync(fixture, workspace.Id, owner.Id);
         await AddMemberAsync(fixture, workspace.Id, actor.Id, actorRole);
-        await AddMemberAsync(fixture, workspace.Id, target.Id, WorkspaceRole.Member);
+        await AddMemberAsync(fixture, workspace.Id, target.Id, targetRole);
 
         var csrf = await LoginAsync(fixture, actor.Email!);
 
@@ -198,10 +199,11 @@ public sealed class WorkspaceMemberRemovalSecurityTests
     }
 
     [Theory]
-    [InlineData(WorkspaceRole.Admin)]
-    [InlineData(WorkspaceRole.Member)]
-    public async Task MembershipService_NonOwnerCannotRemoveMember(
-        WorkspaceRole actorRole)
+    [InlineData(WorkspaceRole.Admin, WorkspaceRole.Admin)]
+    [InlineData(WorkspaceRole.Member, WorkspaceRole.Member)]
+    [InlineData(WorkspaceRole.Member, WorkspaceRole.Admin)]
+    public async Task MembershipService_UnauthorizedRoleCannotRemoveTarget(
+        WorkspaceRole actorRole, WorkspaceRole targetRole)
     {
         await using var fixture = new AuthenticationTestFixture();
         await fixture.AssertDatabaseReadyAsync();
@@ -215,7 +217,7 @@ public sealed class WorkspaceMemberRemovalSecurityTests
         await SetOwnerAsync(fixture, workspace.Id, owner.Id);
         await AddMemberAsync(fixture, workspace.Id, actor.Id, actorRole);
         await AddMemberAsync(
-            fixture, workspace.Id, target.Id, WorkspaceRole.Member);
+            fixture, workspace.Id, target.Id, targetRole);
 
         var service = new WorkspaceMembershipService(fixture.Db, TimeProvider.System);
 

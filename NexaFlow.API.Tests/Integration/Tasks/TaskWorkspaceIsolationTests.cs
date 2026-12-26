@@ -49,7 +49,7 @@ public class TaskWorkspaceIsolationTests
             await TaskWorkspaceFixture.CreateAsync();
 
         await using var outsider =
-            await TaskWorkspaceFixture.CreateAsync( WorkspaceRole.Admin);
+            await TaskWorkspaceFixture.CreateAsync(WorkspaceRole.Admin);
 
         var task = await owner.CreateTaskAsync();
 

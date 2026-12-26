@@ -1,4 +1,4 @@
-﻿using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
 using NexaFlow.API.Data;
 using NexaFlow.API.Models;
 
@@ -27,16 +27,33 @@ public sealed class WorkspaceOwnershipTransferRoleService(
             return false;
         }
 
+        var workspaceName = await db.Workspaces
+            .AsNoTracking()
+            .Where(workspace => workspace.Id == workspaceId)
+            .Select(workspace => workspace.Name)
+            .SingleOrDefaultAsync(ct);
+
+        if (string.IsNullOrWhiteSpace(workspaceName))
+        {
+            return false;
+        }
+
+        var normalizedName =
+            WorkspaceNameNormalizer.Normalize(workspaceName);
+
         var demoted = await db.WorkspaceMemberships
             .Where(member =>
                 member.WorkspaceId == workspaceId &&
                 member.UserId == ownerId &&
                 member.Role == WorkspaceRole.Owner &&
                 member.User.IsActive)
-            .ExecuteUpdateAsync(setters =>
-                setters.SetProperty(
+            .ExecuteUpdateAsync(setters => setters
+                .SetProperty(
                     member => member.Role,
-                    WorkspaceRole.Admin),
+                    WorkspaceRole.Admin)
+                .SetProperty(
+                    member => member.NormalizedWorkspaceName,
+                    (string?)null),
                 ct);
 
         if (demoted != 1)
@@ -51,10 +68,13 @@ public sealed class WorkspaceOwnershipTransferRoleService(
                 member.User.IsActive &&
                 (member.Role == WorkspaceRole.Member ||
                  member.Role == WorkspaceRole.Admin))
-            .ExecuteUpdateAsync(setters =>
-                setters.SetProperty(
+            .ExecuteUpdateAsync(setters => setters
+                .SetProperty(
                     member => member.Role,
-                    WorkspaceRole.Owner),
+                    WorkspaceRole.Owner)
+                .SetProperty(
+                    member => member.NormalizedWorkspaceName,
+                    normalizedName),
                 ct);
 
         if (promoted != 1)

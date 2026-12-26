@@ -106,6 +106,10 @@ export const workspaceService = {
 
     return response.data;
   },
+  async leaveWorkspace(workspaceId: string): Promise<void> {
+    await api.delete(`${workspacePath(workspaceId)}/membership`);
+  },
+
   async removeMember(
     workspaceId: string,
     userId: string,

@@ -1,3 +1,5 @@
+import "../../styles/sidebar-accessibility.css";
+import useDesktopNavigation from "../../hooks/useDesktopNavigation";
 
 import { NavLink } from 'react-router'
 
@@ -23,6 +25,10 @@ export default function Sidebar({
   onToggleCollapse,
   onCloseMobile,
 }: SidebarProps) {
+
+  const desktop = useDesktopNavigation();
+  const hidden = !desktop && !mobileOpen;
+
   return (
     <>
       {/* Mobile overlay */}
@@ -30,6 +36,7 @@ export default function Sidebar({
         <button
           type="button"
           aria-label="Close navigation"
+          tabIndex={-1}
           onClick={onCloseMobile}
           className="fixed inset-0 z-40 bg-slate-950/60 backdrop-blur-[2px] lg:hidden"
         />
@@ -38,11 +45,15 @@ export default function Sidebar({
       {/* Sidebar */}
       <aside
         id="nexaflow-sidebar"
+        role={!desktop && mobileOpen ? "dialog" : undefined}
+        aria-modal={!desktop && mobileOpen ? true : undefined}
+        inert={hidden}
+        aria-hidden={hidden ? true : undefined}
         aria-label="Primary navigation"
         className={`
           fixed inset-y-0 left-0 z-50 flex flex-col
           bg-[#0B1220] text-slate-300
-          shadow-2xl transition-[width,transform] duration-300
+          shadow-2xl transition-[width,transform] duration-300 motion-reduce:transition-none
           ease-in-out
           lg:sticky lg:top-0 lg:z-30 lg:h-screen
           lg:shrink-0 lg:translate-x-0 lg:shadow-none
@@ -54,7 +65,7 @@ export default function Sidebar({
         <div className="flex h-20 shrink-0 items-center justify-between border-b border-white/10 px-5">
           <div className="flex min-w-0 items-center gap-3">
             <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-indigo-500 to-violet-600 shadow-lg shadow-indigo-950/40">
-              <Layers3 size={23} className="text-white" />
+              <Layers3 aria-hidden="true" size={23} className="text-white" />
             </div>
 
             {(!collapsed || mobileOpen) && (
@@ -73,21 +84,21 @@ export default function Sidebar({
             type="button"
             onClick={onCloseMobile}
             aria-label="Close menu"
-            className="rounded-lg p-2 text-slate-400 transition hover:bg-white/10 hover:text-white lg:hidden"
+            className="nf-focusable rounded-lg p-2 text-slate-400 transition hover:bg-white/10 hover:text-white lg:hidden"
           >
-            <X size={20} />
+            <X aria-hidden="true" size={20} />
           </button>
         </div>
 
         {/* Navigation */}
         <div className="min-h-0 flex-1 overflow-y-auto px-3 py-6">
-          {!collapsed && (
+          {(!collapsed || mobileOpen) && (
             <p className="mb-4 px-3 text-[10px] font-bold uppercase tracking-[0.2em] text-slate-500">
               Workspace
             </p>
           )}
 
-          <nav className="space-y-1.5">
+          <nav aria-label="Main navigation" className="space-y-1.5">
             {navigationItems.map((item) => {
               const Icon = item.icon
 
@@ -97,11 +108,12 @@ export default function Sidebar({
                   to={item.path}
                   end={item.path === '/'}
                   onClick={onCloseMobile}
+                  aria-label={item.name}
                   title={collapsed ? item.name : undefined}
                   className={({ isActive }) => `
-                    group relative flex min-h-12 items-center
+                    nf-focusable group relative flex min-h-12 items-center
                     gap-3 rounded-xl px-3 py-3 text-sm
-                    font-medium transition-all duration-200
+                    font-medium transition-all duration-200 motion-reduce:transition-none
                     ${
                       isActive
                         ? 'bg-indigo-600 text-white shadow-lg shadow-indigo-950/30'
@@ -115,6 +127,7 @@ export default function Sidebar({
                       <Icon
                         size={20}
                         strokeWidth={isActive ? 2.2 : 1.8}
+                        aria-hidden="true"
                         className="shrink-0"
                       />
 
@@ -126,7 +139,7 @@ export default function Sidebar({
                         {item.name}
                       </span>
 
-                      {isActive && !collapsed && (
+                      {isActive && (!collapsed || mobileOpen) && (
                         <span className="h-1.5 w-1.5 rounded-full bg-white/90" />
                       )}
                     </>
@@ -162,13 +175,14 @@ export default function Sidebar({
               collapsed ? 'Expand sidebar' : 'Collapse sidebar'
             }
             aria-expanded={!collapsed}
-            className="hidden w-full items-center justify-center gap-3 rounded-xl px-3 py-3 text-sm font-medium text-slate-400 transition hover:bg-white/10 hover:text-white lg:flex"
+            aria-controls="nexaflow-sidebar"
+            className="nf-focusable hidden w-full items-center justify-center gap-3 rounded-xl px-3 py-3 text-sm font-medium text-slate-400 transition hover:bg-white/10 hover:text-white lg:flex"
           >
             {collapsed ? (
-              <ArrowRightToLine size={19} />
+              <ArrowRightToLine aria-hidden="true" size={19} />
             ) : (
               <>
-                <ArrowLeftToLine size={19} />
+                <ArrowLeftToLine aria-hidden="true" size={19} />
                 <span>Collapse sidebar</span>
               </>
             )}

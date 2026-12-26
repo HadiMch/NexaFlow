@@ -31,6 +31,13 @@ public sealed class AuthenticatedUserResponseService(
         {
             Id = user.Id,
             Email = user.Email ?? string.Empty,
+            DisplayName = user.DisplayName,
+            HasProfilePhoto = user.ProfilePhotoId.HasValue,
+            ProfilePhotoUpdatedAt = user.ProfilePhotoUpdatedAt,
+            PreferredWorkspaceId = memberships.Any(membership =>
+                membership.WorkspaceId == user.PreferredWorkspaceId)
+                    ? user.PreferredWorkspaceId
+                    : null,
             Workspaces = memberships
                 .Select(membership => new UserWorkspaceDto
                 {

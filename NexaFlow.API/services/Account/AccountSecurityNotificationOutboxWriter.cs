@@ -80,6 +80,33 @@ public sealed class AccountSecurityNotificationOutboxWriter(
             cancellationToken);
     }
 
+    internal Task<Guid> EnqueueAlreadyRegisteredAsync(
+        string userId,
+        string recipientEmail,
+        CancellationToken cancellationToken = default)
+    {
+        return EnqueueAsync(
+            AccountSecurityNotificationType.AlreadyRegistered,
+            Guid.NewGuid(),
+            userId,
+            recipientEmail,
+            cancellationToken);
+    }
+
+    internal Task<Guid> EnqueueWorkspaceOwnershipRequestedAsync(
+        Guid transferId,
+        string recipientUserId,
+        string recipientEmail,
+        CancellationToken cancellationToken = default)
+    {
+        return EnqueueAsync(
+            AccountSecurityNotificationType.WorkspaceOwnershipRequested,
+            transferId,
+            recipientUserId,
+            recipientEmail,
+            cancellationToken);
+    }
+
     private async Task<Guid> EnqueueAsync(
         AccountSecurityNotificationType type,
         Guid eventId,

@@ -12,5 +12,6 @@ public sealed class AccountRegistrationKeyOptions
     public string? CertificatePassword { get; set; }
 
     public AccountRegistrationHistoricalCertificateOptions[]
-        HistoricalCertificates { get; set; } = [];
+        HistoricalCertificates
+    { get; set; } = [];
 }

@@ -1,3 +1,4 @@
+import { MemoryRouter } from "react-router";
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
@@ -52,13 +53,13 @@ describe("ownership role synchronization failure", () => {
       .mockResolvedValueOnce([workspace])
       .mockRejectedValueOnce(new Error("Network unavailable"));
 
-    const { rerender } = render(<Workspaces />);
+    const { rerender } = render(<MemoryRouter><Workspaces /></MemoryRouter>);
 
     await screen.findByText("Your role: Owner");
 
     authenticate("Admin");
 
-    rerender(<Workspaces />);
+    rerender(<MemoryRouter><Workspaces /></MemoryRouter>);
 
     expect(await screen.findByRole("alert"))
       .toHaveTextContent("Unable to load workspaces.");

@@ -16,7 +16,7 @@ public sealed class AccountPasskeyAuthenticationChallengeService(
     TimeProvider timeProvider)
 {
     public async Task<(Guid CeremonyId, JsonElement PublicKey)?> BeginAsync(
-        CancellationToken ct)
+        CancellationToken ct, bool rememberMe = false)
     {
         if (!options.Value.Enabled)
             return null;
@@ -42,6 +42,7 @@ public sealed class AccountPasskeyAuthenticationChallengeService(
         {
             Id = Guid.NewGuid(),
             Purpose = AccountPasskeyCeremonyPurpose.Authentication,
+            RememberMe = rememberMe,
             OptionsJson = json,
             ChallengeHash =
                 AccountPasskeyChallenge.HashFromOptions(json),

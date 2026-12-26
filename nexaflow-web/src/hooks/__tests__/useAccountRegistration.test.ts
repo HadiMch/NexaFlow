@@ -1,4 +1,4 @@
-﻿import { act, renderHook } from "@testing-library/react";
+import { act, renderHook } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import useAccountRegistration from "../useAccountRegistration";
@@ -17,6 +17,7 @@ vi.mock("../../services/accountRegistrationService", () => ({
 }));
 
 const validRequest = {
+  displayName: "Example User",
   email: "person@example.com",
   password: "StrongPassword123!",
   confirmPassword: "StrongPassword123!",
@@ -51,7 +52,8 @@ describe("account registration submission", () => {
     { email: "invalid" },
     { password: "short" },
     { confirmPassword: "different" },
-    { workspaceName: "" },
+    { workspaceName: "A".repeat(121) },
+    { displayName: "" },
   ])("rejects invalid registration details", async (override) => {
     const { result } = renderHook(() => useAccountRegistration());
 
