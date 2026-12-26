@@ -136,10 +136,7 @@ The GitHub Actions workflow currently runs frontend lint and production build ch
 
 ## Development Status
 
-The six core modules are implemented, with additional improvements planned for production readiness.
-
-The frontend integrates with account authentication, MFA, passkeys, external authentication, account security and workspace management.
-The frontend is integrated with the NexaFlow backend and supports production builds. Production deployment requires environment-specific hosting, reverse-proxy, security and operational configuration.
+The frontend includes the original business modules plus account authentication, MFA, passkeys, external authentication, account security, and workspace management. The Phase 6 release candidate passed the recorded frontend regression of 1,840 tests across 264 test files, along with lint and production-build checks on December 26, 2026. See the root README for the complete release verification summary.
 
 ## Main Project
 
