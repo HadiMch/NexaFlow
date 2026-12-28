@@ -16,7 +16,7 @@
   "dependencies": {
     "@simplewebauthn/browser": "^14.2.0",
     "axios": "^1.23.0",
-    "highlight.js": "^11.12.0",
+    "highlight.js": "^11.13.0",
     "lucide-react": "^1.96.0",
     "qrcode.react": "^4.2.0",
     "react": "^19.3.1",
